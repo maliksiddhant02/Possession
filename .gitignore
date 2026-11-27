@@ -1,0 +1,9 @@
+# NEVER add .kiro/ here — required for the hackathon submission
+node_modules/
+dist/
+.env
+.env.*
+.DS_Store
+.vercel/
+# Third-party READMEs (others' content) — rebuild with research/fetch.sh
+research/readmes/
