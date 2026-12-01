@@ -1,0 +1,80 @@
+.bench {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  background: var(--bg);
+  overflow: hidden;
+  cursor: grab;
+}
+.bench:active {
+  cursor: grabbing;
+}
+.bench canvas {
+  display: block;
+}
+
+.bench-readout {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 3px 8px;
+  border: 1px solid rgba(242, 184, 75, 0.5);
+  border-radius: 999px;
+  background: rgba(11, 10, 9, 0.82);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--ink);
+  backdrop-filter: blur(4px);
+}
+.bench-readout__k {
+  color: var(--amber);
+}
+.bench-readout__v {
+  min-width: 5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pin-tip {
+  min-width: 150px;
+  max-width: 230px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: rgba(16, 15, 13, 0.94);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  transform: translateY(-50%);
+}
+.pin-tip__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+}
+.pin-tip__caps {
+  color: var(--ghost);
+}
+.pin-tip__part {
+  margin-top: 2px;
+  color: var(--amber);
+}
+.pin-tip__note {
+  color: var(--muted);
+}
+.pin-tip__perm {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line-2);
+}
+.pin-tip__perm.is-granted {
+  color: var(--ghost);
+}
+.pin-tip__perm.is-denied {
+  color: var(--ember);
+}

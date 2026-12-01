@@ -1,0 +1,126 @@
+.window {
+  --lh: 20px;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  min-height: calc(var(--lh) * 6 + 24px);
+  max-height: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--bg-2);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: var(--lh);
+}
+
+.gutter {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0;
+  border-right: 1px solid var(--line);
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+}
+.gutter span {
+  padding-right: 8px;
+  height: var(--lh);
+  font-size: 10.5px;
+}
+
+.editor {
+  position: relative;
+  min-width: 0;
+}
+
+.mirror,
+.input {
+  margin: 0;
+  padding: 12px 14px;
+  font: inherit;
+  line-height: var(--lh);
+  white-space: pre;
+  tab-size: 2;
+  letter-spacing: 0;
+}
+
+.mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ink-2);
+}
+
+.input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--rows) * var(--lh) + 24px);
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ember);
+  overflow: hidden;
+}
+.input::selection {
+  background: rgba(255, 90, 38, 0.3);
+  color: transparent;
+}
+.input::placeholder {
+  color: var(--dim);
+}
+
+.comment {
+  color: var(--dim);
+  font-style: italic;
+}
+.effect {
+  color: #9a8f74;
+}
+.string {
+  color: #e6c98a;
+}
+.number {
+  color: #f0a36b;
+}
+.name {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.control {
+  color: #c9a3ff;
+}
+.builtin {
+  color: var(--ink-2);
+}
+.board {
+  color: var(--ghost);
+}
+.spirit {
+  color: #ffb37a;
+}
+.user {
+  color: var(--ink);
+}
+.unknown {
+  color: var(--ember);
+}
+
+.markError {
+  text-decoration: underline wavy var(--ember);
+  text-underline-offset: 4px;
+  background: var(--ember-dim);
+  border-radius: 2px;
+}
+.markActive {
+  background: rgba(183, 242, 220, 0.16);
+  box-shadow: 0 0 0 1px rgba(183, 242, 220, 0.45);
+  border-radius: 3px;
+  color: var(--ghost);
+}

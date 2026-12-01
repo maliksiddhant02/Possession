@@ -1,0 +1,175 @@
+.ward {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.title {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.verdict {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variation-settings: "wdth" 75;
+}
+.waiting {
+  color: var(--dim);
+}
+.pass {
+  color: var(--ghost);
+  text-shadow: 0 0 18px rgba(183, 242, 220, 0.35);
+}
+.fail {
+  color: var(--ember);
+  text-shadow: 0 0 18px rgba(255, 90, 38, 0.35);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  animation: rise var(--t) var(--ease) both;
+}
+.skipped {
+  opacity: 0.45;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pending {
+  border: 1px dashed var(--line-2);
+}
+.mark.pass {
+  background: var(--ghost-dim);
+  color: var(--ghost);
+  text-shadow: none;
+}
+.warn {
+  background: rgba(242, 184, 75, 0.14);
+  color: var(--amber);
+}
+.mark.fail {
+  background: var(--ember-dim);
+  color: var(--ember);
+  text-shadow: none;
+}
+
+.body {
+  min-width: 0;
+}
+.label {
+  font-size: 13.5px;
+  font-weight: 560;
+}
+.detail {
+  margin-top: 1px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.detailFail {
+  color: var(--ember-2);
+}
+.items {
+  margin: 4px 0 0;
+  padding-left: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.perms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.chip:hover {
+  border-color: var(--ink-2);
+}
+.chipDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.chipOn {
+  border-color: rgba(183, 242, 220, 0.45);
+  background: var(--ghost-dim);
+}
+.chipOn .chipDot {
+  background: var(--ghost);
+  box-shadow: 0 0 8px var(--ghost);
+}
+.chipOff {
+  border-color: rgba(255, 90, 38, 0.5);
+  background: var(--ember-dim);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 90, 38, 0.6);
+}
+.chipOff .chipDot {
+  background: var(--ember);
+}
+.chipPart {
+  font-weight: 600;
+}
+.chipPin,
+.chipCap {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
