@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Core tests on save",
+  "description": "Saving a file in packages/core/src runs the core test suite, including the property tests. Generated in Kiro by the team on 2026-12-04; see docs/plan.md §13 (hook 1).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["packages/core/src/**/*.ts"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npx vitest run packages/core/test"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Regenerate Forth subset docs",
+  "description": "When the VM or the core-vm spec changes, regenerate docs/forth-subset.md from the VM's word definitions, so the docs match the code. Generated in Kiro by the team on 2026-12-04; see docs/plan.md §13 (hook 3).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [".kiro/specs/core-vm/*.md", "packages/core/src/forth/vm.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "The Forth VM or its core-vm spec just changed. Regenerate docs/forth-subset.md. Read the word definitions in packages/core/src/forth/vm.ts (the P({ name, group, arity, doc }) entries and the compiler words) and the vocabulary groups in packages/core/src/spirits/prompt.ts. Write docs/forth-subset.md as a list grouped by vocabulary group: each word, its stack effect where the doc gives one, and its one-line doc. Note at the top that the file is generated and must not be edited by hand. Keep it under 150 lines. Do not change the VM or the spec."
+  }
+}
