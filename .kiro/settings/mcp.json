@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "possession": {
+      "command": "node",
+      "args": ["packages/mcp/src/server.ts"],
+      "env": { "POSSESSION_BOARD": "esp32-s3" },
+      "disabled": false,
+      "autoApprove": ["ward_check", "ghost_run", "serial_list", "board_select"]
+    }
+  }
+}
