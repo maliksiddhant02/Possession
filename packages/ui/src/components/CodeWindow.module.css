@@ -1,38 +1,35 @@
 .window {
-  --lh: 20px;
+  --lh: 21px;
   display: grid;
-  grid-template-columns: 34px 1fr;
+  grid-template-columns: 38px 1fr;
   min-height: calc(var(--lh) * 6 + 24px);
   max-height: 100%;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--bg-2);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
+  border-radius: var(--r);
+  background: var(--panel-2);
+  font-family: var(--mono);
+  font-size: 13.5px;
   line-height: var(--lh);
 }
-
 .gutter {
   display: flex;
   flex-direction: column;
   padding: 12px 0;
   border-right: 1px solid var(--line);
-  color: var(--dim);
+  color: #98a2b3;
   text-align: right;
   user-select: none;
 }
 .gutter span {
-  padding-right: 8px;
+  padding-right: 9px;
   height: var(--lh);
-  font-size: 10.5px;
+  font-size: 13px;
 }
-
 .editor {
   position: relative;
   min-width: 0;
 }
-
 .mirror,
 .input {
   margin: 0;
@@ -41,17 +38,14 @@
   line-height: var(--lh);
   white-space: pre;
   tab-size: 2;
-  letter-spacing: 0;
 }
-
 .mirror {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  color: var(--ink-2);
+  color: var(--ink);
 }
-
 .input {
   position: relative;
   display: block;
@@ -62,65 +56,54 @@
   outline: 0;
   background: transparent;
   color: transparent;
-  caret-color: var(--ember);
+  caret-color: var(--ink);
   overflow: hidden;
 }
 .input::selection {
-  background: rgba(255, 90, 38, 0.3);
+  background: rgba(17, 109, 255, 0.2);
   color: transparent;
 }
-.input::placeholder {
-  color: var(--dim);
-}
-
 .comment {
-  color: var(--dim);
-  font-style: italic;
+  color: #98a2b3;
 }
 .effect {
-  color: #9a8f74;
+  color: #7a8699;
 }
 .string {
-  color: #e6c98a;
+  color: #a15c07;
 }
 .number {
-  color: #f0a36b;
+  color: #b54708;
 }
 .name {
   color: var(--ink);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 3px;
+  font-weight: 700;
 }
 .control {
-  color: #c9a3ff;
+  color: #7a2ee6;
 }
 .builtin {
   color: var(--ink-2);
 }
 .board {
-  color: var(--ghost);
+  color: var(--accent);
 }
 .spirit {
-  color: #ffb37a;
+  color: #0e7c66;
 }
 .user {
   color: var(--ink);
 }
 .unknown {
-  color: var(--ember);
+  color: var(--bad);
 }
-
 .markError {
-  text-decoration: underline wavy var(--ember);
+  text-decoration: underline wavy var(--bad);
   text-underline-offset: 4px;
-  background: var(--ember-dim);
+  background: var(--bad-soft);
   border-radius: 2px;
 }
 .markActive {
-  background: rgba(183, 242, 220, 0.16);
-  box-shadow: 0 0 0 1px rgba(183, 242, 220, 0.45);
+  background: var(--accent-soft);
   border-radius: 3px;
-  color: var(--ghost);
 }

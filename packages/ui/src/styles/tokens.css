@@ -1,54 +1,37 @@
 /*
- * Possession design tokens. Raw colours live here and nowhere else.
- * Two signal colours carry meaning across the whole product:
- *   --ghost  (ectoplasm)  something is simulated / rehearsed / passed the Ward
- *   --ember               something is real: a physical chip, or a refusal
+ * Possession design tokens. One accent (blue) for actions; green and red only mean
+ * "safe" and "blocked". The 3D stage stays dark so the lights read.
  */
-@import "@fontsource-variable/bricolage-grotesque/index.css";
-@import "@fontsource/instrument-serif/latin-400-italic.css";
-@import "@fontsource/jetbrains-mono/latin-400.css";
-@import "@fontsource/jetbrains-mono/latin-500.css";
-
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* night bench */
-  --bg: #0b0a09;
-  --bg-2: #100f0d;
-  --surface: #151411;
-  --raised: #1c1b17;
-  --line: #2a2823;
-  --line-2: #3a372f;
-  --ink: #ede7da;
-  --ink-2: #c9c2b2;
-  --muted: #8d877a;
-  --dim: #5e5a50;
+  --bg: #f3f4f6;
+  --panel: #ffffff;
+  --panel-2: #f8f9fa;
+  --line: #e4e7ec;
+  --line-2: #d0d5dd;
+  --ink: #101418;
+  --ink-2: #344054;
+  --muted: #667085;
 
-  /* meaning */
-  --ghost: #b7f2dc;
-  --ghost-2: #7fd8bb;
-  --ghost-dim: rgba(183, 242, 220, 0.12);
-  --ember: #ff5a26;
-  --ember-2: #ff8a5c;
-  --ember-dim: rgba(255, 90, 38, 0.14);
-  --amber: #f2b84b;
+  --accent: #116dff;
+  --accent-hover: #0b5ad9;
+  --accent-soft: #e9f1ff;
 
-  /* physical colours (the same in every theme, like real parts) */
-  --led-red: #ff3b2a;
-  --copper: #c8783e;
-  --silk: #eae6dc;
+  --ok: #12a150;
+  --ok-soft: #e7f7ee;
+  --bad: #d92d20;
+  --bad-soft: #fdeceb;
+  --warn: #b54708;
 
-  /* type */
-  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --stage: #121212;
 
-  /* rhythm */
-  --r-1: 4px;
-  --r-2: 8px;
-  --r-3: 14px;
-  --pad: clamp(16px, 2.2vw, 28px);
-  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
-  --t-fast: 120ms;
-  --t: 220ms;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --r: 8px;
+  --r-lg: 12px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --t: 160ms;
 }

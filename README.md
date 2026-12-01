@@ -17,10 +17,11 @@ npm ci && npm run dev            # Séance Studio → http://localhost:5173
 npm run dev:familiar             # Familiar      → http://localhost:5174
 ```
 
-1. **Studio** (`#/studio`): click *glow brighter the closer my hand gets*. The planchette spells the Forth, the Ward ticks six checks, and the ghost board runs it. Drag *hand → pad* and the LED follows your hand.
-2. Click the **led** permission chip to revoke it. The Ward says **NO**, with a reason.
-3. **Familiar**: press *Bind the familiar*. Attempt 1 uses textbook touch numbers and fails on the S3, because S3 touch readings *rise* when touched. It reads the real values off the trace, recalibrates, and attempt 2 binds.
-4. **Real hardware**: [`docs/hardware.md`](docs/hardware.md). Flash ESP32forth, press *Possess* in Chrome or Edge.
+1. **Studio** (`#/studio`): it opens running *Breathe*. Click **Glow when near** in the left panel (or drag it onto the board). A touch pad appears, wired up. Hold **Hold hand over pad** in the toolbar and the LED brightens as the hand comes down.
+2. Drag any part around the breadboard; the wire follows. Click it, then **Remove from board**. The safety card turns red: *Blocked — add the LED to the board first.*
+3. Type “a scared heartbeat” in the box at the top and press **Create**.
+4. **Familiar**: press **Start**. Attempt 1 misses, because S3 touch readings go *up* when touched and it assumed down. It learns that from the measurements and attempt 2 works.
+5. **Real hardware**: [`docs/hardware.md`](docs/hardware.md). Flash ESP32forth, then **Upload to board** in Chrome or Edge.
 
 ## Why
 
@@ -69,7 +70,7 @@ Parts have names (`led`, `pad`, `button`, `buzzer`, `servo`, `onboard`), so one 
 
 ## Numbers (checked by `npm run check-claims`)
 
-- <!--claim:tests-->49<!--/claim--> tests, including <!--claim:properties-->15<!--/claim--> fast-check properties. Among them:
+- <!--claim:tests-->50<!--/claim--> tests, including <!--claim:properties-->16<!--/claim--> fast-check properties. Among them:
   - **Ward soundness:** an accepted spell never touches an ungranted pin.
   - Stack-effect inference matches the VM.
   - The offline spirit never writes a spell the Ward refuses. This property found a real bug: "be possessed on the onboard led" on an Uno.

@@ -60,77 +60,30 @@ export function silkTexture(spec: BoardSpec, pins: { label: string; x: number; z
 
 let circle: THREE.CanvasTexture | undefined;
 
-/** The table: dark cloth, and a chalk circle whose runes are the Forth vocabulary. */
+/** The table: a dark surface with a soft pool of light under the board. */
 export function chalkCircle(): THREE.CanvasTexture {
   if (circle) return circle;
-  const size = 2048;
+  const size = 1024;
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const ctx = c.getContext("2d")!;
-  const cx = size / 2;
-  // Cloth with a soft pool of light in the middle.
-  const g = ctx.createRadialGradient(cx, cx, 0, cx, cx, size * 0.55);
-  g.addColorStop(0, "#1c1a16");
-  g.addColorStop(0.55, "#121110");
-  g.addColorStop(1, "#090807");
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.55);
+  g.addColorStop(0, "#2a2a2a");
+  g.addColorStop(0.5, "#1a1a1a");
+  g.addColorStop(1, "#121212");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-  // Weave.
-  ctx.globalAlpha = 0.05;
-  for (let i = 0; i < size; i += 4) {
-    ctx.fillStyle = i % 8 ? "#000" : "#fff";
-    ctx.fillRect(i, 0, 1, size);
-    ctx.fillRect(0, i, size, 1);
-  }
-  ctx.globalAlpha = 1;
-
-  const chalk = (alpha: number) => `rgba(224, 216, 200, ${alpha})`;
-  const ring = (r: number, w: number, a: number, dash?: number[]) => {
+  // A faint 10 mm grid, like a cutting mat.
+  ctx.strokeStyle = "rgba(255,255,255,0.035)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= size; i += size / 60) {
     ctx.beginPath();
-    ctx.setLineDash(dash ?? []);
-    ctx.lineWidth = w;
-    ctx.strokeStyle = chalk(a);
-    // A hand-drawn wobble.
-    for (let t = 0; t <= Math.PI * 2 + 0.01; t += 0.01) {
-      const rr = r + Math.sin(t * 7) * 1.5 + Math.sin(t * 23) * 0.8;
-      const x = cx + Math.cos(t) * rr;
-      const y = cx + Math.sin(t) * rr;
-      if (t === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, size);
+    ctx.moveTo(0, i);
+    ctx.lineTo(size, i);
     ctx.stroke();
-    ctx.setLineDash([]);
-  };
-  ring(880, 5, 0.28);
-  ring(840, 2, 0.2);
-  ring(640, 3, 0.18, [18, 14]);
-  // Runes: the vocabulary, around the band.
-  const words = ": DUP DROP SWAP OVER ROT ; BEGIN AGAIN DO LOOP IF THEN MS HAUNT BANISH PWM! TOUCH@ TONE SERVO! ON OFF : POSSESS ;".split(" ");
-  ctx.font = `600 34px "JetBrains Mono", monospace`;
-  ctx.fillStyle = chalk(0.3);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const n = words.length;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-    ctx.save();
-    ctx.translate(cx + Math.cos(a) * 860, cx + Math.sin(a) * 860);
-    ctx.rotate(a + Math.PI / 2);
-    ctx.fillText(words[i], 0, 0);
-    ctx.restore();
   }
-  // A five-point star, drawn faintly.
-  ctx.beginPath();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = chalk(0.1);
-  for (let i = 0; i <= 5; i++) {
-    const a = ((i * 2) % 5) * ((Math.PI * 2) / 5) - Math.PI / 2;
-    const x = cx + Math.cos(a) * 640;
-    const y = cx + Math.sin(a) * 640;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
   circle = new THREE.CanvasTexture(c);
   circle.colorSpace = THREE.SRGBColorSpace;
   circle.anisotropy = 8;

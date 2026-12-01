@@ -31,6 +31,8 @@ export interface Wire {
 }
 
 export interface Layout {
+  /** For each external part: where its jumper starts (at the chip) and ends (at the part, before any move). */
+  partWire: Partial<Record<PartId, { from: Vec3; to: Vec3; color: string }>>;
   mcu: { cx: number; cz: number; y: number; length: number; width: number; mount: "breadboard" | "beside"; usb: Vec3 };
   pins: PinPos[];
   byGpio: Map<number, PinPos>;
@@ -100,6 +102,7 @@ export function layout(spec: BoardSpec): Layout {
   };
 
   const wires: Wire[] = [];
+  const partWire: Layout["partWire"] = {};
   const pinFor = (id: PartId) => spec.parts.find((p) => p.id === id)!.pin;
   for (const id of ids) {
     if (id === "onboard") continue;
@@ -109,6 +112,7 @@ export function layout(spec: BoardSpec): Layout {
     const pin = byGpio.get(pinFor(id));
     if (!pin) continue;
     wires.push({ part: id, pin: pinFor(id), points: arc(pin.wire, placed.wire), color: WIRE[id] });
+    partWire[id] = { from: pin.wire, to: placed.wire, color: WIRE[id] };
   }
   // One ground wire to the blue rail, because real benches have one.
   const gnd = pins.find((p) => p.label === "GND");
@@ -134,6 +138,7 @@ export function layout(spec: BoardSpec): Layout {
 
   const xs = [cx - length / 2, BB.length / 2, parts.servo ? parts.servo[0] + 14 : 0];
   return {
+    partWire,
     mcu: { cx, cz, y, length, width, mount, usb },
     pins,
     byGpio,

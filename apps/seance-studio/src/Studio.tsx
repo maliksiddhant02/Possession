@@ -1,624 +1,599 @@
-// Séance Studio: speak → the Ward → the ghost board → (optionally) a real chip.
+// The Studio, as a visual builder: drag parts and behaviours onto the board, tune them on the
+// right, and it runs in the simulator immediately. Upload sends it to a real board.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BOARDS,
+  COLOUR_NAMES,
   ForthError,
   Possession,
   SerialLink,
   WardRefusal,
   capVerb,
+  composeSpell,
   conjure,
   decodeShare,
   encodeShare,
   httpSpirit,
+  offlineConjure,
   partPins,
   pinName,
   pinTable,
-  suggestions,
-  tokenize,
   ward,
+  type BlockChoice,
   type BoardId,
   type Cap,
   type LinkEntry,
   type Manifest,
-  type SpellDraft,
-  type WardReport,
+  type PartId,
 } from "@possession/core";
 import {
   Bench,
-  BoardPicker,
+  BoardSelect,
   CodeWindow,
   Console,
-  Icon,
-  Ouija,
+  HoldButton,
+  I,
+  Safety,
+  Toolbar,
+  ToolButton,
   TopBar,
-  WardPanel,
-  linkToConsole,
   useBuzzerSound,
   useGhostRunner,
-  type CodeMark,
+  type BenchApi,
   type ConsoleLine,
-  type OuijaTarget,
 } from "@possession/ui";
+import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour, type IconName } from "./blocks.ts";
 import { FAMILIAR_URL } from "./links.ts";
 import styles from "./Studio.module.css";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const remote = httpSpirit();
+type LinkState = "none" | "connecting" | "uploading" | "live" | "error";
+type Custom = { spell: string; title: string; from: "code" | "ai" | "shared" };
 
-type Phase = "idle" | "conjuring" | "warding" | "running";
-type LinkState = "none" | "connecting" | "binding" | "possessed" | "error";
+const PART_NAME: Record<PartId, string> = { led: "LED", buzzer: "Buzzer", servo: "Servo motor", pad: "Touch pad", button: "Push button", onboard: "Onboard light" };
 
-interface GrimoireEntry {
-  id: string;
-  title: string;
-  board: BoardId;
-  spell: string;
-  at: number;
-}
+// Speed slider (0 = slowest … 100 = fastest) ↔ the spirit's speed factor (2 = half as fast).
+const toFactor = (v: number) => Math.pow(2, (50 - v) / 25);
+const toSlider = (f: number) => Math.round(50 - 25 * Math.log2(f));
 
-const STARTER = `\\ Speak above, or write Forth here.
-: breathe ( -- )
-  256 0 do i led pwm! 4 ms loop
-  0 255 do i led pwm! 4 ms -1 +loop ;
-' breathe haunt
-`;
-
-function loadGrimoire(): GrimoireEntry[] {
-  try {
-    return JSON.parse(localStorage.getItem("possession.grimoire") ?? "[]") as GrimoireEntry[];
-  } catch {
-    return [];
-  }
-}
-
-/** Words to put on the Ouija rail: the spell's words in order, without numbers or comments. */
-function railWords(spell: string): string[] {
-  const out: string[] = [];
-  for (const t of tokenize(spell)) {
-    if (t.kind !== "word") continue;
-    if (!out.includes(t.text)) out.push(t.text);
-  }
-  return out;
+function Icon({ name, size }: { name: IconName; size?: number }) {
+  const C = I[name as keyof typeof I] ?? I.blink;
+  return <C size={size} />;
 }
 
 export function Studio({ shared }: { shared?: string }) {
   const [boardId, setBoardId] = useState<BoardId>(() => (localStorage.getItem("possession.board") as BoardId) || "esp32-s3");
   const spec = BOARDS[boardId];
-  const parts = partPins(spec);
+  const pins = partPins(spec);
   const [runner, snap] = useGhostRunner(spec);
 
-  const [request, setRequest] = useState("");
-  const [spell, setSpell] = useState(STARTER);
-  const [draft, setDraft] = useState<SpellDraft | undefined>();
-  const [report, setReport] = useState<WardReport | undefined>();
-  const [revealed, setRevealed] = useState(6);
-  const [revoked, setRevoked] = useState<Set<string>>(new Set());
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [ouija, setOuija] = useState<OuijaTarget>({ kind: "rest" });
-  const [spirit, setSpirit] = useState<{ online: boolean; model?: string; use: "offline" | "online" }>({ online: false, use: "offline" });
-  const [hand, setHand] = useState(0);
+  const [parts, setParts] = useState<PartId[]>(["led"]);
+  const [block, setBlock] = useState<BlockChoice>({ intent: "breathe", light: "led", speed: 1, word: "boo", colour: "purple" });
+  const [custom, setCustom] = useState<Custom | null>(null);
+  const [selected, setSelected] = useState<PartId | null>(null);
+  const [running, setRunning] = useState(true);
+  const [tab, setTab] = useState<"settings" | "code">("settings");
+  const [prompt, setPrompt] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [api, setApi] = useState<BenchApi | null>(null);
+  const [dropLabel, setDropLabel] = useState<string | null>(null);
+  const [overCanvas, setOverCanvas] = useState(false);
+  const [handDown, setHandDown] = useState(false);
+  const [buttonDown, setButtonDown] = useState(false);
   const [sound, setSound] = useState(false);
-  const [tab, setTab] = useState<"ghost" | "chip" | "words">("ghost");
-  const [linkState, setLinkState] = useState<LinkState>("none");
+  const [hint, setHint] = useState(() => !localStorage.getItem("possession.hint"));
+  const [spirit, setSpirit] = useState<{ online: boolean }>({ online: false });
+  const [link, setLink] = useState<LinkState>("none");
   const [chipLog, setChipLog] = useState<LinkEntry[]>([]);
-  const [toast, setToast] = useState<string | undefined>();
-  const [grimoire, setGrimoire] = useState<GrimoireEntry[]>(loadGrimoire);
-  const [listening, setListening] = useState(false);
+  const [toast, setToast] = useState<string>();
   const linkRef = useRef<SerialLink | null>(null);
   const possessionRef = useRef<Possession | null>(null);
-  const conjuring = useRef(false);
+  const handTarget = useRef(0);
 
-  useBuzzerSound(runner.source, parts.buzzer, sound);
-
+  useBuzzerSound(runner.source, pins.buzzer, sound);
   const say = useCallback((m: string) => {
     setToast(m);
-    window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 3600);
+    window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 4000);
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem("possession.board", boardId);
-  }, [boardId]);
-
-  useEffect(() => {
-    void remote.status().then((s) => setSpirit({ ...s, use: s.online ? "online" : "offline" }));
-  }, []);
-
-  // A shared spell arrives in the URL.
+  useEffect(() => localStorage.setItem("possession.board", boardId), [boardId]);
+  useEffect(() => void remote.status().then((s) => setSpirit({ online: s.online })), []);
   useEffect(() => {
     if (!shared) return;
     const s = decodeShare(shared);
     if (!s) return;
     if (s.board in BOARDS) setBoardId(s.board);
-    setSpell(s.spell);
-    setDraft({ title: s.title, intent: "blink", spell: s.spell, explanation: "A spell someone shared with you. The Ward checks it before anything runs.", source: "offline", notes: [], params: {} });
+    setCustom({ spell: s.spell, title: s.title, from: "shared" });
   }, [shared]);
 
-  // The manifest: everything the spell asks for, minus what the person revoked.
-  const manifestFor = useCallback(
-    (r: WardReport | undefined): Manifest | undefined => {
-      if (!r || !revoked.size) return undefined;
-      const m: Manifest = {};
-      for (const req of r.requested) m[req.pin] = req.caps.filter((c) => !revoked.has(`${req.pin}:${c}`));
-      return m;
-    },
-    [revoked],
-  );
-
-  // On first load, rehearse the starter spell so the bench is alive.
-  const booted = useRef(false);
+  // Board change: keep only parts the new board has.
   useEffect(() => {
-    if (booted.current || !report?.ok || report.spell !== spell) return;
-    booted.current = true;
-    rehearse(spell, report);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report]);
+    setParts((p) => p.filter((id) => id in partPins(spec)));
+    setSelected(null);
+  }, [spec]);
 
-  // Live Ward on every edit (debounced), unless a conjuring is streaming in.
+  // Ease the simulated hand toward the pad while "Hold hand over pad" is pressed.
   useEffect(() => {
-    if (conjuring.current) return;
-    const id = window.setTimeout(() => {
-      const first = ward(spell, spec);
-      const m = manifestFor(first);
-      setReport(m ? ward(spell, spec, { manifest: m }) : first);
-    }, 260);
-    return () => window.clearTimeout(id);
-  }, [spell, spec, manifestFor]);
+    let raf = 0;
+    const tick = () => {
+      const b = runner.ghost.board;
+      if (!b.script) b.hand += (handTarget.current - b.hand) * 0.09;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [runner]);
 
-  // Board change: fresh ghost, banish the old habit.
+  // What's on the bench is what the spell may use.
+  const onBench = useMemo(() => new Set<PartId>([...parts, ...builtIn(spec)]), [parts, spec]);
+  const manifest = useMemo<Manifest>(() => {
+    const table = pinTable(spec);
+    const pinsOf = partPins(spec);
+    const m: Manifest = {};
+    for (const id of onBench) {
+      const pin = pinsOf[id];
+      if (pin !== undefined) m[pin] = [...(table.get(pin)?.caps ?? [])];
+    }
+    return m;
+  }, [onBench, spec]);
+
+  const draft = useMemo(() => (custom ? null : composeSpell(spec, block)), [custom, spec, block]);
+  const spell = custom?.spell ?? draft!.spell;
+  const report = useMemo(() => ward(spell, spec, { manifest }), [spell, spec, manifest]);
+
+  // Say what's missing in plain words.
+  const missing = useMemo(() => {
+    const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
+    return report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && !onBench.has(id));
+  }, [report, spec, onBench]);
+  const reason = missing.length ? `Add the ${missing.map((m) => PART_NAME[m]).join(" and ")} to the board first.` : undefined;
+
+  // Live preview: whenever the spell changes and passes, run it in the simulator.
   useEffect(() => {
-    runner.reset(spec);
-    setPhase("idle");
-    setRevoked(new Set());
-  }, [spec, runner]);
+    if (!running || !report.ok) {
+      runner.reset(spec);
+      return;
+    }
+    const granted = report.manifest;
+    runner.reset(spec, undefined, (pin: number, cap: Cap, word: string, at) => {
+      if (!(granted[pin] ?? []).includes(cap)) throw new ForthError("pin", `\`${word}\` tried to ${capVerb(cap)} ${pinName(spec, pin)}, which wasn't allowed`, at);
+    });
+    runner.load(spell);
+  }, [spell, report, running, spec, runner]);
 
-  useEffect(() => {
-    runner.setHand(hand / 100);
-  }, [hand, runner]);
+  const dismissHint = () => {
+    setHint(false);
+    localStorage.setItem("possession.hint", "1");
+  };
 
-  const rehearse = useCallback(
-    (text = spell, r = report) => {
-      if (!r || r.spell !== text || !r.ok) {
-        setOuija({ kind: "no" });
-        say(r?.reasons[0] ? `The Ward refused it: ${r.reasons[0]}` : "Let the Ward finish first.");
-        return false;
-      }
-      const granted = r.manifest;
-      runner.reset(spec, undefined, (pin: number, cap: Cap, word: string, at) => {
-        if (!(granted[pin] ?? []).includes(cap)) throw new ForthError("pin", `\`${word}\` tried to ${capVerb(cap)} ${pinName(spec, pin)}, which wasn't granted`, at);
-      });
-      runner.setHand(hand / 100);
-      const res = runner.load(text);
-      if (!res.ok) {
-        say(res.errors[0]?.message ?? "It didn't compile.");
-        return false;
-      }
-      setPhase("running");
-      return true;
-    },
-    [spell, report, runner, spec, hand, say],
-  );
+  const needsFor = (b: Behaviour, light: "led" | "onboard") =>
+    b.needs.map((n) => (n === "light" ? light : n)).filter((n): n is PartId => n !== "onboard" && !builtIn(spec).includes(n as PartId));
 
-  const onConjure = useCallback(
-    async (text = request) => {
-      if (!text.trim() || phase === "conjuring") return;
-      conjuring.current = true;
-      setPhase("conjuring");
-      setRevoked(new Set());
-      setRevealed(0);
-      setReport(undefined);
-      setOuija({ kind: "rest" });
-      try {
-        const outcome = await conjure(text, spec, { mode: spirit.use, remote });
-        const full = outcome.draft.spell;
-        setDraft(outcome.draft);
-        // Let the spell arrive like it's being spelled out.
-        const words = railWords(full);
-        const step = Math.max(3, Math.ceil(full.length / 70));
-        for (let n = 0; n <= full.length; n += step) {
-          const partial = full.slice(0, n);
-          setSpell(partial);
-          const last = railWords(partial).pop();
-          if (last) setOuija({ kind: "word", index: Math.max(0, words.indexOf(last)) });
-          await sleep(14);
-        }
-        setSpell(full);
-        setPhase("warding");
-        setReport(outcome.report);
-        for (let k = 1; k <= 6; k++) {
-          setRevealed(k);
-          await sleep(120);
-        }
-        setOuija({ kind: outcome.report.ok ? "yes" : "no" });
-        if (outcome.report.ok) {
-          await sleep(500);
-          conjuring.current = false;
-          rehearse(full, outcome.report);
+  const applyBehaviour = (b: Behaviour) => {
+    const why = unavailable(b, spec);
+    if (why) return say(`${why}.`);
+    const light = block.light === "onboard" && "onboard" in pins ? "onboard" : "led";
+    setParts((p) => [...new Set([...p, ...needsFor(b, light)])]);
+    setCustom(null);
+    setBlock((prev) => ({ ...prev, intent: b.intent, light }));
+    setRunning(true);
+    setTab("settings");
+    dismissHint();
+  };
+
+  const addPart = (id: PartId) => {
+    const p = PARTS.find((x) => x.id === id)!;
+    const why = unavailable(p, spec);
+    if (why) return say(`${why}.`);
+    if (builtIn(spec).includes(id)) return say(`The ${PART_NAME[id].toLowerCase()} is built into this board.`);
+    setParts((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setSelected(id);
+    dismissHint();
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setOverCanvas(false);
+    setDropLabel(null);
+    try {
+      const d = JSON.parse(e.dataTransfer.getData("text/plain")) as { kind: "part" | "behaviour"; id: string };
+      if (d.kind === "part") addPart(d.id as PartId);
+      else applyBehaviour(behaviour(d.id as Behaviour["intent"])!);
+    } catch {
+      /* not ours */
+    }
+  };
+
+  const onGenerate = async () => {
+    const text = prompt.trim();
+    if (!text) return;
+    setGenerating(true);
+    try {
+      if (spirit.online) {
+        const out = await conjure(text, spec, { mode: "online", remote });
+        const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
+        const need = out.report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && id !== "onboard" && !builtIn(spec).includes(id));
+        setParts((p) => [...new Set([...p, ...need])]);
+        setCustom({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
+      } else {
+        const d = offlineConjure(text, { board: spec });
+        const b = behaviour(d.intent);
+        if (b) {
+          const light = d.params.light === "onboard" ? "onboard" : "led";
+          setParts((p) => [...new Set([...p, ...needsFor(b, light)])]);
+          setCustom(null);
+          setBlock((prev) => ({
+            ...prev,
+            intent: d.intent,
+            light,
+            speed: typeof d.params.speed === "number" ? d.params.speed : 1,
+            word: typeof d.params.word === "string" ? d.params.word : prev.word,
+            colour: COLOUR_NAMES.find((c) => new RegExp(`\\b${c}\\b`, "i").test(text)) ?? prev.colour,
+          }));
         } else {
-          setPhase("idle");
+          setCustom({ spell: d.spell, title: d.title, from: "ai" });
         }
-        if (outcome.tries.length > 1) say(`The spirit needed ${outcome.tries.length} tries: the Ward sent it back with reasons.`);
-      } catch (e) {
-        say((e as Error).message);
-        setPhase("idle");
-      } finally {
-        conjuring.current = false;
       }
-    },
-    [request, phase, spec, spirit.use, rehearse, say],
-  );
+      setRunning(true);
+      setTab("settings");
+      dismissHint();
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  };
 
-  const onBanish = useCallback(async () => {
-    runner.load("banish");
-    runner.reset(spec);
-    setPhase("idle");
-    setOuija({ kind: "rest" });
-    if (possessionRef.current && linkState === "possessed") await possessionRef.current.banish();
-  }, [runner, spec, linkState]);
-
-  const onPossess = useCallback(async () => {
-    if (!report?.ok || report.spell !== spell) return say("The Ward has to pass this exact spell first.");
-    if (spec.firmware.status !== "possessable") return say(`The ${spec.short} is ghost-only for now: ${spec.firmware.note}`);
-    if (!SerialLink.supported()) return say("Possessing a real board needs WebSerial (desktop Chrome or Edge).");
+  const onUpload = async () => {
+    if (!report.ok) return say("Fix what's blocked first.");
+    if (spec.firmware.status !== "possessable") return say(`Uploading to the ${spec.short} isn't supported yet. The simulator works.`);
+    if (!SerialLink.supported()) return say("Uploading needs Chrome or Edge on a computer.");
     try {
       if (!linkRef.current?.open) {
-        setLinkState("connecting");
-        const link = new SerialLink();
-        link.onEntry((e) => setChipLog((l) => [...l.slice(-400), e]));
-        await link.connect();
-        linkRef.current = link;
-        possessionRef.current = new Possession(link, spec);
+        setLink("connecting");
+        const l = new SerialLink();
+        l.onEntry((e) => setChipLog((log) => [...log.slice(-300), e]));
+        await l.connect();
+        linkRef.current = l;
       }
-      if (possessionRef.current?.board.id !== spec.id) possessionRef.current = new Possession(linkRef.current!, spec);
-      setTab("chip");
-      setLinkState("binding");
-      const res = await possessionRef.current!.cast(spell, report);
+      if (!possessionRef.current || possessionRef.current.board.id !== spec.id) possessionRef.current = new Possession(linkRef.current, spec);
+      setLink("uploading");
+      const res = await possessionRef.current.cast(spell, report);
       if (!res.ok) {
-        setLinkState("error");
-        const failed = res.lines[res.failedAt ?? 0];
-        say(`The chip didn't accept: ${failed?.line ?? "the prelude"} → ${failed?.result.error ?? "no answer"}`);
+        setLink("error");
+        say(`The board didn't accept it: ${res.lines[res.failedAt ?? 0]?.result.error ?? "no answer"}`);
         return;
       }
-      setLinkState("possessed");
-      rehearse();
-      say(`Possessed. The ${spec.short} is running it; the ghost mirrors what it should be doing.`);
+      setLink("live");
+      say(`Running on your ${spec.short}.`);
     } catch (e) {
-      if (e instanceof WardRefusal) say(e.message);
-      else say((e as Error).message || "No port chosen.");
-      setLinkState(linkRef.current?.open ? "possessed" : "none");
+      say(e instanceof WardRefusal ? e.message : (e as Error).message || "No port chosen.");
+      setLink(linkRef.current?.open ? "live" : "none");
     }
-  }, [report, spell, spec, rehearse, say]);
+  };
 
-  const onToggle = useCallback((pin: number, cap: Cap, on: boolean) => {
-    // Revoking a permission takes effect at once: the running habit is stopped, not left to finish.
-    if (!on) {
-      runner.reset(spec);
-      setPhase("idle");
-      setOuija({ kind: "no" });
-    }
-    setRevoked((prev) => {
-      const next = new Set(prev);
-      if (on) next.delete(`${pin}:${cap}`);
-      else next.add(`${pin}:${cap}`);
-      return next;
-    });
-  }, [runner, spec]);
-
-  const onSave = useCallback(() => {
-    const entry: GrimoireEntry = { id: crypto.randomUUID(), title: draft?.title ?? "Untitled spell", board: boardId, spell, at: Date.now() };
-    const next = [entry, ...grimoire].slice(0, 40);
-    setGrimoire(next);
-    localStorage.setItem("possession.grimoire", JSON.stringify(next));
-    say(`Saved “${entry.title}” to the Grimoire.`);
-  }, [draft, boardId, spell, grimoire, say]);
-
-  const onShare = useCallback(async () => {
-    const code = encodeShare({ board: boardId, title: draft?.title ?? "A spell", spell });
-    const url = `${location.origin}${location.pathname}#/studio?s=${code}`;
+  const onShare = async () => {
+    const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: custom?.title ?? behaviour(block.intent)?.name ?? "Spell", spell })}`;
     try {
       await navigator.clipboard.writeText(url);
-      say("Share link copied. Whoever opens it gets the spell and the Ward's verdict.");
+      say("Link copied.");
     } catch {
       say(url);
     }
-  }, [boardId, draft, spell, say]);
+  };
 
-  const onListen = useCallback(() => {
-    const SR = (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ??
-      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
-    if (!SR) return say("This browser can't listen; type it instead.");
-    const rec = new SR();
-    rec.lang = "en-US";
-    rec.interimResults = true;
-    let final = "";
-    rec.onresult = (e) => {
-      final = Array.from(e.results).map((r) => r[0].transcript).join(" ");
-      setRequest(final);
-    };
-    rec.onend = () => {
-      setListening(false);
-      if (final.trim()) void onConjure(final);
-    };
-    setListening(true);
-    rec.start();
-  }, [onConjure, say]);
+  const toggleRun = async () => {
+    if (running) {
+      setRunning(false);
+      if (link === "live") await possessionRef.current?.banish();
+    } else setRunning(true);
+  };
 
-  // Marks for the code window: the Ward's complaint, and the word the spirit is running now.
-  const marks = useMemo<CodeMark[]>(() => {
-    const m: CodeMark[] = [];
-    const fail = report?.spell === spell ? report.firstFailure : undefined;
-    if (fail?.at) m.push({ span: fail.at, kind: "error", title: fail.detail });
-    if (phase === "running" && snap.active) m.push({ span: snap.active, kind: "active" });
-    return m;
-  }, [report, spell, phase, snap.active]);
-
-  const words = useMemo(() => railWords(spell), [spell]);
-  useEffect(() => {
-    if (phase !== "running" || !snap.active) return;
-    const tok = tokenize(spell).find((t) => t.start === snap.active!.start);
-    const i = tok ? words.indexOf(tok.text) : -1;
-    if (i >= 0) setOuija({ kind: "word", index: i });
-  }, [snap.active, phase, spell, words]);
-
-  const consoleLines: ConsoleLine[] = useMemo(() => {
-    const out = snap.output
-      .split("\n")
-      .filter(Boolean)
-      .slice(-200)
-      .map((t) => ({ kind: "out" as const, text: t }));
-    const errs = snap.errors.slice(-20).map((t) => ({ kind: "err" as const, text: t }));
-    return [...out, ...errs];
-  }, [snap.output, snap.errors]);
-
-  const pins = pinTable(spec);
-  const partName = (pin: number) => spec.parts.find((p) => p.pin === pin)?.id;
-  const benchMarks = report?.requested.map((r) => ({ pin: r.pin, granted: r.caps.every((c) => (manifestFor(report)?.[r.pin] ?? r.caps).includes(c)) }));
-  const possessable = spec.firmware.status === "possessable";
-  const ouijaTone = ouija.kind === "no" ? "ember" : ouija.kind === "yes" || phase === "running" ? "ghost" : "idle";
-  const ouijaCaption =
-    phase === "conjuring" ? "the spirit is spelling" : phase === "warding" ? "the Ward deliberates" : phase === "running" ? `${linkState === "possessed" ? "possessing" : "rehearsing"} · ${snap.spiritWord ?? "main"}` : undefined;
+  const current = custom ? undefined : behaviour(block.intent);
+  const output: ConsoleLine[] = [
+    ...snap.output.split("\n").filter(Boolean).slice(-80).map((t) => ({ kind: "out" as const, text: t })),
+    ...snap.errors.slice(-5).map((t) => ({ kind: "err" as const, text: t })),
+    ...chipLog.slice(-80).map((e) => ({ kind: e.dir, text: e.text })),
+  ];
+  const lightOptions = "onboard" in pins;
+  const sel = selected ? spec.parts.find((p) => p.id === selected) : undefined;
 
   return (
     <div className={styles.studio}>
       <TopBar
-        sub="Séance Studio"
-        links={[
-          { href: "#/", label: "How it works" },
+        apps={[
           { href: "#/studio", label: "Studio", active: true },
           { href: FAMILIAR_URL, label: "Familiar" },
         ]}
         right={
           <>
+            <BoardSelect value={boardId} onChange={setBoardId} />
+            <button type="button" className="btn" onClick={() => void toggleRun()}>
+              {running ? <I.stop size={16} /> : <I.play size={16} />} {running ? "Stop" : "Run"}
+            </button>
+            <button type="button" className="btn btn--icon" onClick={() => void onShare()} title="Copy a link" aria-label="Copy a link">
+              <I.share size={18} />
+            </button>
             <button
               type="button"
-              className={`tag ${spirit.use === "online" ? "tag--ember" : "tag--ghost"}`}
-              style={{ cursor: spirit.online ? "pointer" : "default", background: "transparent" }}
-              onClick={() => spirit.online && setSpirit((s) => ({ ...s, use: s.use === "online" ? "offline" : "online" }))}
-              title={spirit.online ? "Switch between the online spirit (AI) and the offline spirit" : "No API key on the server: the offline spirit is answering"}
+              className="btn btn--primary"
+              onClick={() => void onUpload()}
+              disabled={!report.ok || link === "connecting" || link === "uploading"}
+              title={spec.firmware.status === "possessable" ? "Send to a board connected by USB" : `${spec.short}: simulator only for now`}
             >
-              <span className="tag__dot" /> {spirit.use === "online" ? `online spirit · ${spirit.model}` : "offline spirit"}
+              <I.upload size={16} /> {link === "uploading" ? "Uploading…" : link === "connecting" ? "Choose port…" : "Upload to board"}
             </button>
-            <BoardPicker value={boardId} onChange={setBoardId} />
           </>
         }
       />
 
       <main className={styles.grid}>
-        {/* ── left: incantation + spell ─────────────────────────────── */}
-        <section className={`${styles.left} panel`}>
-          <div className={styles.block}>
-            <div className="label">01 · Incantation</div>
-            <form
-              className={styles.ask}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onConjure();
-              }}
-            >
-              <textarea
-                className={styles.askInput}
-                value={request}
-                onChange={(e) => setRequest(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void onConjure();
-                  }
-                }}
-                placeholder="Speak your will…  e.g. “make it breathe like it's alive”"
-                rows={2}
-                aria-label="What should the board do?"
-              />
-              <div className={styles.askRow}>
-                <button type="button" className={`btn btn--icon ${listening ? "btn--ember" : ""}`} onClick={onListen} aria-label="Speak it" title="Speak it">
-                  <Icon.mic on={listening} />
-                </button>
-                <button type="submit" className="btn btn--ember" disabled={!request.trim() || phase === "conjuring"}>
-                  {phase === "conjuring" ? "Conjuring…" : "Conjure"}
-                </button>
-              </div>
-            </form>
-            <div className="chips">
-              {suggestions(spec).slice(0, 6).map((s) => (
+        {/* ── Add panel ─────────────────────────────────────────── */}
+        <aside className={styles.left}>
+          <h2 className={styles.h2}>Parts</h2>
+          <div className={styles.partGrid}>
+            {PARTS.map((p) => {
+              const why = unavailable(p, spec);
+              const inBoard = builtIn(spec).includes(p.id);
+              const added = parts.includes(p.id) || inBoard;
+              return (
                 <button
-                  key={s}
+                  key={p.id}
                   type="button"
-                  className="chip-suggest"
-                  onClick={() => {
-                    setRequest(s);
-                    void onConjure(s);
+                  className={`${styles.partCard} ${added ? styles.added : ""}`}
+                  disabled={!!why}
+                  title={why ?? (inBoard ? "Built into this board" : "Drag onto the board, or click")}
+                  draggable={!why && !added}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "part", id: p.id }));
+                    setDropLabel(p.name);
                   }}
+                  onDragEnd={() => setDropLabel(null)}
+                  onClick={() => (added ? setSelected(p.id) : addPart(p.id))}
                 >
-                  {s}
+                  <Icon name={p.icon} />
+                  <span className={styles.partName}>{p.name}</span>
+                  <span className={styles.partState}>{why ? "Not on this board" : inBoard ? "Built in" : added ? "On the board" : "Add"}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
 
-          <div className={`${styles.block} ${styles.spellBlock}`}>
-            <div className={styles.spellHead}>
-              <div>
-                <div className="label">Spell {draft && <span className={styles.src}>· {draft.source === "llm" ? "online spirit" : "offline spirit"}</span>}</div>
-                <h2 className={styles.spellTitle}>{draft?.title ?? "Breathe"}</h2>
-              </div>
-            </div>
-            {draft?.explanation && <p className={styles.explain}>{draft.explanation}</p>}
-            {draft?.notes.map((n) => (
-              <p key={n} className={styles.note}>
-                {n}
-              </p>
-            ))}
-            <div className={styles.code}>
-              <CodeWindow value={spell} onChange={(v) => setSpell(v)} marks={marks} label="Spell (Forth)" />
-            </div>
-            <div className={styles.actions}>
-              <button type="button" className="btn btn--ghost" onClick={() => rehearse()} disabled={!report?.ok || report.spell !== spell}>
-                Rehearse on ghost
-              </button>
-              <button
-                type="button"
-                className="btn btn--ember"
-                onClick={() => void onPossess()}
-                disabled={!report?.ok || report.spell !== spell || !possessable}
-                title={!possessable ? `${spec.short}: ghost only for now` : "Send to a real board over WebSerial"}
-              >
-                <Icon.plug /> {linkState === "binding" ? "Binding…" : linkState === "connecting" ? "Choose port…" : "Possess"}
-              </button>
-              <button type="button" className="btn btn--quiet" onClick={() => void onBanish()}>
-                Banish
-              </button>
-              <span className={styles.spacer} />
-              <button type="button" className="btn btn--quiet btn--icon" onClick={onSave} title="Save to the Grimoire" aria-label="Save to the Grimoire">
-                <Icon.book />
-              </button>
-              <button type="button" className="btn btn--quiet btn--icon" onClick={() => void onShare()} title="Copy a share link" aria-label="Copy a share link">
-                <Icon.share />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* ── centre: the bench ─────────────────────────────────────── */}
-        <section className={styles.stage} aria-label="The bench">
-          <Bench
-            spec={spec}
-            source={runner.source}
-            possessed={linkState === "possessed"}
-            showHand={"pad" in parts && hand > 0}
-            showReadout={"pad" in parts}
-            marks={benchMarks}
-          />
-          <div className={styles.rail}>
-            <Ouija words={words} target={ouija} tone={ouijaTone} caption={ouijaCaption} />
-          </div>
-          <div className={styles.hudBottom}>
-            <span className={`tag ${linkState === "possessed" ? "tag--ember" : "tag--ghost"}`}>
-              <span className={`tag__dot ${phase === "running" ? "tag__dot--live" : ""}`} />
-              {linkState === "possessed" ? "possessed · real chip" : "ghost board"}
-            </span>
-            <span className="tag mono">t = {(snap.now / 1000).toFixed(1)} s</span>
-            {"pad" in parts && (
-              <label className={styles.hand}>
-                <span className="label" style={{ whiteSpace: "nowrap" }}>hand → pad</span>
-                <input type="range" min={0} max={100} value={hand} onChange={(e) => setHand(Number(e.target.value))} aria-label="How close your hand is to the touch pad" />
-              </label>
-            )}
-            <span className={styles.tip}>drag · hover pins · press {spec.parts.find((p) => p.id === "button")?.onboard ? "BOOT" : "the button"}</span>
-            <button type="button" className="btn btn--sm btn--quiet" onClick={() => setSound((s) => !s)} aria-pressed={sound} title="Hear the buzzer">
-              <Icon.sound on={sound} /> {sound ? "sound on" : "sound off"}
-            </button>
-          </div>
-        </section>
-
-        {/* ── right: the Ward + board ───────────────────────────────── */}
-        <aside className={`${styles.right} panel`}>
-          <WardPanel report={report?.spell === spell || phase === "conjuring" ? report : undefined} revealed={revealed} onToggle={onToggle} granted={manifestFor(report)} partName={partName} />
-          <div className={styles.boardInfo}>
-            <div className="label">03 · The body</div>
-            <div className={styles.boardName}>{spec.name}</div>
-            <div className={styles.chip}>{spec.chip}</div>
-            <div className={styles.fw}>
-              <span className={`tag ${possessable ? "tag--ember" : ""}`}>{possessable ? `possessable · ${spec.firmware.name}` : `ghost only · ${spec.firmware.name} prelude to come`}</span>
-            </div>
-            <ul className={styles.facts}>
-              {spec.facts.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <div className={styles.partList}>
-              {spec.parts.map((p) => (
-                <div key={p.id} className={styles.partRow}>
-                  <span className="mono">{p.id}</span>
-                  <span className={styles.partPin}>{pinName(spec, p.pin)}</span>
-                  <span className={styles.partCaps}>{(pins.get(p.pin)?.caps ?? []).filter((c) => c !== "adc").join(" · ")}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          {grimoire.length > 0 && (
-            <div className={styles.grimoire}>
-              <div className="label">Grimoire</div>
-              {grimoire.slice(0, 8).map((g) => (
+          <h2 className={styles.h2}>Behaviours</h2>
+          <div className={styles.behaviours}>
+            {BEHAVIOURS.map((b) => {
+              const why = unavailable(b, spec);
+              const on = !custom && block.intent === b.intent;
+              return (
                 <button
-                  key={g.id}
+                  key={b.intent}
                   type="button"
-                  className={styles.gEntry}
-                  onClick={() => {
-                    setBoardId(g.board);
-                    setSpell(g.spell);
-                    setDraft({ title: g.title, intent: "blink", spell: g.spell, explanation: "From your Grimoire.", source: "offline", notes: [], params: {} });
+                  className={`${styles.bCard} ${on ? styles.bOn : ""}`}
+                  disabled={!!why}
+                  title={why ?? "Drag onto the board, or click"}
+                  draggable={!why}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "behaviour", id: b.intent }));
+                    setDropLabel(b.name);
                   }}
+                  onDragEnd={() => setDropLabel(null)}
+                  onClick={() => applyBehaviour(b)}
                 >
-                  <span>{g.title}</span>
-                  <span className="mono">{BOARDS[g.board].short}</span>
+                  <span className={styles.bIcon}>
+                    <Icon name={b.icon} />
+                  </span>
+                  <span>
+                    <span className={styles.bName}>{b.name}</span>
+                    <span className={styles.bAbout}>{why ?? b.about}</span>
+                  </span>
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </aside>
 
-        {/* ── bottom: console ───────────────────────────────────────── */}
-        <section className={`${styles.bottom} panel`}>
-          <div className="tabs" role="tablist">
-            {(
-              [
-                ["ghost", "Ghost console"],
-                ["chip", `Chip${linkState === "possessed" ? " ·  live" : ""}`],
-                ["words", "Words"],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
+        {/* ── Stage ─────────────────────────────────────────────── */}
+        <section
+          className={`${styles.stage} ${overCanvas ? styles.over : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOverCanvas(true);
+          }}
+          onDragLeave={() => setOverCanvas(false)}
+          onDrop={onDrop}
+        >
+          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} possessed={link === "live"} showHand={onBench.has("pad")} editable />
+
+          <form
+            className={styles.prompt}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void onGenerate();
+            }}
+          >
+            <I.sparkle size={18} />
+            <input className={styles.promptInput} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Describe it: “breathe like it's alive”, “a scared heartbeat”…" aria-label="Describe what it should do" />
+            <button type="submit" className="btn btn--primary" disabled={!prompt.trim() || generating}>
+              {generating ? "Working…" : "Create"}
+            </button>
+          </form>
+
+          <div className={styles.status}>
+            <span className={`${styles.dot} ${running && report.ok ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
+            {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? `Running on your ${spec.short}` : "Running in the simulator"}
           </div>
-          <div className={styles.consoleBody}>
-            {tab === "ghost" && <Console lines={consoleLines} empty="The ghost board's output appears here. Try “count to 5”." />}
-            {tab === "chip" && (
-              <Console
-                lines={chipLog.map(linkToConsole)}
-                empty={possessable ? "Not possessed yet. Flash ESP32forth, plug the board in, press Possess (Chrome/Edge)." : `${spec.short} is ghost-only for now.`}
-              />
-            )}
-            {tab === "words" && (
-              <div className={styles.words}>
-                {report?.words.length ? (
-                  report.words.map((w) => (
-                    <div key={w.name} className={styles.wordRow}>
-                      <span className={styles.wordName}>{w.name}</span>
-                      <span className="mono">{w.declared ?? "—"}</span>
-                      <span className={`mono ${w.ok ? styles.ok : styles.bad}`}>{w.inferred ? `does ${w.inferred}` : w.note}</span>
-                      {report.hauntedWords.includes(w.name) && <span className="tag tag--ghost">haunted</span>}
-                    </div>
-                  ))
-                ) : (
-                  <div className={styles.empty}>Definitions and their proven stack effects appear here.</div>
-                )}
-              </div>
-            )}
+
+          {dropLabel && (
+            <div className={styles.dropHint}>
+              Drop to add <strong>{dropLabel}</strong>
+            </div>
+          )}
+
+          {hint && !dropLabel && (
+            <div className={styles.hintCard}>
+              <strong>Start here</strong>
+              <p>Drag a behaviour from the left onto the board, or describe what you want above. Drag parts to move them. Click a part to see its settings.</p>
+              <button type="button" className="btn" onClick={dismissHint}>
+                Got it
+              </button>
+            </div>
+          )}
+
+          <div className={styles.toolbar}>
+            <Toolbar api={api}>
+              {onBench.has("pad") && (
+                <HoldButton
+                  label="Hold hand over pad"
+                  icon={<I.hand size={18} />}
+                  active={handDown}
+                  onHold={(d) => {
+                    handTarget.current = d ? 1 : 0;
+                    setHandDown(d);
+                  }}
+                />
+              )}
+              {pins.button !== undefined && onBench.has("button") && (
+                <HoldButton
+                  label="Press button"
+                  icon={<I.press size={18} />}
+                  active={buttonDown}
+                  onHold={(d) => {
+                    runner.source.setHeld(pins.button, d);
+                    setButtonDown(d);
+                  }}
+                />
+              )}
+              {onBench.has("buzzer") && <ToolButton label={sound ? "Sound on" : "Sound off"} onClick={() => setSound((s) => !s)} icon={<I.buzzer size={18} />} />}
+            </Toolbar>
           </div>
         </section>
+
+        {/* ── Settings ─────────────────────────────────────────── */}
+        <aside className={styles.right}>
+          <div className="tabs" role="tablist">
+            <button type="button" role="tab" className="tab" aria-selected={tab === "settings"} onClick={() => setTab("settings")}>
+              Settings
+            </button>
+            <button type="button" role="tab" className="tab" aria-selected={tab === "code"} onClick={() => setTab("code")}>
+              Code
+            </button>
+          </div>
+
+          <Safety report={report} reason={reason} />
+
+          {tab === "settings" && (
+            <>
+              {sel && (
+                <section className={styles.section}>
+                  <div className={styles.sectionHead}>
+                    <Icon name={(PARTS.find((p) => p.id === sel.id)?.icon ?? "onboard") as IconName} />
+                    <h3>{PART_NAME[sel.id]}</h3>
+                    <button type="button" className="btn btn--ghost btn--icon" onClick={() => setSelected(null)} aria-label="Close">
+                      <I.cross size={16} />
+                    </button>
+                  </div>
+                  <p className={styles.text}>
+                    Connected to <strong>{pinName(spec, sel.pin)}</strong>. {sel.onboard ? "Built into the board." : "Drag it in the 3D view to move it."}
+                  </p>
+                  {!sel.onboard && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setParts((p) => p.filter((x) => x !== sel.id));
+                        setSelected(null);
+                      }}
+                    >
+                      <I.trash size={16} /> Remove from board
+                    </button>
+                  )}
+                </section>
+              )}
+
+              {custom ? (
+                <section className={styles.section}>
+                  <h3>{custom.title}</h3>
+                  <p className={styles.text}>{custom.from === "code" ? "You're editing the code directly." : custom.from === "shared" ? "Someone shared this with you." : "Written from your description."}</p>
+                  <button type="button" className="btn" onClick={() => setCustom(null)}>
+                    Back to building blocks
+                  </button>
+                </section>
+              ) : (
+                current && (
+                  <section className={styles.section}>
+                    <div className={styles.sectionHead}>
+                      <Icon name={current.icon} />
+                      <h3>{current.name}</h3>
+                    </div>
+                    <p className={styles.text}>{current.about}</p>
+
+                    {current.needs.includes("light") && lightOptions && (
+                      <div className="field">
+                        Light
+                        <div className={styles.segment}>
+                          {(["led", "onboard"] as const).map((l) => (
+                            <button key={l} type="button" aria-pressed={block.light === l} onClick={() => setBlock((b) => ({ ...b, light: l }))}>
+                              {l === "led" ? "LED" : "Onboard light"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {current.speed && (
+                      <label className="field">
+                        Speed
+                        <input className="range" type="range" min={0} max={100} value={toSlider(block.speed ?? 1)} onChange={(e) => setBlock((b) => ({ ...b, speed: toFactor(Number(e.target.value)) }))} />
+                        <span className={styles.ends}>
+                          <span>Slow</span>
+                          <span>Fast</span>
+                        </span>
+                      </label>
+                    )}
+
+                    {current.word && (
+                      <label className="field">
+                        Word
+                        <input className="input" value={block.word ?? ""} maxLength={8} onChange={(e) => setBlock((b) => ({ ...b, word: e.target.value.replace(/[^a-z]/gi, "") }))} />
+                      </label>
+                    )}
+
+                    {current.colour && (
+                      <div className="field">
+                        Colour
+                        <div className={styles.swatches}>
+                          {Object.entries(COLOURS).map(([name, hex]) => (
+                            <button key={name} type="button" className={styles.swatch} style={{ background: hex }} aria-label={name} aria-pressed={block.colour === name} onClick={() => setBlock((b) => ({ ...b, colour: name }))} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )
+              )}
+            </>
+          )}
+
+          {tab === "code" && (
+            <section className={styles.codeTab}>
+              <p className={styles.text}>This is the Forth code that runs on the board. Edit it if you like; it's checked as you type.</p>
+              <div className={styles.code}>
+                <CodeWindow
+                  value={spell}
+                  onChange={(v) => setCustom({ spell: v, title: "Your code", from: "code" })}
+                  marks={report.firstFailure?.at ? [{ span: report.firstFailure.at, kind: "error", title: report.firstFailure.detail }] : []}
+                  label="Forth code"
+                  minRows={8}
+                />
+              </div>
+              <h3 className={styles.h3}>Output</h3>
+              <div className={styles.output}>
+                <Console lines={output} empty="Printed output and messages from the board appear here." />
+              </div>
+            </section>
+          )}
+        </aside>
       </main>
       {toast && (
         <div className="toast" role="status">
@@ -627,12 +602,4 @@ export function Studio({ shared }: { shared?: string }) {
       )}
     </div>
   );
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-  onend: () => void;
-  start(): void;
 }

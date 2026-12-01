@@ -1,0 +1,82 @@
+.card {
+  border-radius: var(--r-lg);
+  padding: 14px;
+  border: 1px solid;
+}
+.ok {
+  background: var(--ok-soft);
+  border-color: #b7e6c8;
+}
+.bad {
+  background: var(--bad-soft);
+  border-color: #f6c3bf;
+}
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  color: #fff;
+}
+.ok .icon {
+  background: var(--ok);
+}
+.bad .icon {
+  background: var(--bad);
+}
+.title {
+  font-size: 16px;
+  font-weight: 700;
+}
+.ok .title {
+  color: #0b6b36;
+}
+.bad .title {
+  color: #a3160c;
+}
+.reason {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.details {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.details ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.details li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(16, 20, 24, 0.08);
+}
+.details li span {
+  width: 16px;
+  font-weight: 700;
+}
+.pass span {
+  color: var(--ok);
+}
+.no {
+  color: var(--bad);
+  font-weight: 600;
+}
+.skip {
+  color: var(--muted);
+}
