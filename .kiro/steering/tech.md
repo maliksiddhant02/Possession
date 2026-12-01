@@ -1,6 +1,6 @@
 # Tech
 
-- pnpm workspaces, TypeScript (strict), Vite + React for the apps.
+- npm workspaces (Node 24), TypeScript 6 (strict, `.ts` import extensions so Node can run sources directly), Vite 8 + React 19 for the apps.
 - `packages/core` has **zero runtime dependencies**: the Forth VM, the Ward, the transport and the goal checks.
 - Tests: Vitest plus **fast-check** for property-based tests. Name property tests `*.prop.test.ts`.
 - MCP server: `@modelcontextprotocol/sdk` + `serialport` (Node) in `packages/mcp`.

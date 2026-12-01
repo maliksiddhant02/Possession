@@ -1,0 +1,20 @@
+{
+  "name": "@possession/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared look and 3D bench for Possession apps.",
+  "exports": { ".": "./src/index.ts", "./tokens.css": "./src/styles/tokens.css", "./*": "./src/*" },
+  "dependencies": {
+    "@possession/core": "*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "postprocessing": "^6.39.6",
+    "three": "^0.187.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0"
+  },
+  "peerDependencies": { "react": "^19", "react-dom": "^19" }
+}

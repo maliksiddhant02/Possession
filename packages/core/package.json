@@ -1,0 +1,8 @@
+{
+  "name": "@possession/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Possession template: Forth VM, Ward, boards, ghost board, transports, spirits, familiar loop. Zero runtime dependencies.",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*" }
+}

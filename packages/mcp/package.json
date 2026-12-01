@@ -1,0 +1,14 @@
+{
+  "name": "@possession/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "possession-mcp: lets an AI agent (Kiro) rehearse and run Forth spells on a real board, under the Ward.",
+  "bin": { "possession-mcp": "./src/server.ts" },
+  "dependencies": {
+    "@possession/core": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "serialport": "^13.0.0",
+    "zod": "^4.6.7"
+  }
+}
