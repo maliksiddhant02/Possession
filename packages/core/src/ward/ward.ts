@@ -66,6 +66,9 @@ export interface Rehearsal {
 
 export interface WardReport {
   ok: boolean;
+  /** Exactly the text that was checked, and for which board: casting anything else is refused. */
+  spell: string;
+  board: BoardSpec["id"];
   checks: WardCheck[];
   reasons: string[];
   requested: PinRequest[];
@@ -315,6 +318,8 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
     const failures = checks.filter((c) => !c.ok);
     return {
       ok: failures.length === 0 && checks.length === 6,
+      spell,
+      board: board.id,
       checks,
       reasons: failures.map((f) => f.detail),
       requested,
