@@ -1,7 +1,8 @@
 // A Node serial link (serialport) with the same line protocol as the browser's WebSerial link.
 
 import { SerialPort } from "serialport";
-import type { LineSender, SendResult } from "../../core/src/transport/possess.ts";
+import type { LineSender } from "../../core/src/transport/possess.ts";
+import type { SendResult } from "../../core/src/transport/serial.ts";
 
 const OK = /(^|\s)ok\s*(-->\s*)?$/i;
 const ERR = /(ERROR|not found|unknown|undefined word|\?\s*$)/i;

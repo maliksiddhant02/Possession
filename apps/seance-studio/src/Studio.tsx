@@ -291,13 +291,19 @@ export function Studio({ shared }: { shared?: string }) {
   }, [report, spell, spec, rehearse, say]);
 
   const onToggle = useCallback((pin: number, cap: Cap, on: boolean) => {
+    // Revoking a permission takes effect at once: the running habit is stopped, not left to finish.
+    if (!on) {
+      runner.reset(spec);
+      setPhase("idle");
+      setOuija({ kind: "no" });
+    }
     setRevoked((prev) => {
       const next = new Set(prev);
       if (on) next.delete(`${pin}:${cap}`);
       else next.add(`${pin}:${cap}`);
       return next;
     });
-  }, []);
+  }, [runner, spec]);
 
   const onSave = useCallback(() => {
     const entry: GrimoireEntry = { id: crypto.randomUUID(), title: draft?.title ?? "Untitled spell", board: boardId, spell, at: Date.now() };
