@@ -1,7 +1,7 @@
 // The offline spirit must never write a spell the Ward would refuse, on any board.
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { offlineConjure, suggestions, INTENTS } from "../src/spirits/offline.ts";
+import { offlineConjure, suggestions, INTENTS, composeSpell, COLOUR_NAMES } from "../src/spirits/offline.ts";
 import { ward } from "../src/ward/ward.ts";
 import { BOARDS, BOARD_ORDER } from "../src/boards/boards.ts";
 
@@ -35,6 +35,24 @@ describe("offline spirit", () => {
           if (!r.ok) failures.push(`${id}: "${req + mod}" → ${r.reasons[0]}`);
         }
     expect(failures).toEqual([]);
+  });
+
+  it("every builder block passes the Ward, on every board, at any speed and colour", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...BOARD_ORDER),
+        fc.constantFrom(...INTENTS.map((i) => i.id)),
+        fc.constantFrom("led" as const, "onboard" as const),
+        fc.double({ min: 0.25, max: 3, noNaN: true }),
+        fc.constantFrom(...COLOUR_NAMES),
+        fc.stringMatching(/^[a-z]{1,8}$/),
+        (id, intent, light, speed, colour, word) => {
+          const d = composeSpell(BOARDS[id], { intent, light, speed, colour, word });
+          return ward(d.spell, BOARDS[id], { requireEffects: true }).ok;
+        },
+      ),
+      { numRuns: 300 },
+    );
   });
 
   it("covers every habit it advertises", () => {

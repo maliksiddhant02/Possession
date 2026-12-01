@@ -47,7 +47,7 @@ describe("familiar loop", () => {
     expect(bound).toBe(true);
     expect(attempts.length).toBe(2);
     expect(attempts[0].verdict?.pass).toBe(false);
-    expect(attempts[0].lesson).toMatch(/rises on touch/);
+    expect(attempts[0].lesson).toMatch(/goes up when touched/);
   });
 
   it("binds on the classic ESP32 at once, because the textbook was right there", async () => {

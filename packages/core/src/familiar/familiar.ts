@@ -148,18 +148,18 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
       const rising = cal.touched > cal.idle;
       const believed = draft.params.idle !== undefined ? `${draft.params.idle} → ${draft.params.touched}` : "?";
       lessons.push(
-        `The pad really reads ${cal.idle} idle → ${cal.touched} touched (it ${rising ? "rises" : "falls"} on touch), not ${believed}. Recalibrated.`,
+        `On this board the touch reading goes ${rising ? "up" : "down"} when touched (${cal.idle} → ${cal.touched}), not ${believed} as assumed. Adjusted the numbers.`,
       );
       calibration = cal;
     }
     const tooFew = attempt.verdict?.lines.some((l) => !l.pass && /changes/.test(l.text));
     if (tooFew) {
       speed *= 0.5;
-      lessons.push("Too few changes in five seconds: doubled the pace.");
+      lessons.push("Too little happened in five seconds, so it doubled the pace.");
     }
     if (!report.ok) lessons.push(`The Ward refused it: ${report.reasons[0]}`);
     if (!lessons.length) {
-      attempt.lesson = "Nothing in the trace says what to change; stopping honestly rather than guessing.";
+      attempt.lesson = "Nothing in the measurements says what to change, so it stopped instead of guessing.";
       yield { type: "attempt", attempt };
       break;
     }

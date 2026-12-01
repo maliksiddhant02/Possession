@@ -161,3 +161,32 @@ export function evaluate(lines: CheckLine[], trace: Trace): CheckResult {
   });
   return { pass: results.length > 0 && results.every((r) => r.pass), lines: results };
 }
+
+const NOUN: Record<Signal, string> = { hand: "your hand", pad: "the touch reading", led: "the LED", onboard: "the onboard light", buzzer: "the buzzer", servo: "the servo", button: "the button" };
+const OPW: Record<Op, string> = { ">": "above", "<": "below", ">=": "at least", "<=": "at most", "=": "exactly", "!=": "not" };
+
+function phrase(sig: Signal, op: Op, n: number): string {
+  if (sig === "hand") return op.includes(">") ? "your hand is close" : "your hand is away";
+  if (sig === "button") return n ? "the button is pressed" : "the button is released";
+  if (sig === "buzzer" && n === 0 && op === "=") return "the buzzer is silent";
+  if (sig === "buzzer" && op.includes(">") && n === 0) return "the buzzer sounds";
+  if (sig === "led" || sig === "onboard") return op.includes(">") ? `${NOUN[sig]} is bright` : `${NOUN[sig]} is dim`;
+  return `${NOUN[sig]} is ${OPW[op]} ${n}`;
+}
+
+/** A check line in plain words, for people who don't want to read the grammar. */
+export function describeLine(line: CheckLine): string {
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  switch (line.kind) {
+    case "tracks":
+      return cap(`${NOUN[line.sig]} ${line.inverse ? "moves against" : "follows"} ${NOUN[line.other]}`);
+    case "when":
+      return cap(`when ${phrase(...line.cond)}, ${phrase(...line.expect)}`);
+    case "changes":
+      return cap(`${NOUN[line.sig]} changes at least ${line.n} times`);
+    case "reaches":
+      return cap(`${NOUN[line.sig]} reaches ${OPW[line.op]} ${line.n}`);
+    case "between":
+      return cap(`${NOUN[line.sig]} stays between ${line.lo} and ${line.hi}`);
+  }
+}

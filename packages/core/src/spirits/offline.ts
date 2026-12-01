@@ -32,6 +32,20 @@ export interface OfflineContext {
   calibration?: Calibration;
   /** Overrides from a revision (e.g. speed). */
   tweak?: { speed?: number };
+  /** Build from blocks instead of words: the visual builder sets these directly. */
+  force?: BlockChoice;
+}
+
+/** What a builder block specifies. Anything left out falls back to the defaults. */
+export interface BlockChoice {
+  intent: IntentId;
+  light?: "led" | "onboard";
+  /** 1 = normal, 0.5 = twice as fast, 2 = half as fast. */
+  speed?: number;
+  /** Morse message. */
+  word?: string;
+  colour?: string;
+  count?: number;
 }
 
 export type IntentId =
@@ -121,11 +135,12 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
   const parts = partPins(board);
   const hasPart = (p: PartId) => p in parts;
   const notes: string[] = [];
-  let intent = detectIntent(request);
-  const speed = (ctx.tweak?.speed ?? 1) * speedOf(s);
+  const f = ctx.force;
+  let intent = f ? INTENTS.find((i) => i.id === f.intent)! : detectIntent(request);
+  const speed = (ctx.tweak?.speed ?? 1) * (f?.speed ?? speedOf(s));
 
   // Which light? "onboard"/"built-in" picks the onboard one, unless it can't dim and the habit needs to.
-  const wantsOnboard = /\b(onboard|on-board|built-in|builtin|board led|board light)\b/.test(s);
+  const wantsOnboard = f ? f.light === "onboard" : /\b(onboard|on-board|built-in|builtin|board led|board light)\b/.test(s);
   let light: "led" | "onboard" = wantsOnboard && hasPart("onboard") ? "onboard" : "led";
   const onboardDims = board.rgbPin !== parts.onboard && board.headers.some((h) => h.pins.some((p) => p.n === parts.onboard && p.caps.includes("pwm")));
   const dimmable = light === "led" || onboardDims || board.id !== "uno";
@@ -203,7 +218,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       break;
     }
     case "morse": {
-      const word = (/\b(?:say|spell|signal|tap out|morse(?: for)?)\s+"?([a-z]{1,8})"?/.exec(s)?.[1] ?? "sos").replace(/^(the|a)$/, "sos");
+      const word = (f?.word?.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8) || (/\b(?:say|spell|signal|tap out|morse(?: for)?)\s+"?([a-z]{1,8})"?/.exec(s)?.[1] ?? "sos")).replace(/^(the|a)$/, "sos");
       const unit = ms(150, speed);
       params.word = word;
       const letters = [...word].filter((c) => MORSE[c]);
@@ -249,7 +264,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       break;
     }
     case "colour": {
-      const name = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(s))!;
+      const name = f?.colour && COLOURS[f.colour] ? f.colour : (Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(s)) ?? "purple");
       const [r, g, b] = COLOURS[name];
       spell = header(`Colour: ${name}`) + `${r} ${g} ${b} rgb!`;
       title = `Colour: ${name}`;
@@ -266,7 +281,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       break;
     }
     case "count": {
-      const n = Math.min(50, Number(/count (?:to |up to )?(\d+)/.exec(s)?.[1] ?? 10));
+      const n = Math.min(50, f?.count ?? Number(/count (?:to |up to )?(\d+)/.exec(s)?.[1] ?? 10));
       params.n = n;
       spell = header("Count") + `: count ( n -- ) 1+ 1 do i . ${ms(250, speed)} ms loop cr ;\n${n} count`;
       explanation = `Prints 1 to ${n} on the console, a beat apart.`;
@@ -313,7 +328,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
     }
   }
 
-  if (intent.id === "blink" && !INTENTS.slice(0, -1).some((i) => i.match(s))) {
+  if (!f && intent.id === "blink" && !INTENTS.slice(0, -1).some((i) => i.match(s))) {
     notes.push("Offline, I know: blink, breathe, heartbeat, candle, Morse, siren, wave, rainbow, colours, touch and button habits, count, possessed. With an API key the online spirit can write anything.");
   }
 
@@ -337,3 +352,10 @@ export function suggestions(board: BoardSpec): string[] {
   out.push("wave the servo slowly", "be possessed");
   return out;
 }
+
+/** Build a spell from a builder block (no words to parse). */
+export function composeSpell(board: BoardSpec, block: BlockChoice): SpellDraft {
+  return offlineConjure("", { board, force: block });
+}
+
+export const COLOUR_NAMES = Object.keys(COLOURS);
