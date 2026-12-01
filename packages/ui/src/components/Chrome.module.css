@@ -178,3 +178,40 @@
   height: 44px;
   display: block;
 }
+
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 58px;
+    gap: 10px 18px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .nav a {
+    white-space: nowrap;
+  }
+  .right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 560px) {
+  .sub {
+    display: none;
+  }
+  .right {
+    order: 2;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .board {
+    padding: 5px 9px;
+  }
+}

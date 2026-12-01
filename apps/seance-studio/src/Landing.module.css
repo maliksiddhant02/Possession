@@ -511,3 +511,19 @@
     display: none;
   }
 }
+@media (max-width: 720px) {
+  .sayText {
+    white-space: normal;
+    animation: none;
+  }
+  .say {
+    max-width: calc(100% - 48px);
+    font-size: 22px;
+  }
+  .window {
+    height: 78vh;
+  }
+  .spellCard {
+    display: none;
+  }
+}

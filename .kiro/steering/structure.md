@@ -1,17 +1,17 @@
 # Structure
 
 ```
-.kiro/                 steering, specs, hooks, agents, settings (always committed)
-packages/core/         VM · Ward · transport · goal checks · board model (template)
-packages/mcp/          possession-mcp
-apps/seance-studio/    App 1
-apps/familiar/         App 2
-api/conjure.ts         AI call: rate limit, spending cap, Ward retries
-grimoire/*.fs          saved and prepared spells
-power/                 Possession Kiro Power
-docs/                  forth-subset.md, kiro-sessions/
-scripts/check-claims.ts
-KIRO_JOURNEY.md        daily Kiro usage log (write in it every day)
+.kiro/                    steering, specs, hooks, agents, settings (always committed)
+packages/core/            THE TEMPLATE: forth/ (VM) · boards/ (+prelude) · ghost/ · ward/ · spirits/ · familiar/ · transport/
+packages/ui/              shared look + 3D bench (react-three-fiber), code window, Ward panel, Ouija rail, ghost runner
+packages/mcp/             possession-mcp (stdio): every chip-bound tool goes through the Ward
+apps/seance-studio/       App 1: landing (#/) + Studio (#/studio); api/conjure.ts (Vercel function)
+apps/familiar/            App 2: goal → checks → closed loop; api/conjure.ts
+scripts/                  check-claims.ts (README numbers vs code), shot.ts (screenshots)
+docs/                     hardware.md, architecture.md
 ```
 
-The apps import from `packages/core` only. They never re-implement the VM or the Ward. The planning docs (`chosen-one.md`, `ideas.md`, `research/`) live at the root during the build. `research/` is removed before the repo goes public.
+- Apps import from `@possession/core` and `@possession/ui` only. They never re-implement the VM or the Ward.
+- Core has zero runtime dependencies, and imports use explicit `.ts` extensions, so Node runs the sources directly.
+- Property tests are `packages/core/test/*.prop.test.ts`.
+- Planning docs (`chosen-one.md`, `ideas.md`, `research/`) live at the root during the build. `research/` is removed before the repo goes public.

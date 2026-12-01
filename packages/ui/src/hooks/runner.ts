@@ -51,7 +51,7 @@ export class GhostRunner {
     if (this.raf) return;
     this.last = performance.now();
     const tick = (t: number) => {
-      const dt = Math.min(100, t - this.last);
+      const dt = Math.min(250, t - this.last);
       this.last = t;
       const errs = this.ghost.advance(dt, 10);
       for (const e of errs) this.onError?.(e);
