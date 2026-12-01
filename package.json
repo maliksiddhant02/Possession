@@ -9,18 +9,19 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "npm run dev -w @possession/seance-studio",
     "dev:studio": "npm run dev -w @possession/seance-studio",
     "dev:familiar": "npm run dev -w @possession/familiar",
-    "build": "npm run build -w @possession/seance-studio && npm run build -w @possession/familiar",
+    "build": "npm run bundle:api && npm run build -w @possession/seance-studio && npm run build -w @possession/familiar",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "mcp": "node packages/mcp/src/server.ts",
     "check-claims": "node scripts/check-claims.ts",
-    "check": "npm run typecheck && npm test && npm run check-claims"
+    "check": "npm run typecheck && npm test && npm run check-claims",
+    "bundle:api": "node scripts/bundle-api.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

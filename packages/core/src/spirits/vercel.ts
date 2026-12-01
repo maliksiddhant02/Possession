@@ -1,5 +1,6 @@
-// Vercel function: the online spirit. The API key lives in the project's environment variables.
-import { conjureStatus, handleConjure } from "../../../packages/core/src/spirits/server.ts";
+// The Vercel function for the online spirit. scripts/bundle-api.ts bundles this into
+// apps/*/api/conjure.js (one self-contained file), because Vercel ships .ts imports uncompiled.
+import { conjureStatus, handleConjure } from "./server.ts";
 
 export function GET(): Response {
   const r = conjureStatus(process.env);

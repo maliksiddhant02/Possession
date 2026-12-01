@@ -4,9 +4,13 @@
 
 Kiroween 2026 · **Skeleton Crew**: one template (`packages/core`), two very different apps built on it (`apps/seance-studio`, `apps/familiar`).
 
+**Live:** [possession-studio.vercel.app](https://possession-studio.vercel.app) (landing + Studio) · [possession-familiar.vercel.app](https://possession-familiar.vercel.app) (Familiar). No login, no hardware needed.
+
 ---
 
 ## Judges, 60 seconds
+
+Open the live links above, or run it locally:
 
 ```sh
 npm ci && npm run dev            # Séance Studio → http://localhost:5173
