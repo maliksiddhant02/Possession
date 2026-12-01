@@ -144,7 +144,9 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
     // The S3's onboard light is addressable: drive it with rgb!, so map brightness to white-ish.
     notes.push("The onboard light on this board is an RGB LED, so I drive it with `rgb!`.");
   }
-  if (!dimmable && ["breathe", "heartbeat", "candle", "touch-glow"].includes(intent.id)) {
+  // Every habit that writes brightness through `setLevel` needs a pin that can dim.
+  const DIMS: IntentId[] = ["breathe", "heartbeat", "candle", "possessed", "touch-glow", "touch-light", "touch-alarm"];
+  if (!dimmable && DIMS.includes(intent.id)) {
     notes.push(`${board.short} pin ${parts.onboard} can't dim, so I use the external LED.`);
     light = "led";
   }

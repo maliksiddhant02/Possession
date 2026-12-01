@@ -26,6 +26,17 @@ describe("offline spirit", () => {
     );
   });
 
+  it("every request × modifier × board passes, exhaustively (the property test found Uno D13 + possessed)", () => {
+    const failures: string[] = [];
+    for (const id of BOARD_ORDER)
+      for (const req of REQUESTS)
+        for (const mod of modifiers) {
+          const r = ward(offlineConjure(req + mod, { board: BOARDS[id] }).spell, BOARDS[id], { requireEffects: true });
+          if (!r.ok) failures.push(`${id}: "${req + mod}" → ${r.reasons[0]}`);
+        }
+    expect(failures).toEqual([]);
+  });
+
   it("covers every habit it advertises", () => {
     const seen = new Set(REQUESTS.map((r) => offlineConjure(r, { board: BOARDS["esp32-s3"] }).intent));
     for (const i of INTENTS) expect(seen.has(i.id) || i.id === "blink").toBe(true);
