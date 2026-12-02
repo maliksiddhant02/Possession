@@ -91,3 +91,37 @@ describe("share links", () => {
     );
   });
 });
+
+describe("ESP32forth replies (captured from a real ESP32-S3)", () => {
+  it("reads output, and treats a trailing ' ok' after an error as an error", async () => {
+    const { parseReply } = await import("../src/transport/serial.ts");
+    expect(parseReply("2 3 + .", "2 3 + .\r\n5  ok\r\n--> ")).toEqual({ ok: true, out: "5" });
+    expect(parseReply(": x 1 ;", ": x 1 ;\r\n ok\r\n--> ")).toEqual({ ok: true, out: "" });
+    expect(parseReply("frobnicate", "frobnicate\r\n\r\nERROR: frobnicate NOT FOUND!\r\n ERROR \r\n ok\r\n--> ")).toMatchObject({ ok: false, error: "frobnicate NOT FOUND" });
+    expect(parseReply("drop drop", "drop drop\r\nSTACK UNDERFLOW  ERROR \r\n ok\r\n--> ")).toMatchObject({ ok: false, error: "STACK UNDERFLOW" });
+    expect(parseReply("1 0 /", "1 0 /\r\n ERROR \r\n ok\r\n--> ")).toMatchObject({ ok: false });
+    expect(parseReply("2 3 + .", "2 3 + .\r\n5 ")).toBeUndefined();
+  });
+
+  it("re-binds and retries once when the board has reset and forgotten the prelude", async () => {
+    let knows = true;
+    const sent: string[] = [];
+    const chip = {
+      async send(line: string) {
+        sent.push(line);
+        if (line.includes(": possession-v2")) knows = true;
+        if (line === "possession-v2") return knows ? { ok: true, out: "possessed" } : { ok: false, out: "ERROR: possession-v2 NOT FOUND!", error: "NOT FOUND" };
+        if (!knows && line.startsWith(": blink")) return { ok: false, out: "ERROR: led NOT FOUND!", error: "led NOT FOUND" };
+        return { ok: true, out: "" };
+      },
+    };
+    const board = BOARDS["esp32-s3"];
+    const p = new Possession(chip, board);
+    const spell = ": blink ( -- ) led toggle 300 ms ;\n' blink haunt\n";
+    expect((await p.cast(spell, ward(spell, board))).ok).toBe(true);
+    knows = false; // the board reset
+    const r = await p.cast(spell, ward(spell, board));
+    expect(r.ok).toBe(true);
+    expect(sent.filter((l) => l.startsWith(": possession-v2")).length).toBe(1); // sent only after the reset
+  });
+});

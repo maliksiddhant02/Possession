@@ -2,10 +2,7 @@
 
 import { SerialPort } from "serialport";
 import type { LineSender } from "../../core/src/transport/possess.ts";
-import type { SendResult } from "../../core/src/transport/serial.ts";
-
-const OK = /(^|\s)ok\s*(-->\s*)?$/i;
-const ERR = /(ERROR|not found|unknown|undefined word|\?\s*$)/i;
+import { parseReply, type SendResult } from "../../core/src/transport/serial.ts";
 
 export class NodeLink implements LineSender {
   readonly port: SerialPort;
@@ -25,8 +22,11 @@ export class NodeLink implements LineSender {
 
   static async open(path: string, baudRate = 115200): Promise<NodeLink> {
     const port = await new Promise<SerialPort>((resolve, reject) => {
-      const p = new SerialPort({ path, baudRate }, (err) => (err ? reject(err) : resolve(p)));
+      const p = new SerialPort({ path, baudRate, hupcl: false }, (err) => (err ? reject(err) : resolve(p)));
     });
+    // On the ESP32-S3's USB serial, RTS is wired to reset: keep both lines low or the chip stays in reset.
+    await new Promise<void>((r) => port.set({ rts: false, dtr: false }, () => r()));
+    await new Promise((r) => setTimeout(r, 300));
     return new NodeLink(port);
   }
 
@@ -61,14 +61,8 @@ export class NodeLink implements LineSender {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
       await new Promise((r) => setTimeout(r, 15));
-      const text = this.buffer.replace(/\r/g, "");
-      const body = text
-        .split("\n")
-        .filter((l) => l.trim() && l.trim() !== line.trim())
-        .join("\n")
-        .trim();
-      if (OK.test(text.trim())) return { ok: true, out: body.replace(OK, "").trim() };
-      if (ERR.test(body)) return { ok: false, out: body, error: body.split("\n").pop() };
+      const reply = parseReply(line, this.buffer);
+      if (reply) return reply;
     }
     return { ok: false, out: this.buffer.trim(), error: `no answer within ${timeoutMs} ms` };
   }

@@ -60,8 +60,19 @@ export class Possession {
       const b = await this.bind();
       if (!b.ok) return b;
     }
+    const first = await this.send(toWire(spell));
+    // A board that reset (unplugged, or the port reopened) forgets the prelude: bind again, once.
+    if (!first.ok && /NOT FOUND/i.test(first.lines[first.failedAt ?? 0]?.result.out ?? "")) {
+      this.bound = false;
+      const b = await this.bind();
+      if (!b.ok) return b;
+      return this.send(toWire(spell));
+    }
+    return first;
+  }
+
+  private async send(wire: string[]): Promise<CastResult> {
     const lines: CastResult["lines"] = [];
-    const wire = toWire(spell);
     for (let i = 0; i < wire.length; i++) {
       const result = await this.link.send(wire[i]);
       lines.push({ line: wire[i], result });
@@ -70,8 +81,9 @@ export class Possession {
     return { ok: true, lines };
   }
 
+  /** Stop the habit and put every light, tone and servo signal to rest. */
   async banish(): Promise<SendResult> {
-    return this.link.send("banish");
+    return this.link.send(this.bound ? "banish calm" : "banish");
   }
 
   /** Read a number from the chip, e.g. `pad touch@ .` → 31402. */
