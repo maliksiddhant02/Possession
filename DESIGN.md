@@ -186,6 +186,7 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 
 ### Named Rules
 **The Board Voice Rule.** IM Fell is the board speaking: on the board texture, in the wordmark, headings, names, examples, wishes and verdicts, always at weight 400. Never set buttons, tabs, labels or paragraphs in it, never bold or stretch it, and never put a small tracked-capitals label above anything (no eyebrows). Explanations a person reads (what Summon learned, body copy) stay in Mona Sans.
+**The No Side-lines Rule.** No small muted line above, below or beside a heading, a list row or a button: no eyebrow, no intro under a panel question, no keyboard hint, no footnote under a section, no description under every list row, no tag after a label. If a line matters, it goes in the main text at reading size; if it only explains, it goes in the first-run guide or a tooltip. Status the person needs (a block's reason, an attempt's verdict) stays, at reading size.
 **The Printed Lists Rule.** Lists of choices (behaviours, parts, examples, attempts, the landing's Ward bad ideas) are rows divided by 1px `--line` rules, with no border, radius, fill or icon tile.
 **The Planchette Lens Rule.** Selection is a 14px ring left of the row: empty bone ring on hover, bone ring with a crimson centre dot when chosen (the Ward list uses the orange `--bad` dot).
 **The Pin Names Only Rule.** Mono is for code, console, receipts, pin and fabrication text, never for decorative labels.

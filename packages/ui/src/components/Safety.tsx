@@ -23,7 +23,7 @@ export function Safety({ report, compact, reason }: { report?: WardReport; compa
         <span className={styles.icon}>{report.ok ? <I.check size={18} /> : <I.cross size={18} />}</span>
         <div>
           <div className={styles.title}>{report.ok ? "Safe to run" : "Blocked"}</div>
-          <div className={styles.reason}>{report.ok ? "Checked before it reaches your board." : (reason ?? fail?.detail)}</div>
+          {!report.ok && <div className={styles.reason}>{reason ?? fail?.detail}</div>}
         </div>
       </div>
       {!compact && (

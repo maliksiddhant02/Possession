@@ -201,7 +201,6 @@ export function App() {
         <Splitter name="familiar-right" side="right" initial={360} label="Resize the right panel" />
         <aside className={styles.left}>
           <h2 className={styles.h2}>What's the goal?</h2>
-          <p className={styles.intro}>Summon writes the code, tests it on the practice board by reading its sensors, and rewrites it until the goal is met. You just watch the attempts on the right.</p>
           <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" data-guide="goal" />
           <div className={styles.actions}>
             <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()} data-guide="start">
@@ -227,7 +226,7 @@ export function App() {
 
           <details className={styles.more}>
             <summary>
-              How it knows it worked <span className={styles.count}>{parsed.lines.length} checks</span>
+              How it knows it worked
             </summary>
             <ul className={styles.checks}>
               {parsed.lines.map((l) => (
@@ -268,9 +267,12 @@ export function App() {
 
         <section className={styles.stage} data-guide="stage">
           <Bench spec={spec} source={runner.source} parts={shownParts} onReady={setApi} showHand={"pad" in partPins(spec)} possessed={link === "live"} />
-          <div className={styles.status}>
-            {playing ? `Attempt ${playing.n} of ${run.attempts.length}${run.done ? (run.done.bound ? ": it works" : ": didn't work") : ": testing"}` : "A hand moves toward the pad the same way each time, so every attempt gets a fair test."}
-          </div>
+          {playing && (
+            <div className={styles.status}>
+              Attempt {playing.n}
+              {run.done ? (run.done.bound ? ": it works" : ": didn't work") : ": testing"}
+            </div>
+          )}
           {playing?.trace && (
             <div className={styles.chart}>
               <Sparkline

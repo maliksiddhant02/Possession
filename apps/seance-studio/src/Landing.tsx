@@ -156,7 +156,6 @@ export function Landing() {
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
           <p className={styles.body}>A chatbot gives you code, then leaves you to install the Arduino tools, compile, flash the chip and wait 30 to 90 seconds every time you change a word. If the code is wrong, you find out when the chip freezes.</p>
           <p className={styles.body}>Possession checks the code against your exact board, tries it on a 3D copy so you see what will happen, then sends it to the running chip in under a second. No compiling, no flashing, no waiting.</p>
-          <p className={styles.note}>The only setup: press Set up board once and it installs our firmware on your chip from the browser, in about 30 seconds.</p>
         </Section>
 
         <Section i={SPELL} id="spell">
@@ -183,7 +182,7 @@ export function Landing() {
 
         <Section i={REAL}>
           <h2 className={styles.display2}>Then your real chip does it</h2>
-          <p className={styles.body}>Plug an ESP32 into USB and press Upload in Chrome or Edge. It runs in under a second, and it updates as you change your words. Press Keep on board and it runs from then on with no computer, just power.</p>
+          <p className={styles.body}>Plug an ESP32 into USB in Chrome or Edge. Press Set up board once, then Upload, and it runs in under a second, updating as you change your words. Keep on board, and it runs with no computer at all.</p>
           <RealClip />
         </Section>
 
@@ -291,10 +290,6 @@ function WardDemo() {
         ))}
       </div>
       <div className={styles.receipt} aria-live="polite">
-        <div className={styles.receiptTop}>
-          <span>The Ward read</span>
-          <span>{BOARDS[b.board].short}</span>
-        </div>
         <pre>
           <code>{b.spell.trim()}</code>
         </pre>

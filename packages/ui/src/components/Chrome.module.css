@@ -39,16 +39,6 @@
   color: var(--muted);
   transition: color var(--t), border-color var(--t);
 }
-.appAbout {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-}
-@media (max-width: 900px) {
-  .appAbout {
-    display: none;
-  }
-}
 .app:hover {
   color: var(--ink);
 }

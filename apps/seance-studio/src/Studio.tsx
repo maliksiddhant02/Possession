@@ -469,7 +469,6 @@ export function Studio({ shared }: { shared?: string }) {
         {/* ── Add panel ─────────────────────────────────────────── */}
         <aside className={styles.left}>
           <h2 className={styles.h2}>What should it do?</h2>
-          <p className={styles.intro}>Studio writes the code from your words and runs it straight away. Then you can adjust it and upload it to your chip.</p>
           <form
             className={styles.ask}
             data-guide="ask"
@@ -493,7 +492,6 @@ export function Studio({ shared }: { shared?: string }) {
               aria-label="Describe what it should do"
             />
             <div className={styles.askFoot}>
-              <span>Enter to make it</span>
               <button type="submit" className="btn btn--primary" disabled={generating}>
                 {generating ? "Working…" : "Make it"}
               </button>
@@ -520,7 +518,7 @@ export function Studio({ shared }: { shared?: string }) {
                     type="button"
                     className={`${styles.bCard} ${on ? styles.bOn : ""}`}
                     disabled={!!why}
-                    title={why ?? "Drag onto the board, or click"}
+                    title={why ? `${why}.` : `${b.about} Click, or drag onto the board.`}
                     draggable={!why}
                     onDragStart={(e) => {
                       e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "behaviour", id: b.intent }));
@@ -530,14 +528,12 @@ export function Studio({ shared }: { shared?: string }) {
                     onClick={() => applyBehaviour(b)}
                   >
                     <span className={styles.bName}>{b.name}</span>
-                    <span className={styles.bAbout}>{why ?? b.about}</span>
                   </button>
                 );
               })}
             </div>
           ) : (
             <>
-              <p className={styles.moreNote}>A behaviour adds the parts it needs. Add more here, or drag them onto the board. Click one that's on the board to move or remove it.</p>
             <div className={styles.partGrid}>
               {PARTS.map((p) => {
                 const why = unavailable(p, spec);
@@ -732,7 +728,6 @@ export function Studio({ shared }: { shared?: string }) {
           {tab === "code" && (
             <section className={styles.codeTab}>
               <div className={styles.codeHead}>
-                <p className={styles.text}>This is the code your board runs, written in Forth. You can edit it. It's checked as you type.</p>
                 <button type="button" className="btn" onClick={() => codeDlg.current?.showModal()}>
                   Open large
                 </button>

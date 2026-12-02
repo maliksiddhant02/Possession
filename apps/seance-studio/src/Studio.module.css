@@ -161,17 +161,7 @@
 }
 .askFoot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.intro {
-  margin: -4px 0 14px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--muted);
+  justify-content: flex-end;
 }
 .more {
   margin-top: 22px;
@@ -188,12 +178,6 @@
 }
 .more summary:hover {
   color: var(--ink);
-}
-.moreNote {
-  margin: 4px 0 12px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted);
 }
 .promptInput {
   width: 100%;

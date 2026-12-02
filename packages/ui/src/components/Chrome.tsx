@@ -55,9 +55,8 @@ export function TopBar({ apps, left, right, home }: { apps?: AppLink[]; left?: R
       {apps && (
         <nav className={styles.apps} aria-label="Apps">
           {apps.map((a) => (
-            <a key={a.label} href={a.href} className={a.active ? styles.appOn : styles.app} aria-current={a.active ? "page" : undefined}>
+            <a key={a.label} href={a.href} className={a.active ? styles.appOn : styles.app} aria-current={a.active ? "page" : undefined} title={a.about}>
               <span>{a.label}</span>
-              {a.about && <span className={styles.appAbout}>{a.about}</span>}
             </a>
           ))}
         </nav>
