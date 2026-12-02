@@ -1,10 +1,7 @@
-import { AbsoluteFill, Composition } from "remotion";
+import { Composition } from "remotion";
+import { B, Film, FPS, LENGTH_BEATS } from "./Film.tsx";
 
-// Placeholder scene until the cut is planned. Under 3 minutes is a hard rule: 30 fps * 170 s.
-function Possession() {
-  return <AbsoluteFill style={{ background: "#170b26" }} />;
-}
-
+// Under 3 minutes is a hard rule; the cut is about 2:01.
 export function Root() {
-  return <Composition id="Possession" component={Possession} durationInFrames={30 * 170} fps={30} width={1920} height={1080} />;
+  return <Composition id="Possession" component={Film} durationInFrames={Math.round(LENGTH_BEATS * B * FPS)} fps={FPS} width={1920} height={1080} />;
 }
