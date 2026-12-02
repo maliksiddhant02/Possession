@@ -21,7 +21,7 @@ npm run dev:familiar             # Summon      → http://localhost:5174
 2. Drag any part around the breadboard; the wire follows. Click it, then **Remove from board**. The safety check on the right says *Blocked: Add the LED to the board first.*
 3. Type “a scared heartbeat” in the box at the top left and press **Make it**.
 4. **Summon**: press **Start**. Attempt 1 misses, because S3 touch readings go *up* when touched and it assumed down. It learns that from the measurements and attempt 2 works.
-5. **Real hardware**: [`docs/hardware.md`](docs/hardware.md). Flash ESP32forth, then **Upload to board** in Chrome or Edge.
+5. **Real hardware**: [`docs/hardware.md`](docs/hardware.md). In Chrome or Edge, press **Set up board** once to install the firmware, then **Upload to board**. No board? **Upload to board** offers a demo upload to a simulated chip.
 
 ## Why
 
@@ -93,7 +93,15 @@ Architecture: [`docs/architecture.md`](docs/architecture.md). Hardware: [`docs/h
 
 ## Provenance
 
-Planning, research and the first working build (template, both apps, MCP server, tests) were made with Kiro on 2–3 Dec 2026. The project continues in Kiro (specs, hooks, steering, the MCP server, Kiro Crew), logged in `KIRO_JOURNEY.md`. ESP32forth (Apache-2.0) is pre-existing firmware we flash, not part of this repo.
+Possession was built in Kiro by both of us (Sid on the core, hardware and first build of both apps; Peter on the UI, the redesigns and the film). Each day's work is logged in `KIRO_JOURNEY.md`. ESP32forth (Apache-2.0) is pre-existing firmware we flash, not part of this repo.
+
+| Kiro feature | What is in this repo | Where |
+|---|---|---|
+| Steering | Four files: product, tech, structure, ghost-first | `.kiro/steering/` |
+| MCP | `possession-mcp`, 10 tools, registered for Kiro. Tested on a real ESP32-S3 with `serial_open`, `cast`, `read pad touch@` and `banish` | `.kiro/settings/mcp.json`, `packages/mcp/` |
+| Property-based testing | 17 fast-check properties. One found a real bug: the offline spirit wrote "be possessed on the onboard led" on an Uno | `packages/core` tests |
+| Specs | Not committed yet. The build spec they come from is `docs/plan.md` §14 | `docs/plan.md` |
+| Hooks, custom agents, powers | Not in the repo yet | — |
 
 ## License
 

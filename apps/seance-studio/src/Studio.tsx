@@ -17,6 +17,7 @@ import {
   encodeShare,
   httpSpirit,
   offlineConjure,
+  understood,
   partPins,
   pinName,
   pinTable,
@@ -37,6 +38,8 @@ import {
   I,
   Safety,
   Splitter,
+  Guide,
+  guideSeen,
   Toolbar,
   ToolButton,
   TopBar,
@@ -44,9 +47,12 @@ import {
   useGhostRunner,
   type BenchApi,
   type ConsoleLine,
+  type GuideStep,
 } from "@possession/ui";
 import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour, type IconName } from "./blocks.ts";
 import { SetupBoard } from "./SetupBoard.tsx";
+import setupStyles from "./SetupBoard.module.css";
+import { demoChip } from "./demoChip.ts";
 import { FAMILIAR_URL } from "./links.ts";
 import styles from "./Studio.module.css";
 
@@ -59,6 +65,14 @@ const PART_NAME: Record<PartId, string> = { led: "LED", buzzer: "Buzzer", servo:
 // Speed slider (0 = slowest … 100 = fastest) ↔ the spirit's speed factor (2 = half as fast).
 const toFactor = (v: number) => Math.pow(2, (50 - v) / 25);
 const toSlider = (f: number) => Math.round(50 - 25 * Math.log2(f));
+
+const GUIDE: GuideStep[] = [
+  { target: "ask", title: "Say what it should do", body: "Type it in your own words, like “glow when my hand is near”, and press Make it. It writes the code and runs it straight away." },
+  { target: "pick", title: "Or pick one", body: "Behaviours are ready made. Parts are what's on the board: a behaviour adds the parts it needs, and you can add more yourself." },
+  { target: "stage", title: "This is a practice board", body: "A working 3D copy of a real one. Drag to look around. With a touch pad on it, hold the hand button to test it." },
+  { target: "settings", title: "Adjust it here", body: "Change the speed, colour or light. The safety check reads every change before it runs, and the Code tab shows the code." },
+  { target: "upload", title: "Send it to a real chip", body: "Plug in an ESP32 and press Upload. No board? Pick the demo chip to watch the upload anyway." },
+];
 
 function Icon({ name, size }: { name: IconName; size?: number }) {
   const C = I[name as keyof typeof I] ?? I.blink;
@@ -93,6 +107,19 @@ export function Studio({ shared }: { shared?: string }) {
   const [setup, setSetup] = useState<{ open: boolean; reason?: string }>({ open: false });
   const possessionRef = useRef<Possession | null>(null);
   const handTarget = useRef(0);
+  const [demo, setDemo] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [leftTab, setLeftTab] = useState<"behaviours" | "parts">("behaviours");
+  const [guide, setGuide] = useState(() => !guideSeen("studio"));
+  const chooseDlg = useRef<HTMLDialogElement>(null);
+  const codeDlg = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const d = chooseDlg.current;
+    if (!d) return;
+    if (choosing && !d.open) d.showModal();
+    if (!choosing && d.open) d.close();
+  }, [choosing]);
 
   useBuzzerSound(runner.source, pins.buzzer, sound);
   const say = useCallback((m: string) => {
@@ -214,6 +241,7 @@ export function Studio({ shared }: { shared?: string }) {
         setCustom({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
       } else {
         const d = offlineConjure(text, { board: spec });
+        if (!understood(text)) say("I didn't recognise that, so it's blinking. Try words like breathe, heartbeat, siren, candle or glow when near.");
         const b = behaviour(d.intent);
         if (b) {
           const light = d.params.light === "onboard" ? "onboard" : "led";
@@ -240,10 +268,33 @@ export function Studio({ shared }: { shared?: string }) {
     }
   };
 
+  // Nothing connected yet: ask whether it's a real board or the demo chip.
   const onUpload = async () => {
     if (!report.ok) return say("Fix what's blocked first.");
     if (spec.firmware.status !== "possessable") return say(`You can't send to the ${spec.short} yet. It works on the practice board.`);
+    if (demo) return uploadDemo();
+    if (linkRef.current?.open) return uploadReal();
+    setChoosing(true);
+  };
+
+  const uploadDemo = async () => {
+    setDemo(true);
+    possessionRef.current = new Possession(demoChip((e) => setChipLog((log) => [...log.slice(-300), e])), spec);
+    setLink("uploading");
+    const res = await possessionRef.current.cast(spell, report);
+    if (!res.ok) {
+      setLink("error");
+      return say("The demo chip didn't accept it.");
+    }
+    lastSent.current = `true|${spell}`;
+    setLink("live");
+    setTab("code");
+    say("Sent to the demo chip. The Output lists every line it was sent, the same as a real board gets.");
+  };
+
+  const uploadReal = async () => {
     if (!SerialLink.supported()) return say("Uploading needs Chrome or Edge on a computer.");
+    setDemo(false);
     try {
       if (!linkRef.current?.open) {
         setLink("connecting");
@@ -280,7 +331,8 @@ export function Studio({ shared }: { shared?: string }) {
         setSetup({ open: true, reason: "Your board is connected, but it isn't running Possession's firmware yet." });
         return;
       }
-      say(e instanceof WardRefusal ? e.message : (e as Error).message || "No board picked.");
+      if ((e as Error).name === "NotFoundError") say("No board picked. No board? Press Upload and pick the demo chip.");
+      else say(e instanceof WardRefusal ? e.message : (e as Error).message || "No board picked.");
       setLink(linkRef.current?.open ? "live" : "none");
     }
   };
@@ -372,6 +424,7 @@ export function Studio({ shared }: { shared?: string }) {
                 await linkRef.current?.disconnect().catch(() => undefined);
                 linkRef.current = null;
                 possessionRef.current = null;
+                setDemo(false);
                 setLink("none");
                 setSetup({ open: true });
               }}
@@ -382,7 +435,10 @@ export function Studio({ shared }: { shared?: string }) {
             <button type="button" className="btn btn--icon" onClick={() => void onShare()} title="Copy a link" aria-label="Copy a link">
               <I.share size={18} />
             </button>
-            {link === "live" && (
+            <button type="button" className="btn btn--icon" onClick={() => setGuide(true)} title="Show the guide" aria-label="Show the guide">
+              ?
+            </button>
+            {link === "live" && !demo && (
               <button
                 type="button"
                 className="btn"
@@ -396,6 +452,7 @@ export function Studio({ shared }: { shared?: string }) {
             <button
               type="button"
               className="btn btn--primary"
+              data-guide="upload"
               onClick={() => void onUpload()}
               disabled={!report.ok || link === "connecting" || link === "uploading"}
               title={spec.firmware.status === "possessable" ? "Send to a board connected by USB" : `${spec.short}: practice board only for now`}
@@ -415,6 +472,7 @@ export function Studio({ shared }: { shared?: string }) {
           <p className={styles.intro}>Studio writes the code from your words and runs it straight away. Then you can adjust it and upload it to your chip.</p>
           <form
             className={styles.ask}
+            data-guide="ask"
             onSubmit={(e) => {
               e.preventDefault();
               void onGenerate();
@@ -441,35 +499,46 @@ export function Studio({ shared }: { shared?: string }) {
               </button>
             </div>
           </form>
-          <p className={styles.or}>Or pick one</p>
-          <div className={styles.behaviours}>
-            {BEHAVIOURS.map((b) => {
-              const why = unavailable(b, spec);
-              const on = !custom && block.intent === b.intent;
-              return (
-                <button
-                  key={b.intent}
-                  type="button"
-                  className={`${styles.bCard} ${on ? styles.bOn : ""}`}
-                  disabled={!!why}
-                  title={why ?? "Drag onto the board, or click"}
-                  draggable={!why}
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "behaviour", id: b.intent }));
-                    setDropLabel(b.name);
-                  }}
-                  onDragEnd={() => setDropLabel(null)}
-                  onClick={() => applyBehaviour(b)}
-                >
-                  <span className={styles.bName}>{b.name}</span>
-                  <span className={styles.bAbout}>{why ?? b.about}</span>
-                </button>
-              );
-            })}
+          <div className={styles.pickHead} data-guide="pick">
+            <p className={styles.or}>Or pick one</p>
+            <div className={styles.segment} role="group" aria-label="Show">
+              <button type="button" aria-pressed={leftTab === "behaviours"} onClick={() => setLeftTab("behaviours")}>
+                Behaviours
+              </button>
+              <button type="button" aria-pressed={leftTab === "parts"} onClick={() => setLeftTab("parts")}>
+                Parts
+              </button>
+            </div>
           </div>
-          <details className={styles.more}>
-            <summary>Parts on the board</summary>
-            <p className={styles.moreNote}>Picking a behaviour adds what it needs. Add more here, or drag them onto the board.</p>
+          {leftTab === "behaviours" ? (
+            <div className={styles.behaviours}>
+              {BEHAVIOURS.map((b) => {
+                const why = unavailable(b, spec);
+                const on = !custom && block.intent === b.intent;
+                return (
+                  <button
+                    key={b.intent}
+                    type="button"
+                    className={`${styles.bCard} ${on ? styles.bOn : ""}`}
+                    disabled={!!why}
+                    title={why ?? "Drag onto the board, or click"}
+                    draggable={!why}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "behaviour", id: b.intent }));
+                      setDropLabel(b.name);
+                    }}
+                    onDragEnd={() => setDropLabel(null)}
+                    onClick={() => applyBehaviour(b)}
+                  >
+                    <span className={styles.bName}>{b.name}</span>
+                    <span className={styles.bAbout}>{why ?? b.about}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              <p className={styles.moreNote}>A behaviour adds the parts it needs. Add more here, or drag them onto the board. Click one that's on the board to move or remove it.</p>
             <div className={styles.partGrid}>
               {PARTS.map((p) => {
                 const why = unavailable(p, spec);
@@ -496,12 +565,14 @@ export function Studio({ shared }: { shared?: string }) {
                 );
               })}
             </div>
-          </details>
+            </>
+          )}
         </aside>
 
         {/* ── Stage ─────────────────────────────────────────────── */}
         <section
           className={`${styles.stage} ${overCanvas ? styles.over : ""}`}
+          data-guide="stage"
           onDragOver={(e) => {
             e.preventDefault();
             setOverCanvas(true);
@@ -509,12 +580,12 @@ export function Studio({ shared }: { shared?: string }) {
           onDragLeave={() => setOverCanvas(false)}
           onDrop={onDrop}
         >
-          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} possessed={link === "live"} showHand={onBench.has("pad")} editable />
+          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} possessed={link === "live" && !demo} showHand={onBench.has("pad")} editable />
 
 
           <div className={styles.status}>
             <span className={`${styles.dot} ${running && report.ok ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
-            {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? `Running on your ${spec.short}` : "Running on the practice board"}
+            {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? (demo ? "Running on the demo chip (simulated)" : `Running on your ${spec.short}`) : "Running on the practice board"}
           </div>
 
           {dropLabel && (
@@ -554,7 +625,7 @@ export function Studio({ shared }: { shared?: string }) {
         </section>
 
         {/* ── Settings ─────────────────────────────────────────── */}
-        <aside className={styles.right}>
+        <aside className={styles.right} data-guide="settings">
           <div className="tabs" role="tablist">
             <button type="button" role="tab" className="tab" aria-selected={tab === "settings"} onClick={() => setTab("settings")}>
               Settings
@@ -661,7 +732,12 @@ export function Studio({ shared }: { shared?: string }) {
 
           {tab === "code" && (
             <section className={styles.codeTab}>
-              <p className={styles.text}>This is the code your board runs, written in Forth. You can edit it. It's checked as you type.</p>
+              <div className={styles.codeHead}>
+                <p className={styles.text}>This is the code your board runs, written in Forth. You can edit it. It's checked as you type.</p>
+                <button type="button" className="btn" onClick={() => codeDlg.current?.showModal()}>
+                  Open large
+                </button>
+              </div>
               <div className={styles.code}>
                 <CodeWindow
                   value={spell}
@@ -679,6 +755,56 @@ export function Studio({ shared }: { shared?: string }) {
           )}
         </aside>
       </main>
+      <dialog ref={codeDlg} className={styles.codeDialog} aria-labelledby="code-title" onClick={(e) => e.target === e.currentTarget && codeDlg.current?.close()}>
+        <div className={styles.codeDialogHead}>
+          <h2 id="code-title">The code your board runs</h2>
+          <button type="button" className="btn btn--ghost btn--icon" onClick={() => codeDlg.current?.close()} aria-label="Close">
+            <I.cross size={18} />
+          </button>
+        </div>
+        <Safety report={report} reason={reason} compact />
+        <CodeWindow
+          value={spell}
+          onChange={(v) => setCustom({ spell: v, title: "Your code", from: "code" })}
+          marks={report.firstFailure?.at ? [{ span: report.firstFailure.at, kind: "error", title: report.firstFailure.detail }] : []}
+          label="Forth code, large"
+          minRows={16}
+        />
+      </dialog>
+      <dialog ref={chooseDlg} className={setupStyles.dialog} onClose={() => setChoosing(false)} aria-labelledby="upload-title">
+        <h2 id="upload-title">Send it to a chip</h2>
+        <div className={styles.behaviours}>
+          <button
+            type="button"
+            className={styles.bCard}
+            disabled={!SerialLink.supported()}
+            onClick={() => {
+              setChoosing(false);
+              void uploadReal();
+            }}
+          >
+            <span className={styles.bName}>My board</span>
+            <span className={styles.bAbout}>{SerialLink.supported() ? "An ESP32 plugged in by USB. First time with this board? Use Set up board first." : "Needs Chrome or Edge on a computer."}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.bCard}
+            onClick={() => {
+              setChoosing(false);
+              void uploadDemo();
+            }}
+          >
+            <span className={styles.bName}>Demo chip</span>
+            <span className={styles.bAbout}>No board? Watch the same upload go to a simulated chip. The 3D board shows what it does.</span>
+          </button>
+        </div>
+        <div className={setupStyles.actions}>
+          <button type="button" className="btn" onClick={() => setChoosing(false)}>
+            Cancel
+          </button>
+        </div>
+      </dialog>
+      <Guide id="studio" steps={GUIDE} open={guide} onClose={() => setGuide(false)} />
       <SetupBoard open={setup.open} reason={setup.reason} board={boardId} onClose={() => setSetup({ open: false })} onInstalled={() => say("Firmware installed. Click Upload to board.")} />
       {toast && (
         <div className="toast" role="status">

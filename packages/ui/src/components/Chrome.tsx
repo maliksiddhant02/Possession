@@ -20,7 +20,19 @@ export function Mark({ size = 22 }: { size?: number }) {
 
 export function Logo({ href = "#/" }: { href?: string }) {
   return (
-    <a href={href} className={styles.logo} aria-label="Possession home">
+    <a
+      href={href}
+      className={styles.logo}
+      aria-label="Possession home"
+      onClick={(e) => {
+        // Already home: a same-page link does nothing, so scroll to the top instead.
+        const u = new URL(href, location.href);
+        if (u.origin + u.pathname === location.origin + location.pathname && (u.hash || "#/") === (location.hash || "#/")) {
+          e.preventDefault();
+          scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        }
+      }}
+    >
       <Mark />
       <span className={styles.word}>Possession</span>
     </a>

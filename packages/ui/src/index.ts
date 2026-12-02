@@ -12,6 +12,7 @@ export { ghostSource, type BenchSource } from "./bench/source.ts";
 export { CodeWindow, highlight, type CodeMark } from "./components/CodeWindow.tsx";
 export { Safety } from "./components/Safety.tsx";
 export { Splitter } from "./components/Splitter.tsx";
+export { Guide, guideSeen, type GuideStep } from "./components/Guide.tsx";
 export { Toolbar, ToolButton, HoldButton } from "./components/Toolbar.tsx";
 export { I } from "./components/Icons.tsx";
 export { TopBar, Logo, Mark, BoardSelect, Console, Sparkline, type ConsoleLine, type AppLink } from "./components/Chrome.tsx";

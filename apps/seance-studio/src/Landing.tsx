@@ -69,7 +69,7 @@ export function Landing() {
     let raf = 0;
     const tick = (now: number) => {
       const c = codeRef.current;
-      if (start === null && scroll.f >= SPELL - 0.3) start = now;
+      if (start === null && scroll.f >= SPELL + 0.35) start = now;
       const n = start === null ? 0 : instant ? c.length : Math.min(c.length, Math.floor((now - start) / TYPE_MS));
       shown.current = n;
       const el = spelled.current;
@@ -114,9 +114,11 @@ export function Landing() {
           <a href="#spell">How it works</a>
           <a href="#ward">Safety</a>
           <a href="#boards">Boards</a>
-          <a href={FAMILIAR_URL}>Summon</a>
           <a href={REPO_URL}>GitHub</a>
         </nav>
+        <a className={`btn ${styles.navAlt}`} href={FAMILIAR_URL}>
+          Open Summon
+        </a>
         <a className="btn btn--primary" href="#/studio">
           Open Studio
         </a>
@@ -154,7 +156,7 @@ export function Landing() {
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
           <p className={styles.body}>A chatbot gives you code, then leaves you to install the Arduino tools, compile, flash the chip and wait 30 to 90 seconds every time you change a word. If the code is wrong, you find out when the chip freezes.</p>
           <p className={styles.body}>Possession checks the code against your exact board, tries it on a 3D copy so you see what will happen, then sends it to the running chip in under a second. No compiling, no flashing, no waiting.</p>
-          <p className={styles.note}>You'll put the free ESP32forth firmware on your chip once. That's the only setup.</p>
+          <p className={styles.note}>The only setup: press Set up board once and it installs our firmware on your chip from the browser, in about 30 seconds.</p>
         </Section>
 
         <Section i={SPELL} id="spell">
@@ -181,7 +183,7 @@ export function Landing() {
 
         <Section i={REAL}>
           <h2 className={styles.display2}>Then your real chip does it</h2>
-          <p className={styles.body}>Plug an ESP32 into USB and press Upload in Chrome or Edge. It runs in under a second. Change your words and it updates while it's running.</p>
+          <p className={styles.body}>Plug an ESP32 into USB and press Upload in Chrome or Edge. It runs in under a second, and it updates as you change your words. Press Keep on board and it runs from then on with no computer, just power.</p>
           <RealClip />
         </Section>
 
@@ -234,14 +236,16 @@ function fromPick(spec: BoardSpec, p: Pick) {
   return { wish: p.wish, spell, parts: partsIn(spell) };
 }
 
-/** A section: tall enough to read, its copy pinned while the camera holds, printed in when reached. */
+/** A section: one screen, its copy centred and printed in when reached. */
 function Section({ i, id, className, children }: { i: number; id?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && el.classList.add(styles.printed), { threshold: 0.15 });
-    io.observe(el);
+    // Watch the copy, not the section, and wait until it's a fifth of the way up the screen, so the
+    // reveal plays where you can see it.
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && el.classList.add(styles.printed), { rootMargin: "0px 0px -20% 0px" });
+    io.observe(el.firstElementChild!);
     return () => io.disconnect();
   }, []);
   return (

@@ -23,7 +23,7 @@ import {
   type SpellDraft,
   type Trace,
 } from "@possession/core";
-import { Bench, BoardSelect, CodeWindow, I, Sparkline, Splitter, Toolbar, TopBar, useGhostRunner, type BenchApi } from "@possession/ui";
+import { Bench, BoardSelect, CodeWindow, Guide, guideSeen, I, Sparkline, Splitter, Toolbar, TopBar, useGhostRunner, type BenchApi, type GuideStep } from "@possession/ui";
 import styles from "./Familiar.module.css";
 
 const STUDIO_URL: string = import.meta.env.VITE_STUDIO_URL ?? (import.meta.env.DEV ? "http://localhost:5173/" : "/");
@@ -67,6 +67,13 @@ function partsUsed(spell: string): PartId[] {
   return (["led", "pad", "buzzer", "servo", "button"] as PartId[]).filter((p) => new RegExp(`\\b${p}\\b`).test(spell));
 }
 
+const GUIDE: GuideStep[] = [
+  { target: "goal", title: "Say what you want", body: "Write a goal, like “glow brighter the closer my hand gets”, or pick an example below." },
+  { target: "start", title: "Press Start", body: "Summon writes the code and tests it. If a check fails, it works out why, rewrites the code and tries again, up to four times." },
+  { target: "stage", title: "Watch the test", body: "A hand moves toward the touch pad the same way every time, and the light is measured, so every attempt gets a fair test." },
+  { target: "attempts", title: "See what it learned", body: "Each attempt lists which checks passed and what it changed. When one works, you can upload it to your board." },
+];
+
 type Run = { attempts: Attempt[]; shown: number; playing?: number; progress: number; done?: { bound: boolean } };
 
 export function App() {
@@ -74,6 +81,7 @@ export function App() {
   const spec = BOARDS[boardId];
   const [runner] = useGhostRunner(spec);
   const [goal, setGoal] = useState("glow brighter the closer my hand gets");
+  const [guide, setGuide] = useState(() => !guideSeen("summon"));
   const [check, setCheck] = useState(() => proposeCheck("glow brighter the closer my hand gets", BOARDS[boardId]));
   const [edited, setEdited] = useState(false);
   const [watch, setWatch] = useState(true);
@@ -179,7 +187,14 @@ export function App() {
           { href: `${STUDIO_URL}#/studio`, label: "Studio", about: "You describe it, it writes the code" },
           { href: "#", label: "Summon", about: "You set a goal, it tests until it works", active: true },
         ]}
-        right={<BoardSelect value={boardId} onChange={setBoardId} />}
+        right={
+          <>
+            <BoardSelect value={boardId} onChange={setBoardId} />
+            <button type="button" className="btn btn--icon" onClick={() => setGuide(true)} title="Show the guide" aria-label="Show the guide">
+              ?
+            </button>
+          </>
+        }
       />
       <main className={styles.grid}>
         <Splitter name="familiar-left" side="left" initial={330} label="Resize the left panel" />
@@ -187,9 +202,9 @@ export function App() {
         <aside className={styles.left}>
           <h2 className={styles.h2}>What's the goal?</h2>
           <p className={styles.intro}>Summon writes the code, tests it on the practice board by reading its sensors, and rewrites it until the goal is met. You just watch the attempts on the right.</p>
-          <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" />
+          <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" data-guide="goal" />
           <div className={styles.actions}>
-            <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()}>
+            <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()} data-guide="start">
               <I.play size={18} /> {busy ? "Working…" : "Start"}
             </button>
             {busy && (
@@ -252,7 +267,7 @@ export function App() {
           </details>
         </aside>
 
-        <section className={styles.stage}>
+        <section className={styles.stage} data-guide="stage">
           <Bench spec={spec} source={runner.source} parts={shownParts} onReady={setApi} showHand={"pad" in partPins(spec)} possessed={link === "live"} />
           <div className={styles.status}>
             {playing ? `Attempt ${playing.n} of ${run.attempts.length}${run.done ? (run.done.bound ? ": it works" : ": didn't work") : ": testing"}` : "A hand moves toward the pad the same way each time, so every attempt gets a fair test."}
@@ -279,7 +294,7 @@ export function App() {
           </div>
         </section>
 
-        <aside className={styles.right}>
+        <aside className={styles.right} data-guide="attempts">
           <h2 className={styles.h2}>Attempts</h2>
           {run.attempts.length === 0 && <p className={styles.empty}>Press Start. Each attempt shows up here, with what happened and what it learned.</p>}
           {run.done && (
@@ -338,6 +353,7 @@ export function App() {
             })}
         </aside>
       </main>
+      <Guide id="summon" steps={GUIDE} open={guide} onClose={() => setGuide(false)} />
       {toast && (
         <div className="toast" role="status">
           {toast}

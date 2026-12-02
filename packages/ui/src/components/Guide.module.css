@@ -1,0 +1,68 @@
+/* The page dims around a ringed target; the note is printed on deep velvet beside it. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.ring {
+  position: fixed;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(11, 2, 6, 0.74);
+  pointer-events: none;
+  transition: left 320ms var(--ease), top 320ms var(--ease), width 320ms var(--ease), height 320ms var(--ease);
+}
+.note {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 20px 16px;
+  border-top: 2px solid var(--accent);
+  background: var(--velvet-lo);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  animation: surface 420ms var(--ease) both;
+}
+.count {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.title {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--ink);
+}
+.body {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.skip {
+  margin-right: auto;
+}
+@keyframes surface {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    transition: none;
+  }
+  .note {
+    animation: none;
+  }
+}

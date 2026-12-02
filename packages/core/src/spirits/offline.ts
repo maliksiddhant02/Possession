@@ -118,6 +118,11 @@ export function detectIntent(request: string): Intent {
   return INTENTS.find((i) => i.match(s))!;
 }
 
+/** False when nothing in the request was recognised and Blink is only the fallback. */
+export function understood(request: string): boolean {
+  return detectIntent(request).id !== "blink" || /\b(blink|blinks|blinking|flash|flashes|flashing|wink|on and off)\b/i.test(request);
+}
+
 function speedOf(s: string): number {
   let f = 1;
   if (/\b(very|super|really|extremely|insanely)\s+(fast|quick|quickly|scared|nervous)\b/.test(s)) f = 0.3;

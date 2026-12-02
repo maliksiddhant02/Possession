@@ -58,8 +58,9 @@
   cursor: pointer;
 }
 .partName {
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 1.15;
   color: var(--ink-2);
 }
 .partState {
@@ -385,4 +386,54 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   }
+}
+
+/* "Or pick one" with a Behaviours / Parts switch, so parts are one click away, not folded away. */
+.pickHead {
+  margin-top: 18px;
+}
+.pickHead .or {
+  margin: 0 0 2px;
+}
+.pickHead .segment {
+  border-bottom: 0;
+}
+
+.codeHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.codeHead .btn,
+.codeHead :global(.btn) {
+  flex: none;
+}
+/* The code at full size: a wide sheet over the page. */
+.codeDialog {
+  width: min(960px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 20px 24px 24px;
+  border: 0;
+  border-top: 2px solid var(--accent);
+  background: var(--velvet-lo);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+.codeDialog::backdrop {
+  background: rgba(11, 2, 6, 0.74);
+}
+.codeDialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.codeDialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.codeDialogHead h2 {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
 }
