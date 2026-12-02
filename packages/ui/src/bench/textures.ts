@@ -28,7 +28,7 @@ export function silkTexture(spec: BoardSpec, pins: { label: string; x: number; z
   const toPx = (x: number, z: number) => [(x + length / 2) * PX, (z + width / 2) * PX] as const;
 
   // Pin labels, rotated to read along the header.
-  ctx.font = `600 ${Math.round(1.25 * PX)}px "JetBrains Mono", monospace`;
+  ctx.font = `600 ${Math.round(1.25 * PX)}px "Martian Mono Variable", monospace`;
   for (const p of pins) {
     const [px, py] = toPx(p.x, p.z);
     ctx.save();
@@ -44,7 +44,7 @@ export function silkTexture(spec: BoardSpec, pins: { label: string; x: number; z
     ctx.stroke();
   }
   // Board name along the middle.
-  ctx.font = `700 ${Math.round(2.1 * PX)}px "Bricolage Grotesque Variable", sans-serif`;
+  ctx.font = `700 ${Math.round(2.1 * PX)}px "Overpass Variable", sans-serif`;
   ctx.textAlign = "center";
   ctx.globalAlpha = 0.9;
   const [nx, ny] = toPx(spec.dims.mount === "beside" ? 6 : 2, spec.dims.mount === "beside" ? 8 : 0);
@@ -108,7 +108,7 @@ export function spiritBoard(): THREE.CanvasTexture {
   board.colorSpace = THREE.SRGBColorSpace;
   board.anisotropy = 8;
   const tex = board;
-  document.fonts?.load(`400 40px "Instrument Serif"`).then(() => {
+  document.fonts?.load(`400 40px "IM Fell English"`).then(() => {
     drawSpiritBoard(c.getContext("2d")!, size);
     tex.needsUpdate = true;
   });
@@ -185,7 +185,7 @@ function drawSpiritBoard(ctx: CanvasRenderingContext2D, size: number) {
   ctx.fillStyle = SILK;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `400 ${Math.round(22 * k)}px "Instrument Serif", Georgia, serif`;
+  ctx.font = `400 ${Math.round(22 * k)}px "IM Fell English", Georgia, serif`;
   for (const { letters, radius, spread } of ARCS) {
     [...letters].forEach((ch, i) => {
       const p = arcPos(radius, spread, i, letters.length);
@@ -198,12 +198,12 @@ function drawSpiritBoard(ctx: CanvasRenderingContext2D, size: number) {
   }
 
   // Numbers in a straight row in front, GOOD BYE below.
-  ctx.font = `400 ${Math.round(15 * k)}px "Instrument Serif", Georgia, serif`;
+  ctx.font = `400 ${Math.round(15 * k)}px "IM Fell English", Georgia, serif`;
   [...DIGITS].forEach((n) => {
     const [x, z] = glyphAt(n);
     ctx.fillText(n, X(x), X(z));
   });
-  ctx.font = `400 ${Math.round(17 * k)}px "Instrument Serif", Georgia, serif`;
+  ctx.font = `400 ${Math.round(17 * k)}px "IM Fell English", Georgia, serif`;
   ctx.fillText("G O O D   B Y E", X(GOODBYE_AT[0]), X(GOODBYE_AT[1]));
 
   // YES and NO are gold pads in the far corners.
@@ -213,7 +213,7 @@ function drawSpiritBoard(ctx: CanvasRenderingContext2D, size: number) {
     ctx.roundRect(X(cx - 22), X(cz - 11), 44 * k, 22 * k, 3 * k);
     ctx.fill();
     ctx.fillStyle = "#2b1b04";
-    ctx.font = `400 ${Math.round(17 * k)}px "Instrument Serif", Georgia, serif`;
+    ctx.font = `400 ${Math.round(17 * k)}px "IM Fell English", Georgia, serif`;
     ctx.fillText(label, X(cx), X(cz + 0.5));
   };
   pad("YES", YES_AT);
@@ -221,7 +221,7 @@ function drawSpiritBoard(ctx: CanvasRenderingContext2D, size: number) {
 
   // Fabrication notes, as on any board.
   ctx.fillStyle = "rgba(243, 236, 222, 0.5)";
-  ctx.font = `600 ${Math.round(4.2 * k)}px "JetBrains Mono", monospace`;
+  ctx.font = `600 ${Math.round(4.2 * k)}px "Martian Mono Variable", monospace`;
   ctx.textAlign = "left";
   ctx.fillText("POSSESSION  REV B  ·  SPIRIT BOARD  ·  4 LAYER  ·  ENIG", X(-edge + 26), X(edge - 14));
 }

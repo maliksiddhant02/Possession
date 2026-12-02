@@ -27,7 +27,6 @@
 }
 .h2 {
   font-size: 18px;
-  font-stretch: 85%;
 }
 .h2:not(:first-child) {
   margin-top: 8px;
@@ -106,6 +105,7 @@
   font-size: 13.5px;
 }
 .toggle {
+  min-height: 44px;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -113,8 +113,8 @@
   cursor: pointer;
 }
 .toggle input {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   accent-color: var(--accent);
 }
 .actions {

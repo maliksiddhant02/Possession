@@ -167,6 +167,9 @@
   font-size: 15px;
   color: var(--ink);
 }
+.promptInput::placeholder {
+  color: var(--muted);
+}
 .status {
   position: absolute;
   top: 82px;

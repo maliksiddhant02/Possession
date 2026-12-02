@@ -7,11 +7,8 @@ import styles from "./Chrome.module.css";
 export function Logo({ href = "#/" }: { href?: string }) {
   return (
     <a href={href} className={styles.logo} aria-label="Possession home">
-      <svg viewBox="0 0 26 30" width="22" height="26" aria-hidden>
-        <path d="M13 2C20 2 24 8 23.5 15.5 23 23 18.5 28 13 28S3 23 2.5 15.5C2 8 6 2 13 2Z" fill="none" stroke="currentColor" strokeWidth="2" />
-        <circle cx="13" cy="12" r="4.2" fill="var(--accent)" />
-        <circle cx="7.5" cy="23" r="1.4" fill="currentColor" />
-        <circle cx="18.5" cy="23" r="1.4" fill="currentColor" />
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+        <circle cx="12" cy="12" r="8" fill="none" stroke="var(--accent)" strokeWidth="5" />
       </svg>
       Possession
     </a>

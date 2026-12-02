@@ -171,45 +171,48 @@ export function Pad({ at, pin, showValue }: { at: Vec3; pin: number; showValue: 
 }
 
 /** A translucent ectoplasm hand that drifts down to the pad as `hand` goes 0 → 1. */
+/**
+ * The approaching hand, shown as what the pad senses rather than as a cartoon hand: three thin
+ * silkscreen rings that sink toward the pad and tighten as the hand gets closer.
+ */
 export function GhostHand({ at }: { at: Vec3 }) {
   const src = useSource();
   const g = useRef<THREE.Group>(null);
-  const mat = useMemo(
-    () => new THREE.MeshToonMaterial({ color: "#b7f2dc", transparent: true, opacity: 0.34, emissive: "#7fd8bb", emissiveIntensity: 0.35, depthWrite: false }),
+  const rings = useRef<THREE.Mesh[]>([]);
+  const mats = useMemo(
+    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#f4eee2", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
     [],
   );
   const pos = useRef(0);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const h = src.hand();
-    pos.current = ease(pos.current, h, 0.2);
+    pos.current = ease(pos.current, h, 0.18);
+    const p = pos.current;
     if (!g.current) return;
-    g.current.visible = h > 0.01 || pos.current > 0.02;
-    g.current.position.set(at[0] + 1, at[1] + 13 + (1 - pos.current) * 46 + Math.sin(clock.elapsedTime * 1.7) * 0.8, at[2] + 2);
-    mat.opacity = 0.18 + pos.current * 0.22;
+    g.current.visible = p > 0.02;
+    g.current.position.set(at[0], at[1], at[2]);
+    rings.current.forEach((r, i) => {
+      if (!r) return;
+      const k = i / 2; // 0 nearest the pad, 1 highest
+      r.position.y = 2 + (1 - p) * 30 * (0.4 + k) + k * 6;
+      r.scale.setScalar(1 + (1 - p) * 1.4 * (0.5 + k));
+      mats[i].opacity = p * (0.85 - k * 0.45);
+    });
   });
-  const fingers: [number, number, number, number][] = [
-    [-5.2, 0, 7, 0.35],
-    [-1.8, 0, 9.5, 0.1],
-    [1.6, 0, 10, 0],
-    [4.8, 0, 9, -0.1],
-  ];
   return (
-    <group ref={g} rotation={[0.25, 0.4, 0]}>
-      <mesh material={mat} position={[0, 0, -2]}>
-        <capsuleGeometry args={[5.4, 6, 8, 16]} />
-        <Outlines thickness={0.35} color="#7fd8bb" transparent opacity={0.45} />
-      </mesh>
-      {fingers.map(([x, y, len, rot], i) => (
-        <mesh key={i} material={mat} position={[x, y - 1, 5 + len / 2]} rotation={[Math.PI / 2 - 0.25, 0, rot]}>
-          <capsuleGeometry args={[1.25, len, 6, 10]} />
+    <group ref={g}>
+      {mats.map((m, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            if (el) rings.current[i] = el;
+          }}
+          rotation-x={-Math.PI / 2}
+          material={m}
+        >
+          <ringGeometry args={[7.6, 8.2, 64]} />
         </mesh>
       ))}
-      <mesh material={mat} position={[-8, -1, 1]} rotation={[Math.PI / 2, 0, 1.1]}>
-        <capsuleGeometry args={[1.4, 6, 6, 10]} />
-      </mesh>
-      <mesh material={mat} position={[0, 0, -12]} rotation-x={Math.PI / 2}>
-        <capsuleGeometry args={[3.2, 14, 6, 12]} />
-      </mesh>
     </group>
   );
 }
@@ -221,7 +224,7 @@ export function Buzzer({ at, pin }: { at: Vec3; pin: number }) {
   const body = useRef<THREE.Group>(null);
   const rings = useRef<THREE.Mesh[]>([]);
   const ringMat = useMemo(
-    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#7aa8ff", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
+    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#f4eee2", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
     [],
   );
   useFrame(({ clock }) => {

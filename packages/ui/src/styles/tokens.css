@@ -36,9 +36,11 @@
 
   --stage: #150a22;
 
-  --font: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
-  --serif: "Instrument Serif", Georgia, serif;
-  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  /* Overpass: highway-signage sans, the engineering voice. IM Fell: real 17th-century print type,
+     the spirit board's voice. Martian Mono: wide and squared, the silkscreen and code voice. */
+  --font: "Overpass Variable", "Segoe UI", system-ui, sans-serif;
+  --serif: "IM Fell English", Georgia, serif;
+  --mono: "Martian Mono Variable", ui-monospace, Consolas, monospace;
 
   --r: 4px;
   --r-lg: 6px;

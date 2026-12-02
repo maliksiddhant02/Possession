@@ -56,3 +56,9 @@
     display: none;
   }
 }
+
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+}

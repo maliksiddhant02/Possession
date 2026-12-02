@@ -1,0 +1,16 @@
+{
+  "name": "possession-video",
+  "private": true,
+  "type": "module",
+  "description": "The submission video, made with Remotion. Not part of the two apps.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Possession out/possession.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.548"
+  }
+}

@@ -2,7 +2,7 @@
 // Parts can be dragged around the breadboard (wires follow) and clicked to select. The camera is
 // driven by the toolbar through BenchApi, so nobody has to discover mouse gestures.
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, Outlines } from "@react-three/drei";
@@ -36,10 +36,17 @@ export interface BenchProps {
   autoRotate?: boolean;
   /** Parts can be dragged around. */
   editable?: boolean;
-  /** Show the planchette: it glides to `char` on the spirit board, then to YES or NO. */
-  planchette?: { char: string; verdict: "yes" | "no" | null } | null;
+  /** Show the planchette: it glides to `char` on the spirit board, then to YES or NO. A function is
+   *  read every frame (for scroll-driven pages); an object is read on render. */
+  planchette?: PlanchetteState | (() => PlanchetteState) | null;
+  /** false: no orbit controls or auto framing; the page drives the camera from `children`. */
+  controls?: boolean;
+  /** Extra things inside the canvas, e.g. a scroll-driven camera rig. */
+  children?: ReactNode;
   className?: string;
 }
+
+export type PlanchetteState = { char: string; verdict: "yes" | "no" | null };
 
 const ONBOARD_COLOR: Record<BoardSpec["id"], string> = { "esp32-s3": "#ffffff", esp32: "#3d7dff", pico: "#3dff7a", uno: "#ffb02e" };
 const ACCENT = "#e2b65c";
@@ -56,7 +63,7 @@ export function Bench(props: BenchProps) {
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
         onPointerMissed={() => props.onSelect?.(null)}
       >
-        <CameraRig center={center} width={L.bounds.maxX - L.bounds.minX} onReady={props.onReady} />
+        {props.controls !== false && <CameraRig center={center} width={L.bounds.maxX - L.bounds.minX} onReady={props.onReady} />}
         <color attach="background" args={["#150a22"]} />
         <fog attach="fog" args={["#150a22", 420, 950]} />
         <ambientLight intensity={0.5} color="#fff6ea" />
@@ -68,6 +75,8 @@ export function Bench(props: BenchProps) {
             <Scene {...props} L={L} />
           </Suspense>
         </SourceContext.Provider>
+        {props.children}
+        {props.controls !== false && (
         <OrbitControls
           makeDefault
           target={[center, 2, 0]}
@@ -80,6 +89,7 @@ export function Bench(props: BenchProps) {
           autoRotateSpeed={0.35}
           enablePan={false}
         />
+        )}
         <EffectComposer multisampling={4}>
           <Bloom intensity={1.1} luminanceThreshold={0.85} luminanceSmoothing={0.25} mipmapBlur radius={0.7} />
           <Vignette offset={0.25} darkness={0.6} />
@@ -318,7 +328,7 @@ function CameraRig({ center, width, onReady }: { center: number; width: number; 
  * The planchette. It glides from letter to letter as the code is spelled (lifting over the
  * breadboard on the way), then settles on YES, or jolts onto NO when the Ward blocks the spell.
  */
-function Planchette({ origin, state }: { origin: number; state: NonNullable<BenchProps["planchette"]> }) {
+function Planchette({ origin, state }: { origin: number; state: PlanchetteState | (() => PlanchetteState) }) {
   const group = useRef<THREE.Group>(null);
   const latest = useRef(state);
   latest.current = state;
@@ -342,16 +352,13 @@ function Planchette({ origin, state }: { origin: number; state: NonNullable<Benc
     return g;
   }, []);
 
-  useEffect(() => {
-    if (state.verdict === "no") blockedAt.current = performance.now();
-    if (state.verdict === null) blockedAt.current = null;
-  }, [state.verdict]);
 
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const now = performance.now();
-    const st = latest.current;
+    const raw = latest.current;
+    const st = typeof raw === "function" ? raw() : raw;
     // Settle on a new letter a few times a second, so each move reads as a glide, not a blur.
     if (st.verdict || now - lastStep.current > 130) {
       lastStep.current = now;
@@ -369,6 +376,8 @@ function Planchette({ origin, state }: { origin: number; state: NonNullable<Benc
     const shake = since < 0.6 ? Math.sin(since * 55) * (0.6 - since) * 9 : 0;
     g.position.x += shake * dt * 10;
     lens.color.set(st.verdict === "no" ? "#ff8070" : "#e2b65c");
+    if (st.verdict === "no" && blockedAt.current === null) blockedAt.current = now;
+    if (st.verdict !== "no") blockedAt.current = null;
   });
 
   return (

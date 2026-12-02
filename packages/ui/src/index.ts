@@ -1,12 +1,13 @@
-import "@fontsource-variable/bricolage-grotesque/standard.css";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/600.css";
+import "@fontsource/im-fell-english/400.css";
+import "@fontsource/im-fell-english/400-italic.css";
+import "@fontsource-variable/overpass/index.css";
+import "@fontsource-variable/martian-mono/standard.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/ui.css";
 
-export { Bench, type BenchApi, type BenchProps } from "./bench/Bench.tsx";
+export { Bench, type BenchApi, type BenchProps, type PlanchetteState } from "./bench/Bench.tsx";
+export { layout as benchLayout } from "./bench/layout.ts";
 export { ghostSource, type BenchSource } from "./bench/source.ts";
 export { CodeWindow, highlight, type CodeMark } from "./components/CodeWindow.tsx";
 export { Safety } from "./components/Safety.tsx";
