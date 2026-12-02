@@ -1,21 +1,87 @@
-# Possessing a real board
+# Running Possession on a real board
 
-Everything works on the ghost board with no hardware. To possess a real ESP32 or ESP32-S3:
+Verified on 3 Dec 2026 with an **ESP32-S3-DevKitC-1 N16R8** on its native USB port, in Chrome on macOS. The whole path was tested end to end:
+- installing the firmware from the browser;
+- uploading from the Studio;
+- live updates as settings change;
+- recovery after a reset;
+- the MCP server;
+- `scripts/hw-test.ts`.
 
-## 1. Flash ESP32forth
+## 1. Install the firmware (once per board) from the browser
 
-1. Install the Arduino IDE with **Arduino-ESP32 core 2.0.x** (2.0.3 or later supports the S3). The prelude uses the core-2.x LEDC API (`ledcSetup`, `ledcAttachPin`). Core 3.x and 4.x renamed those calls.
-2. Download ESP32forth from <https://esp32forth.appspot.com/ESP32forth.html> and open `ESP32forth.ino`.
-3. **Add two one-line bindings.** Stock ESP32forth has no `touchRead` or `neopixelWrite`. Find the list of Arduino bindings (the X-macro list, e.g. the entries for `digitalWrite`/`pinMode`) and add, in the same style as its neighbours:
-   ```c
-   Y(touchRead, n0 = touchRead(n0))
-   Y(neopixelWrite, neopixelWrite(n3, n2, n1, n0); DROPn(4))
-   ```
-   The exact macro shape differs between ESP32forth versions, so copy an existing entry that takes the same number of arguments.
-   Skip this step and everything works except `touch@` (pad) and `rgb!` (the S3's onboard RGB LED). The Studio will show which prelude line the chip refused.
-4. Select your board (ESP32S3 Dev Module, or ESP32 Dev Module), flash it, and open the serial monitor at 115200. You should see the ESP32forth banner and an `ok` prompt.
+1. Open the Studio in **Chrome or Edge** on a computer. WebSerial isn't available in Safari or Firefox, or on phones.
+2. Plug the board in with a **data** USB cable.
+3. Click **Set up board**, then **Install firmware**, and pick your board. The chooser only lists microcontroller USB chips.
+4. It detects the chip and picks the right image, then writes it in about 30 s and restarts the board:
+   - ESP32-S3 on its native USB port gets `possession-esp32s3-usb.bin`.
+   - ESP32-S3 on a USB-UART ("COM") port gets `possession-esp32s3-uart.bin`.
+   - A classic ESP32 gets `possession-esp32.bin`.
 
-## 2. Wire the bench
+**First time only:** if the board's current program doesn't support automatic reset (many factory demos don't), the dialog asks you to put the board in flashing mode yourself:
+1. Hold **BOOT**.
+2. Tap **RST**, or replug the cable while still holding BOOT.
+3. Let go, then click Install again.
+
+After that, installs and uploads are automatic.
+
+## 2. Upload
+
+Click **Upload to board**. The first upload sends the prelude, about 36 short lines that teach the chip Possession's words, in under a second; after that, only your program is sent (typically 15–50 ms). While the board is connected, every change you make (behaviour, speed, colour, Run/Stop) goes straight to it. Stop really stops: the habit ends, and the board's LEDs, tones and servos are switched off and silenced.
+
+## What's on the board
+
+The firmware is **ESP32forth 7.0.7.21** (Apache-2.0, unmodified, in `firmware/ESP32forth/`) plus Possession's `firmware/ESP32forth/userwords.h`. That file adds seven words in C:
+
+| Word | What it does |
+|---|---|
+| `possWrite ( level pin -- )` | Digital output. It releases any PWM on that pin first. |
+| `possPwm ( duty pin -- )` | Dimming, 0–255 at 5 kHz. |
+| `possTone ( freq pin -- )` | Square-wave tone. Frequency 0 means silence. |
+| `possServo ( angle pin -- )` | Hobby-servo pulse, 0–180°, 50 Hz. |
+| `possRgb ( r g b pin -- )` | Addressable RGB LED, e.g. the S3's onboard WS2812. |
+| `possPressed ( pin -- flag )` | Button to ground, using the internal pull-up. |
+| `touchRead ( pin -- n )` | Capacitive touch reading. |
+
+Each pin that dims, beeps or drives a servo gets its own LEDC channel on its own timer, so a 50 Hz servo never retunes a 5 kHz LED.
+
+To rebuild the images, install arduino-cli (with `esp32:esp32@2.0.17`) and esptool (`pip install esptool`), then run `firmware/build.sh`.
+
+## Things we learned the hard way (and handled)
+
+| Problem | Fix |
+|---|---|
+| On the S3's built-in USB, **RTS is wired to reset**. Opening the port with RTS high holds the chip in reset, and it stays silent. | `SerialLink` and the Node link set RTS and DTR low when they open the port. |
+| An RTS "hard reset" after flashing can drop the S3 **straight back into download mode**. | The browser flasher uses an RTC watchdog reset, as esptool does. |
+| ESP32forth prints ` ok` **even after an error** (`ERROR: x NOT FOUND!` … ` ok`). | Replies are checked for errors first (`parseReply`, tested against captured replies). |
+| A board that resets (cable wiggle, port reopened) **forgets the prelude**. | When a cast fails with "NOT FOUND", `Possession` re-binds and retries once. Measured at 0.64 s on the S3. |
+| ESP32forth's own `ledc*` words take **frequency in millihertz**. | Possession uses its own C words instead. |
+| A factory demo using TinyUSB **can't be auto-reset into the bootloader**. | One-time BOOT+RST instructions in the dialog. |
+
+## Testing a board from the terminal
+
+```sh
+node scripts/hw-test.ts               # finds the board; or pass the port and board id
+node scripts/hw-test.ts /dev/cu.usbmodem1101 esp32-s3
+```
+
+It runs these checks:
+- the REPL answers;
+- the prelude binds, and binding again is a no-op;
+- the onboard RGB shows red, green and blue;
+- habits: rainbow, breathe, then a scared heartbeat, swapped live;
+- reading touch, the BOOT button and the PWM state back;
+- an unknown word is reported as an error, and the REPL keeps working afterwards;
+- round-trip latency;
+- a board reset, followed by automatic re-binding;
+- banish and calm.
+
+The 3 Dec run on the S3:
+- all checks passed;
+- 16 ms median round trip;
+- 16–49 ms per cast.
+
+## Wiring extra parts (optional)
 
 | Part | ESP32-S3-DevKitC-1 | ESP32 DevKit V1 |
 |---|---|---|
@@ -26,25 +92,8 @@ Everything works on the ghost board with no hardware. To possess a real ESP32 or
 | Button | BOOT (GPIO0, on the board) | BOOT (GPIO0, on the board) |
 | Onboard light | RGB on GPIO48 (GPIO38 on v1.1) | blue LED on GPIO2 |
 
-If your S3 is a v1.1 board, change `rgbPin` and the `onboard` pin to 38 in `packages/core/src/boards/boards.ts`.
-
-## 3. Possess
-
-1. Open the Studio in **desktop Chrome or Edge** (WebSerial).
-2. Conjure or write a spell. It must pass the Ward.
-3. Press **Possess** and choose the board's port.
-4. The first cast sends the prelude, about 30 lines that teach the chip the Possession vocabulary. Later casts send only the spell.
-5. The *Chip* tab shows every line sent (→) and every reply (←).
-
-## Day-1 hardware check (T1, gate G0)
-
-- [ ] `2 3 + .` prints `5 ok` in the Arduino serial monitor.
-- [ ] In the Studio, *Possess* with the starter *Breathe* spell. The LED on GPIO5 breathes.
-- [ ] Every prelude line comes back `ok` (watch the Chip tab). If one fails, note which line.
-- [ ] `pad touch@ .` prints a number that rises when you touch the pad (S3) or falls (classic).
-- [ ] Conjure "a heartbeat, but scared", then cast it. The heartbeat changes **without a reboot** (live redefinition).
-- [ ] `banish` stops it.
+With no extra parts at all, the S3's onboard RGB LED is enough for every light behaviour. Choose **Onboard light** in the Studio's settings, or use Rainbow or Colour.
 
 ## Through Kiro (MCP)
 
-`.kiro/settings/mcp.json` registers `possession-mcp`. With the board plugged in, ask Kiro to `serial_list`, `serial_open`, then `cast` a spell. Every cast goes through the Ward. There is no tool that writes unchecked text to the port.
+`.kiro/settings/mcp.json` registers `possession-mcp`, which was tested on the real S3: `serial_open`, `cast` (the Ward refused a busy loop before it reached the chip), `read pad touch@` (17128) and `banish`.

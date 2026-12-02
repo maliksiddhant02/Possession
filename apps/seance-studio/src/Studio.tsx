@@ -9,6 +9,7 @@ import {
   Possession,
   SerialLink,
   WardRefusal,
+  NoReplyError,
   capVerb,
   composeSpell,
   conjure,
@@ -45,6 +46,7 @@ import {
   type ConsoleLine,
 } from "@possession/ui";
 import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour, type IconName } from "./blocks.ts";
+import { SetupBoard } from "./SetupBoard.tsx";
 import { FAMILIAR_URL } from "./links.ts";
 import styles from "./Studio.module.css";
 
@@ -88,6 +90,7 @@ export function Studio({ shared }: { shared?: string }) {
   const [chipLog, setChipLog] = useState<LinkEntry[]>([]);
   const [toast, setToast] = useState<string>();
   const linkRef = useRef<SerialLink | null>(null);
+  const [setup, setSetup] = useState<{ open: boolean; reason?: string }>({ open: false });
   const possessionRef = useRef<Possession | null>(null);
   const handTarget = useRef(0);
 
@@ -246,6 +249,12 @@ export function Studio({ shared }: { shared?: string }) {
         setLink("connecting");
         const l = new SerialLink();
         l.onEntry((e) => setChipLog((log) => [...log.slice(-300), e]));
+        l.onUnplugged(() => {
+          linkRef.current = null;
+          possessionRef.current = null;
+          setLink("none");
+          say("The board was unplugged.");
+        });
         await l.connect();
         linkRef.current = l;
       }
@@ -257,13 +266,49 @@ export function Studio({ shared }: { shared?: string }) {
         say(`The board didn't accept it: ${res.lines[res.failedAt ?? 0]?.result.error ?? "no answer"}`);
         return;
       }
+      lastSent.current = `true|${spell}`;
       setLink("live");
-      say(`Running on your ${spec.short}.`);
+      say(`Running on your ${spec.short}. Changes you make now go straight to the board.`);
     } catch (e) {
+      if (e instanceof NoReplyError) {
+        linkRef.current = null;
+        possessionRef.current = null;
+        setLink("none");
+        setSetup({ open: true, reason: "Your board is connected, but it isn't running Possession's firmware yet." });
+        return;
+      }
       say(e instanceof WardRefusal ? e.message : (e as Error).message || "No board picked.");
       setLink(linkRef.current?.open ? "live" : "none");
     }
   };
+
+  // Once a board is live, it follows every change: new behaviour, speed, colour, Run/Stop.
+  const syncing = useRef(false);
+  const lastSent = useRef("");
+  useEffect(() => {
+    if (link !== "live" || !possessionRef.current) return;
+    const key = `${running && report.ok}|${spell}`;
+    if (key === lastSent.current) return;
+    const p = possessionRef.current;
+    const id = window.setTimeout(async () => {
+      if (syncing.current) return;
+      syncing.current = true;
+      try {
+        if (!running || !report.ok) await p.banish();
+        else {
+          const res = await p.cast(spell, report);
+          if (!res.ok) say(`The board didn't accept it: ${res.lines[res.failedAt ?? 0]?.result.error ?? "no answer"}`);
+        }
+        lastSent.current = key;
+      } catch (e) {
+        say((e as Error).message);
+      } finally {
+        syncing.current = false;
+      }
+    }, 350);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spell, report, running, link]);
 
   const onShare = async () => {
     const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: custom?.title ?? behaviour(block.intent)?.name ?? "Spell", spell })}`;
@@ -278,7 +323,6 @@ export function Studio({ shared }: { shared?: string }) {
   const toggleRun = async () => {
     if (running) {
       setRunning(false);
-      if (link === "live") await possessionRef.current?.banish();
     } else setRunning(true);
   };
 
@@ -303,6 +347,20 @@ export function Studio({ shared }: { shared?: string }) {
             <BoardSelect value={boardId} onChange={setBoardId} />
             <button type="button" className="btn" onClick={() => void toggleRun()}>
               {running ? <I.stop size={16} /> : <I.play size={16} />} {running ? "Stop" : "Run"}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={async () => {
+                await linkRef.current?.disconnect().catch(() => undefined);
+                linkRef.current = null;
+                possessionRef.current = null;
+                setLink("none");
+                setSetup({ open: true });
+              }}
+              title="Install Possession's firmware on an ESP32 or ESP32-S3"
+            >
+              Set up board
             </button>
             <button type="button" className="btn btn--icon" onClick={() => void onShare()} title="Copy a link" aria-label="Copy a link">
               <I.share size={18} />
@@ -593,6 +651,7 @@ export function Studio({ shared }: { shared?: string }) {
           )}
         </aside>
       </main>
+      <SetupBoard open={setup.open} reason={setup.reason} onClose={() => setSetup({ open: false })} onInstalled={() => say("Firmware installed. Click Upload to board.")} />
       {toast && (
         <div className="toast" role="status">
           {toast}

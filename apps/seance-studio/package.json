@@ -12,6 +12,7 @@
     "@possession/core": "*",
     "@possession/ui": "*",
     "@react-three/fiber": "^9.8.2",
+    "esptool-js": "^0.7.1",
     "maath": "^0.10.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
