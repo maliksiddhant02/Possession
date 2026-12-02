@@ -1,15 +1,17 @@
 .card {
   border-radius: var(--r-lg);
   padding: 14px;
+  transition: background var(--t), border-color var(--t);
   border: 1px solid;
 }
 .ok {
   background: var(--ok-soft);
-  border-color: #b7e6c8;
+  border-color: rgba(111, 224, 163, 0.34);
 }
 .bad {
   background: var(--bad-soft);
-  border-color: #f6c3bf;
+  border-color: rgba(255, 128, 112, 0.4);
+  animation: recoil 420ms var(--ease);
 }
 .head {
   display: flex;
@@ -23,7 +25,7 @@
   height: 30px;
   flex: none;
   border-radius: 50%;
-  color: #fff;
+  color: var(--mask-lo);
 }
 .ok .icon {
   background: var(--ok);
@@ -36,10 +38,10 @@
   font-weight: 700;
 }
 .ok .title {
-  color: #0b6b36;
+  color: var(--ok);
 }
 .bad .title {
-  color: #a3160c;
+  color: var(--bad);
 }
 .reason {
   margin-top: 2px;
@@ -64,11 +66,13 @@
   display: flex;
   gap: 10px;
   padding: 6px 0;
-  border-top: 1px solid rgba(16, 20, 24, 0.08);
+  border-top: 1px solid var(--line);
 }
 .details li span {
+  display: inline-flex;
+  flex: none;
   width: 16px;
-  font-weight: 700;
+  margin-top: 3px;
 }
 .pass span {
   color: var(--ok);
@@ -79,4 +83,20 @@
 }
 .skip {
   color: var(--muted);
+}
+
+/* The planchette recoils: a blocked spell jolts back once. */
+@keyframes recoil {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-7px);
+  }
+  55% {
+    transform: translateX(4px);
+  }
+  100% {
+    transform: translateX(0);
+  }
 }

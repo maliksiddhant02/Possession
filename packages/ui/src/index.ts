@@ -1,3 +1,7 @@
+import "@fontsource-variable/bricolage-grotesque/standard.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/600.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/ui.css";

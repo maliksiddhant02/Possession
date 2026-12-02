@@ -5,5 +5,3 @@ dist/
 .env.*
 .DS_Store
 .vercel/
-# Third-party READMEs (others' content) — rebuild with research/fetch.sh
-research/readmes/

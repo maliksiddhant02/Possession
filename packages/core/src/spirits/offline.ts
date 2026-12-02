@@ -170,7 +170,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
   const L = light;
   const setLevel = rgbOnboard ? "dup dup rgb!" : `${L} pwm!`;
   const params: Record<string, number | string> = { speed, light: L };
-  const header = (title: string) => `\\ ${title}: conjured offline for the ${board.short}\n`;
+  const header = (title: string) => `\\ ${title}: made offline for the ${board.short}\n`;
 
   let title = intent.title;
   let spell = "";

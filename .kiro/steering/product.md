@@ -8,4 +8,4 @@ AI-native development for microcontrollers. A user says what the hardware should
 - **Thesis:** AI agents need a safe, live, verifiable bridge to physical hardware. Forth (1970) is small, interactive and can be redefined while it runs, which makes it that bridge.
 - **Hackathon:** Kiroween 2026. Category: Skeleton Crew (fallback: Resurrection).
 
-Full requirements are in `chosen-one.md` §14.1 (R1–R12). Keep the spooky labels and the plain technical terms side by side in the UI.
+Full requirements are in `docs/plan.md` §14.1 (R1–R12). Keep the spooky labels and the plain technical terms side by side in the UI.

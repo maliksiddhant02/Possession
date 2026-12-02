@@ -20,7 +20,11 @@
 }
 .h2 {
   margin: 4px 0 12px;
-  font-size: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .h2 + .partGrid,
 .h2 + .behaviours {
@@ -39,14 +43,13 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--panel);
+  background: transparent;
   text-align: left;
   cursor: grab;
-  transition: border-color var(--t), box-shadow var(--t);
+  transition: border-color var(--t), background var(--t);
 }
 .partCard:hover:not(:disabled) {
   border-color: var(--accent);
-  box-shadow: var(--shadow);
 }
 .partCard:disabled {
   cursor: not-allowed;
@@ -83,14 +86,13 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--panel);
+  background: transparent;
   text-align: left;
   cursor: grab;
-  transition: border-color var(--t), box-shadow var(--t);
+  transition: border-color var(--t), background var(--t);
 }
 .bCard:hover:not(:disabled) {
   border-color: var(--accent);
-  box-shadow: var(--shadow);
 }
 .bCard:disabled {
   cursor: not-allowed;
@@ -106,13 +108,13 @@
   width: 38px;
   height: 38px;
   flex: none;
-  border-radius: 9px;
+  border-radius: var(--r);
   background: var(--panel-2);
   color: var(--ink-2);
 }
 .bOn .bIcon {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 .bName {
   display: block;
@@ -136,7 +138,7 @@
   position: absolute;
   inset: 10px;
   border: 2px dashed var(--accent);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   pointer-events: none;
 }
 .prompt {
@@ -149,8 +151,9 @@
   gap: 10px;
   width: min(640px, calc(100% - 32px));
   padding: 6px 6px 6px 14px;
-  border-radius: 12px;
-  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--mask-lo);
   box-shadow: var(--shadow-lg);
   color: var(--accent);
 }
@@ -172,8 +175,10 @@
   align-items: center;
   gap: 8px;
   padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: rgba(23, 11, 38, 0.88);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -185,6 +190,7 @@
 }
 .dotRun {
   background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
 }
 .dotLive {
   background: var(--accent);
@@ -195,9 +201,9 @@
   top: 50%;
   transform: translate(-50%, -50%);
   padding: 14px 20px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   font-size: 16px;
   pointer-events: none;
 }
@@ -210,8 +216,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--mask-lo);
   box-shadow: var(--shadow-lg);
 }
 .hintCard p {
@@ -272,14 +279,14 @@
   gap: 4px;
   padding: 4px;
   border-radius: var(--r);
-  background: var(--panel-2);
+  background: var(--mask-lo);
   border: 1px solid var(--line);
 }
 .segment button {
   flex: 1;
   height: 34px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 3px;
   background: transparent;
   font-size: 14px;
   font-weight: 600;
@@ -287,9 +294,8 @@
   cursor: pointer;
 }
 .segment button[aria-pressed="true"] {
-  background: var(--panel);
-  color: var(--ink);
-  box-shadow: var(--shadow);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .ends {
   display: flex;
@@ -312,7 +318,7 @@
 }
 .swatch[aria-pressed="true"] {
   border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--panel) inset;
+  box-shadow: 0 0 0 3px var(--panel) inset;
 }
 .codeTab {
   display: flex;

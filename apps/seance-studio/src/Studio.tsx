@@ -206,8 +206,7 @@ export function Studio({ shared }: { shared?: string }) {
   };
 
   const onGenerate = async () => {
-    const text = prompt.trim();
-    if (!text) return;
+    const text = prompt.trim() || "breathe like it's alive";
     setGenerating(true);
     try {
       if (spirit.online) {
@@ -247,7 +246,7 @@ export function Studio({ shared }: { shared?: string }) {
 
   const onUpload = async () => {
     if (!report.ok) return say("Fix what's blocked first.");
-    if (spec.firmware.status !== "possessable") return say(`Uploading to the ${spec.short} isn't supported yet. The simulator works.`);
+    if (spec.firmware.status !== "possessable") return say(`You can't send to the ${spec.short} yet. It works on the practice board.`);
     if (!SerialLink.supported()) return say("Uploading needs Chrome or Edge on a computer.");
     try {
       if (!linkRef.current?.open) {
@@ -268,7 +267,7 @@ export function Studio({ shared }: { shared?: string }) {
       setLink("live");
       say(`Running on your ${spec.short}.`);
     } catch (e) {
-      say(e instanceof WardRefusal ? e.message : (e as Error).message || "No port chosen.");
+      say(e instanceof WardRefusal ? e.message : (e as Error).message || "No board picked.");
       setLink(linkRef.current?.open ? "live" : "none");
     }
   };
@@ -320,7 +319,7 @@ export function Studio({ shared }: { shared?: string }) {
               className="btn btn--primary"
               onClick={() => void onUpload()}
               disabled={!report.ok || link === "connecting" || link === "uploading"}
-              title={spec.firmware.status === "possessable" ? "Send to a board connected by USB" : `${spec.short}: simulator only for now`}
+              title={spec.firmware.status === "possessable" ? "Send to a board connected by USB" : `${spec.short}: practice board only for now`}
             >
               <I.upload size={16} /> {link === "uploading" ? "Uploading…" : link === "connecting" ? "Choose port…" : "Upload to board"}
             </button>
@@ -413,15 +412,15 @@ export function Studio({ shared }: { shared?: string }) {
             }}
           >
             <I.sparkle size={18} />
-            <input className={styles.promptInput} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Describe it: “breathe like it's alive”, “a scared heartbeat”…" aria-label="Describe what it should do" />
-            <button type="submit" className="btn btn--primary" disabled={!prompt.trim() || generating}>
-              {generating ? "Working…" : "Create"}
+            <input className={styles.promptInput} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Say what it should do, like “breathe like it's alive”" aria-label="Describe what it should do" />
+            <button type="submit" className="btn btn--primary" disabled={generating}>
+              {generating ? "Working…" : "Make it"}
             </button>
           </form>
 
           <div className={styles.status}>
             <span className={`${styles.dot} ${running && report.ok ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
-            {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? `Running on your ${spec.short}` : "Running in the simulator"}
+            {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? `Running on your ${spec.short}` : "Running on the practice board"}
           </div>
 
           {dropLabel && (
@@ -433,7 +432,7 @@ export function Studio({ shared }: { shared?: string }) {
           {hint && !dropLabel && (
             <div className={styles.hintCard}>
               <strong>Start here</strong>
-              <p>Drag a behaviour from the left onto the board, or describe what you want above. Drag parts to move them. Click a part to see its settings.</p>
+              <p>Pick a behaviour on the left, or type what you want above. Click a part on the board to change it.</p>
               <button type="button" className="btn" onClick={dismissHint}>
                 Got it
               </button>
@@ -494,7 +493,7 @@ export function Studio({ shared }: { shared?: string }) {
                     </button>
                   </div>
                   <p className={styles.text}>
-                    Connected to <strong>{pinName(spec, sel.pin)}</strong>. {sel.onboard ? "Built into the board." : "Drag it in the 3D view to move it."}
+                    Connected to <strong>{pinName(spec, sel.pin)}</strong>. {sel.onboard ? "Built into the board." : "Drag it on the board to move it."}
                   </p>
                   {!sel.onboard && (
                     <button
@@ -514,9 +513,9 @@ export function Studio({ shared }: { shared?: string }) {
               {custom ? (
                 <section className={styles.section}>
                   <h3>{custom.title}</h3>
-                  <p className={styles.text}>{custom.from === "code" ? "You're editing the code directly." : custom.from === "shared" ? "Someone shared this with you." : "Written from your description."}</p>
+                  <p className={styles.text}>{custom.from === "code" ? "You're editing the code." : custom.from === "shared" ? "Someone shared this with you." : "Made from what you typed."}</p>
                   <button type="button" className="btn" onClick={() => setCustom(null)}>
-                    Back to building blocks
+                    Back to blocks
                   </button>
                 </section>
               ) : (
@@ -577,7 +576,7 @@ export function Studio({ shared }: { shared?: string }) {
 
           {tab === "code" && (
             <section className={styles.codeTab}>
-              <p className={styles.text}>This is the Forth code that runs on the board. Edit it if you like; it's checked as you type.</p>
+              <p className={styles.text}>This is the code your board runs, written in Forth. You can edit it. It's checked as you type.</p>
               <div className={styles.code}>
                 <CodeWindow
                   value={spell}
@@ -589,7 +588,7 @@ export function Studio({ shared }: { shared?: string }) {
               </div>
               <h3 className={styles.h3}>Output</h3>
               <div className={styles.output}>
-                <Console lines={output} empty="Printed output and messages from the board appear here." />
+                <Console lines={output} empty="Anything the board prints shows up here." />
               </div>
             </section>
           )}

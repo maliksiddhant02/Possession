@@ -26,7 +26,8 @@
   border-left: 1px solid var(--line);
 }
 .h2 {
-  font-size: 16px;
+  font-size: 18px;
+  font-stretch: 85%;
 }
 .h2:not(:first-child) {
   margin-top: 8px;
@@ -40,11 +41,12 @@
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  background: var(--panel);
+  background: transparent;
   text-align: left;
   font-size: 14px;
   color: var(--ink-2);
   cursor: pointer;
+  transition: border-color var(--t), color var(--t);
 }
 .example:hover {
   border-color: var(--accent);
@@ -117,6 +119,7 @@
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 6px;
 }
@@ -133,8 +136,9 @@
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
   padding: 10px 16px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel);
+  background: rgba(23, 11, 38, 0.9);
   box-shadow: var(--shadow-lg);
   font-size: 15px;
   font-weight: 600;
@@ -146,8 +150,9 @@
   right: 16px;
   bottom: 76px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: rgba(23, 11, 38, 0.92);
   box-shadow: var(--shadow-lg);
 }
 .legend {
@@ -195,27 +200,24 @@
 .badge,
 .badgeOk,
 .badgeBad {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--panel-2);
-  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .badgeOk {
-  background: var(--ok-soft);
-  color: #0b6b36;
+  color: var(--ok);
 }
 .badgeBad {
-  background: var(--bad-soft);
-  color: #a3160c;
+  color: var(--bad);
 }
 .lesson {
   padding: 10px 12px;
   border-radius: var(--r);
-  background: #fff7e6;
+  background: var(--accent-soft);
   font-size: 14px;
-  color: #6b3d00;
+  color: var(--ink);
 }
 .code summary {
   cursor: pointer;
@@ -236,19 +238,19 @@
 }
 .win {
   background: var(--ok-soft);
-  border: 1px solid #b7e6c8;
+  border: 1px solid rgba(111, 224, 163, 0.34);
 }
 .lose {
   background: var(--bad-soft);
-  border: 1px solid #f6c3bf;
+  border: 1px solid rgba(255, 128, 112, 0.4);
 }
 .win strong {
-  font-size: 17px;
-  color: #0b6b36;
+  font-size: 18px;
+  color: var(--ok);
 }
 .lose strong {
-  font-size: 17px;
-  color: #a3160c;
+  font-size: 18px;
+  color: var(--bad);
 }
 .win p,
 .lose p {

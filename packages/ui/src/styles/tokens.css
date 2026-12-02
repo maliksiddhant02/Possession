@@ -1,37 +1,49 @@
 /*
- * Possession design tokens. One accent (blue) for actions; green and red only mean
- * "safe" and "blocked". The 3D stage stays dark so the lights read.
+ * Possession design tokens. The world: a Ouija board fabricated as a circuit board.
+ * Purple soldermask is the ground, gold pads are the only action colour, warm silkscreen white
+ * is the ink. Green and red only ever mean "safe" and "blocked".
  */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --bg: #f3f4f6;
-  --panel: #ffffff;
-  --panel-2: #f8f9fa;
-  --line: #e4e7ec;
-  --line-2: #d0d5dd;
-  --ink: #101418;
-  --ink-2: #344054;
-  --muted: #667085;
+  /* soldermask */
+  --mask: #24123a;
+  --mask-lo: #170b26;
+  --mask-hi: #2f1a4a;
+  --copper: #46296b;
 
-  --accent: #116dff;
-  --accent-hover: #0b5ad9;
-  --accent-soft: #e9f1ff;
+  /* roles (names kept so every app module reads them) */
+  --bg: var(--mask);
+  --panel: #1d0f30;
+  --panel-2: #2a1742;
+  --line: rgba(244, 238, 226, 0.12);
+  --line-2: rgba(244, 238, 226, 0.26);
+  --ink: #f4eee2;
+  --ink-2: #d9cfe3;
+  --muted: #a898bb;
 
-  --ok: #12a150;
-  --ok-soft: #e7f7ee;
-  --bad: #d92d20;
-  --bad-soft: #fdeceb;
-  --warn: #b54708;
+  /* gold ENIG pads */
+  --accent: #e2b65c;
+  --accent-hover: #f2cd7d;
+  --accent-soft: rgba(226, 182, 92, 0.16);
+  --accent-ink: #2b1b04;
 
-  --stage: #121212;
+  --ok: #6fe0a3;
+  --ok-soft: rgba(111, 224, 163, 0.1);
+  --bad: #ff8070;
+  --bad-soft: rgba(255, 128, 112, 0.1);
+  --warn: #f2b84b;
 
-  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --stage: #150a22;
 
-  --r: 8px;
-  --r-lg: 12px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --font: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  --r: 4px;
+  --r-lg: 6px;
+  --shadow: 0 1px 2px rgba(6, 1, 14, 0.5), 0 2px 8px rgba(6, 1, 14, 0.3);
+  --shadow-lg: 0 18px 44px rgba(6, 1, 14, 0.6);
   --t: 160ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }

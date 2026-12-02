@@ -1,4 +1,5 @@
-/* Shared controls, as global classes so both apps use the same ones. */
+/* Shared controls, as global classes so both apps use the same ones.
+   Primary actions are gold pads; everything else is outlined in silkscreen. */
 
 .btn {
   display: inline-flex;
@@ -9,7 +10,7 @@
   padding: 0 16px;
   border: 1px solid var(--line-2);
   border-radius: var(--r);
-  background: var(--panel);
+  background: transparent;
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
@@ -19,20 +20,34 @@
   transition:
     background var(--t),
     border-color var(--t),
-    color var(--t);
+    color var(--t),
+    transform var(--t) var(--ease);
 }
 .btn:hover:not(:disabled) {
-  background: var(--panel-2);
-  border-color: var(--muted);
+  background: rgba(244, 238, 226, 0.06);
+  border-color: var(--ink-2);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 .btn--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.55),
+    inset 0 -2px 0 rgba(90, 58, 8, 0.28);
+}
+.btn--primary:disabled {
+  opacity: 1;
+  background: var(--copper);
+  border-color: var(--copper);
+  color: var(--muted);
+  box-shadow: none;
 }
 .btn--primary:hover:not(:disabled) {
   background: var(--accent-hover);
@@ -43,13 +58,13 @@
   background: transparent;
 }
 .btn--ghost:hover:not(:disabled) {
-  background: var(--panel-2);
+  background: rgba(244, 238, 226, 0.06);
   border-color: transparent;
 }
 .btn--lg {
-  height: 46px;
-  padding: 0 22px;
-  font-size: 15px;
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
 }
 .btn--icon {
   width: 38px;
@@ -77,9 +92,25 @@
   padding: 9px 12px;
   border: 1px solid var(--line-2);
   border-radius: var(--r);
-  background: var(--panel);
+  background: var(--mask-lo);
   font-size: 15px;
   font-weight: 400;
+  color: var(--ink);
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--muted);
+}
+.select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e2b65c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+.select option {
+  background: var(--panel);
   color: var(--ink);
 }
 .textarea {
@@ -114,27 +145,27 @@
 
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .tab {
   flex: 1;
-  height: 32px;
+  height: 38px;
   border: 0;
-  border-radius: 6px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   background: transparent;
   font-size: 14px;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
+  transition: color var(--t), border-color var(--t);
+}
+.tab:hover {
+  color: var(--ink);
 }
 .tab[aria-selected="true"] {
-  background: var(--panel);
   color: var(--ink);
-  box-shadow: var(--shadow);
+  border-bottom-color: var(--accent);
 }
 
 .toast {
@@ -146,8 +177,16 @@
   transform: translateX(-50%);
   padding: 12px 18px;
   border-radius: var(--r);
-  background: #101418;
-  color: #fff;
+  background: var(--ink);
+  color: var(--mask-lo);
   font-size: 14px;
+  font-weight: 600;
   box-shadow: var(--shadow-lg);
+  animation: toast-in 260ms var(--ease);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
 }

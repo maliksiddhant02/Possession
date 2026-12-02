@@ -5,7 +5,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, Outlines } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { partPins, type BoardSpec, type PartId } from "@possession/core";
 import { arc, layout, BB, BB_TOP, PITCH, type Vec3 } from "./layout.ts";
@@ -13,7 +13,8 @@ import { Breadboard } from "./models/Breadboard.tsx";
 import { Mcu } from "./models/Mcu.tsx";
 import { Buzzer, GhostHand, JumperWire, Led, Pad, Resistor, Servo, SmdLed, TableButton, UsbCable } from "./models/Parts.tsx";
 import { SourceContext, useSource, type BenchSource } from "./source.ts";
-import { chalkCircle } from "./textures.ts";
+import { glyphAt, NO_AT, spiritBoard, TABLE_MM, YES_AT } from "./textures.ts";
+import { INK, toon } from "./materials.ts";
 import "./bench.css";
 
 export interface BenchApi {
@@ -35,11 +36,13 @@ export interface BenchProps {
   autoRotate?: boolean;
   /** Parts can be dragged around. */
   editable?: boolean;
+  /** Show the planchette: it glides to `char` on the spirit board, then to YES or NO. */
+  planchette?: { char: string; verdict: "yes" | "no" | null } | null;
   className?: string;
 }
 
 const ONBOARD_COLOR: Record<BoardSpec["id"], string> = { "esp32-s3": "#ffffff", esp32: "#3d7dff", pico: "#3dff7a", uno: "#ffb02e" };
-const ACCENT = "#116dff";
+const ACCENT = "#e2b65c";
 
 export function Bench(props: BenchProps) {
   const { spec, source } = props;
@@ -54,10 +57,10 @@ export function Bench(props: BenchProps) {
         onPointerMissed={() => props.onSelect?.(null)}
       >
         <CameraRig center={center} width={L.bounds.maxX - L.bounds.minX} onReady={props.onReady} />
-        <color attach="background" args={["#121212"]} />
-        <fog attach="fog" args={["#121212", 420, 950]} />
+        <color attach="background" args={["#150a22"]} />
+        <fog attach="fog" args={["#150a22", 420, 950]} />
         <ambientLight intensity={0.5} color="#fff6ea" />
-        <hemisphereLight args={["#fff8ee", "#121212", 0.7]} />
+        <hemisphereLight args={["#fff8ee", "#150a22", 0.7]} />
         <directionalLight position={[-140, 300, 160]} intensity={1.7} color="#fff0dc" />
         <directionalLight position={[220, 120, -200]} intensity={0.4} color="#cfe4ff" />
         <SourceContext.Provider value={source}>
@@ -88,7 +91,7 @@ export function Bench(props: BenchProps) {
 
 type Offsets = Partial<Record<PartId, [number, number]>>;
 
-function Scene({ spec, possessed, showHand, editable, selected, onSelect, parts: shownParts, L }: BenchProps & { L: ReturnType<typeof layout> }) {
+function Scene({ spec, possessed, showHand, editable, selected, onSelect, parts: shownParts, planchette, L }: BenchProps & { L: ReturnType<typeof layout> }) {
   const src = useSource();
   const pins = partPins(spec);
   const visible = new Set<PartId>(shownParts ?? (Object.keys(pins) as PartId[]));
@@ -194,9 +197,11 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, parts:
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[(L.bounds.minX + L.bounds.maxX) / 2, -0.05, 0]}>
-        <planeGeometry args={[600, 600]} />
-        <meshLambertMaterial map={chalkCircle()} />
+        <planeGeometry args={[TABLE_MM, TABLE_MM]} />
+        <meshLambertMaterial map={spiritBoard()} />
       </mesh>
+
+      {planchette && <Planchette origin={(L.bounds.minX + L.bounds.maxX) / 2} state={planchette} />}
 
       <Breadboard />
       <Mcu spec={spec} L={L} onBoot={(h) => pins.button !== undefined && src.setHeld(pins.button, h)} />
@@ -307,4 +312,74 @@ function CameraRig({ center, width, onReady }: { center: number; width: number; 
     if (camera.position.distanceTo(goal.current) < 0.5) goal.current = null;
   });
   return null;
+}
+
+/**
+ * The planchette. It glides from letter to letter as the code is spelled (lifting over the
+ * breadboard on the way), then settles on YES, or jolts onto NO when the Ward blocks the spell.
+ */
+function Planchette({ origin, state }: { origin: number; state: NonNullable<BenchProps["planchette"]> }) {
+  const group = useRef<THREE.Group>(null);
+  const latest = useRef(state);
+  latest.current = state;
+  const target = useRef(new THREE.Vector3(origin, 3, 90));
+  const lastStep = useRef(0);
+  const blockedAt = useRef<number | null>(null);
+  const body = toon("#efe4cc");
+  const lens = useMemo(() => new THREE.MeshBasicMaterial({ color: "#e2b65c", toneMapped: false }), []);
+  const geo = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(0, 21);
+    s.bezierCurveTo(9, 12, 15, 2, 15, -6);
+    s.bezierCurveTo(15, -15, 8, -19, 0, -19);
+    s.bezierCurveTo(-8, -19, -15, -15, -15, -6);
+    s.bezierCurveTo(-15, 2, -9, 12, 0, 21);
+    const hole = new THREE.Path();
+    hole.absarc(0, 4, 5.5, 0, Math.PI * 2, true);
+    s.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelSegments: 2, curveSegments: 24 });
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+
+  useEffect(() => {
+    if (state.verdict === "no") blockedAt.current = performance.now();
+    if (state.verdict === null) blockedAt.current = null;
+  }, [state.verdict]);
+
+  useFrame((_, dt) => {
+    const g = group.current;
+    if (!g) return;
+    const now = performance.now();
+    const st = latest.current;
+    // Settle on a new letter a few times a second, so each move reads as a glide, not a blur.
+    if (st.verdict || now - lastStep.current > 130) {
+      lastStep.current = now;
+      const [x, z] = st.verdict === "yes" ? YES_AT : st.verdict === "no" ? NO_AT : glyphAt(st.char || " ");
+      target.current.set(origin + x, 3, z + 4); // +4: the lens sits 4 mm behind the shape's centre
+    }
+    const k = 1 - Math.pow(0.0008, dt);
+    g.position.x += (target.current.x - g.position.x) * k;
+    g.position.z += (target.current.z - g.position.z) * k;
+    const far = Math.hypot(target.current.x - g.position.x, target.current.z - g.position.z);
+    g.position.y += (3 + Math.min(far / 30, 1) * 16 - g.position.y) * k;
+    g.rotation.y += ((g.position.x - origin) / -420 - g.rotation.y) * k;
+    // The recoil: a sharp shake as it lands on NO.
+    const since = blockedAt.current === null ? Infinity : (now - blockedAt.current) / 1000;
+    const shake = since < 0.6 ? Math.sin(since * 55) * (0.6 - since) * 9 : 0;
+    g.position.x += shake * dt * 10;
+    lens.color.set(st.verdict === "no" ? "#ff8070" : "#e2b65c");
+  });
+
+  return (
+    <group ref={group} position={[origin, 3, 90]} scale={0.8}>
+      <mesh geometry={geo} material={body}>
+        <Outlines thickness={0.35} color={INK} />
+      </mesh>
+      <mesh position={[0, 3.6, -4]} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[5.5, 6.6, 40]} />
+        <primitive object={lens} attach="material" />
+      </mesh>
+    </group>
+  );
 }

@@ -1,5 +1,4 @@
-// Canvas-drawn textures: silkscreen for each board, and the chalk summoning circle on the table,
-// whose runes are Forth words. Drawn once per board and cached.
+// Canvas-drawn textures: silkscreen for each board, and the spirit board the bench sits on. Drawn once per board and cached.
 
 import * as THREE from "three";
 import type { BoardSpec } from "@possession/core";
@@ -58,36 +57,173 @@ export function silkTexture(spec: BoardSpec, pins: { label: string; x: number; z
   return tex;
 }
 
-let circle: THREE.CanvasTexture | undefined;
+let board: THREE.CanvasTexture | undefined;
 
-/** The table: a dark surface with a soft pool of light under the board. */
-export function chalkCircle(): THREE.CanvasTexture {
-  if (circle) return circle;
-  const size = 1024;
+/** Table size in mm; the spirit board texture covers it edge to edge. */
+export const TABLE_MM = 600;
+
+// Where things are printed on the spirit board, in mm from the table centre (+z toward the viewer).
+const ARC_CZ = 78;
+const ARCS = [
+  { letters: "ABCDEFGHIJKLM", radius: 178, spread: 1.95 },
+  { letters: "NOPQRSTUVWXYZ", radius: 148, spread: 1.75 },
+];
+const DIGITS = "1234567890";
+export const YES_AT: [number, number] = [-78, -142];
+export const NO_AT: [number, number] = [78, -142];
+export const GOODBYE_AT: [number, number] = [0, 92];
+
+function arcPos(radius: number, spread: number, i: number, n: number) {
+  const a = -spread / 2 + (spread * i) / (n - 1);
+  return { x: radius * Math.sin(a), z: ARC_CZ - radius * Math.cos(a), a };
+}
+
+/** Where the planchette goes for a character: its letter or digit, or rest below GOOD BYE. */
+export function glyphAt(ch: string): [number, number] {
+  const c = ch.toUpperCase();
+  for (const { letters, radius, spread } of ARCS) {
+    const i = letters.indexOf(c);
+    if (i >= 0) {
+      const p = arcPos(radius, spread, i, letters.length);
+      return [p.x, p.z];
+    }
+  }
+  const d = DIGITS.indexOf(c);
+  if (d >= 0) return [-99 + d * 22, 58];
+  return [GOODBYE_AT[0], GOODBYE_AT[1] - 4];
+}
+
+/**
+ * The table is a spirit board fabricated as a circuit board: purple soldermask, copper traces
+ * under the mask, the alphabet arcs and YES / NO printed in silkscreen, gold pads and fiducials.
+ * The breadboard sits in the middle of it. Redrawn once the board's serif has loaded.
+ */
+export function spiritBoard(): THREE.CanvasTexture {
+  if (board) return board;
+  const size = 2048;
   const c = document.createElement("canvas");
   c.width = c.height = size;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.55);
-  g.addColorStop(0, "#2a2a2a");
-  g.addColorStop(0.5, "#1a1a1a");
-  g.addColorStop(1, "#121212");
-  ctx.fillStyle = g;
+  drawSpiritBoard(c.getContext("2d")!, size);
+  board = new THREE.CanvasTexture(c);
+  board.colorSpace = THREE.SRGBColorSpace;
+  board.anisotropy = 8;
+  const tex = board;
+  document.fonts?.load(`400 40px "Instrument Serif"`).then(() => {
+    drawSpiritBoard(c.getContext("2d")!, size);
+    tex.needsUpdate = true;
+  });
+  return board;
+}
+
+function drawSpiritBoard(ctx: CanvasRenderingContext2D, size: number) {
+  const k = size / TABLE_MM; // px per mm
+  const X = (mm: number) => size / 2 + mm * k; // board-centred mm to px
+  const SILK = "rgba(243, 236, 222, 0.88)";
+  const GOLD = "#d8ad57";
+
+  // Soldermask, a little lighter where the lamp falls.
+  ctx.fillStyle = "#1a0d2b";
   ctx.fillRect(0, 0, size, size);
-  // A faint 10 mm grid, like a cutting mat.
-  ctx.strokeStyle = "rgba(255,255,255,0.035)";
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= size; i += size / 60) {
+  const pool = ctx.createRadialGradient(X(0), X(0), 0, X(0), X(0), 300 * k);
+  pool.addColorStop(0, "#34204f");
+  pool.addColorStop(0.55, "#251339");
+  pool.addColorStop(1, "#170b26");
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, size, size);
+
+  // Copper traces under the mask: Manhattan runs with 45 degree corners, seeded so every load matches.
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ctx.strokeStyle = "rgba(120, 80, 170, 0.32)";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (let i = 0; i < 46; i++) {
+    const vertical = rnd() > 0.5;
+    let x = -280 + rnd() * 560;
+    let z = -280 + rnd() * 560;
+    ctx.lineWidth = (rnd() > 0.7 ? 2.2 : 1.1) * k;
     ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, size);
-    ctx.moveTo(0, i);
-    ctx.lineTo(size, i);
+    ctx.moveTo(X(x), X(z));
+    for (let seg = 0; seg < 3; seg++) {
+      const run = 30 + rnd() * 110;
+      const dir = rnd() > 0.5 ? 1 : -1;
+      if ((seg % 2 === 0) === vertical) z += run * dir;
+      else x += run * dir;
+      const bend = 6 * (rnd() > 0.5 ? 1 : -1);
+      ctx.lineTo(X(x), X(z));
+      x += bend;
+      z += bend;
+      ctx.lineTo(X(x), X(z));
+    }
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(X(x), X(z), 1.6 * k, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(216, 173, 87, 0.5)";
+    ctx.fill();
   }
-  circle = new THREE.CanvasTexture(c);
-  circle.colorSpace = THREE.SRGBColorSpace;
-  circle.anisotropy = 8;
-  return circle;
+
+  // Board outline and mounting holes in silkscreen.
+  ctx.strokeStyle = "rgba(243, 236, 222, 0.22)";
+  ctx.lineWidth = 0.6 * k;
+  const edge = 240;
+  ctx.beginPath();
+  ctx.roundRect(X(-edge), X(-edge), 2 * edge * k, 2 * edge * k, 14 * k);
+  ctx.stroke();
+  for (const [hx, hz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    ctx.beginPath();
+    ctx.arc(X(hx * (edge - 16)), X(hz * (edge - 16)), 5 * k, 0, Math.PI * 2);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2.2 * k;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(X(hx * (edge - 16)), X(hz * (edge - 16)), 3.4 * k, 0, Math.PI * 2);
+    ctx.fillStyle = "#0d0616";
+    ctx.fill();
+  }
+
+  // The alphabet, in two arcs over the far side of the breadboard.
+  ctx.fillStyle = SILK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `400 ${Math.round(22 * k)}px "Instrument Serif", Georgia, serif`;
+  for (const { letters, radius, spread } of ARCS) {
+    [...letters].forEach((ch, i) => {
+      const p = arcPos(radius, spread, i, letters.length);
+      ctx.save();
+      ctx.translate(X(p.x), X(p.z));
+      ctx.rotate(p.a);
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+    });
+  }
+
+  // Numbers in a straight row in front, GOOD BYE below.
+  ctx.font = `400 ${Math.round(15 * k)}px "Instrument Serif", Georgia, serif`;
+  [...DIGITS].forEach((n) => {
+    const [x, z] = glyphAt(n);
+    ctx.fillText(n, X(x), X(z));
+  });
+  ctx.font = `400 ${Math.round(17 * k)}px "Instrument Serif", Georgia, serif`;
+  ctx.fillText("G O O D   B Y E", X(GOODBYE_AT[0]), X(GOODBYE_AT[1]));
+
+  // YES and NO are gold pads in the far corners.
+  const pad = (label: string, [cx, cz]: [number, number]) => {
+    ctx.fillStyle = GOLD;
+    ctx.beginPath();
+    ctx.roundRect(X(cx - 22), X(cz - 11), 44 * k, 22 * k, 3 * k);
+    ctx.fill();
+    ctx.fillStyle = "#2b1b04";
+    ctx.font = `400 ${Math.round(17 * k)}px "Instrument Serif", Georgia, serif`;
+    ctx.fillText(label, X(cx), X(cz + 0.5));
+  };
+  pad("YES", YES_AT);
+  pad("NO", NO_AT);
+
+  // Fabrication notes, as on any board.
+  ctx.fillStyle = "rgba(243, 236, 222, 0.5)";
+  ctx.font = `600 ${Math.round(4.2 * k)}px "JetBrains Mono", monospace`;
+  ctx.textAlign = "left";
+  ctx.fillText("POSSESSION  REV B  ·  SPIRIT BOARD  ·  4 LAYER  ·  ENIG", X(-edge + 26), X(edge - 14));
 }
 
 let glow: THREE.CanvasTexture | undefined;

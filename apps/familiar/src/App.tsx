@@ -151,7 +151,7 @@ export function App() {
   const winner = run.done?.bound ? run.attempts.at(-1) : undefined;
   const onUpload = async () => {
     if (!winner) return;
-    if (spec.firmware.status !== "possessable") return say(`Uploading to the ${spec.short} isn't supported yet.`);
+    if (spec.firmware.status !== "possessable") return say(`You can't send to the ${spec.short} yet.`);
     if (!SerialLink.supported()) return say("Uploading needs Chrome or Edge on a computer.");
     try {
       setLink("busy");
@@ -195,7 +195,7 @@ export function App() {
               ))}
           </div>
 
-          <h2 className={styles.h2}>How we'll know it worked</h2>
+          <h2 className={styles.h2}>How it knows it worked</h2>
           <ul className={styles.checks}>
             {parsed.lines.map((l) => (
               <li key={l.text}>
@@ -222,14 +222,14 @@ export function App() {
             />
             {edited && (
               <button type="button" className="btn" onClick={() => setEdited(false)}>
-                Reset to suggested checks
+                Use the suggested checks
               </button>
             )}
           </details>
 
           <label className={styles.toggle}>
             <input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} />
-            Watch each attempt play out
+            Show each attempt as it happens
           </label>
 
           <div className={styles.actions}>
@@ -238,7 +238,7 @@ export function App() {
             </button>
             {busy && (
               <button type="button" className="btn btn--lg" onClick={onSkip}>
-                Skip to result
+                Skip to the end
               </button>
             )}
           </div>
@@ -247,21 +247,21 @@ export function App() {
         <section className={styles.stage}>
           <Bench spec={spec} source={runner.source} parts={shownParts} onReady={setApi} showHand={"pad" in partPins(spec)} possessed={link === "live"} />
           <div className={styles.status}>
-            {playing ? `Attempt ${playing.n} of ${run.attempts.length}${run.done ? (run.done.bound ? ": it works" : ": didn't work") : ": testing"}` : "The hand moves the same way for every attempt, so each one is judged fairly."}
+            {playing ? `Attempt ${playing.n} of ${run.attempts.length}${run.done ? (run.done.bound ? ": it works" : ": didn't work") : ": testing"}` : "A hand moves toward the pad the same way each time, so every attempt gets a fair test."}
           </div>
           {playing?.trace && (
             <div className={styles.chart}>
               <Sparkline
                 series={[playing.trace.series.hand.slice(0, Math.ceil(run.progress * playing.trace.series.hand.length)), playing.trace.series.led.slice(0, Math.ceil(run.progress * playing.trace.series.led.length))]}
                 max={[100, 255]}
-                colors={["#12a150", "#116dff"]}
+                colors={["#7fd8d0", "#e2b65c"]}
               />
               <div className={styles.legend}>
                 <span>
-                  <i style={{ background: "#12a150" }} /> Hand closeness
+                  <i style={{ background: "#7fd8d0" }} /> How close the hand is
                 </span>
                 <span>
-                  <i style={{ background: "#116dff" }} /> LED brightness
+                  <i style={{ background: "#e2b65c" }} /> How bright the light is
                 </span>
               </div>
             </div>
@@ -273,11 +273,11 @@ export function App() {
 
         <aside className={styles.right}>
           <h2 className={styles.h2}>Attempts</h2>
-          {run.attempts.length === 0 && <p className={styles.empty}>Press Start. Each attempt will appear here with what happened and what it learned.</p>}
+          {run.attempts.length === 0 && <p className={styles.empty}>Press Start. Each attempt shows up here, with what happened and what it learned.</p>}
           {run.done && (
             <div className={run.done.bound ? styles.win : styles.lose}>
-              <strong>{run.done.bound ? `It works (attempt ${run.attempts.length})` : "It couldn't find a way"}</strong>
-              <p>{run.done.bound ? "Every check passed in the simulator." : "Try a different goal or edit the checks."}</p>
+              <strong>{run.done.bound ? `It works (attempt ${run.attempts.length})` : "It couldn't get there"}</strong>
+              <p>{run.done.bound ? "Every check passed on the practice board." : "Try a different goal or edit the checks."}</p>
               {run.done.bound && (
                 <button type="button" className="btn btn--primary" onClick={() => void onUpload()} disabled={link === "busy"}>
                   <I.upload size={16} /> {link === "live" ? "Running on your board" : "Upload to board"}
@@ -298,7 +298,7 @@ export function App() {
                   </div>
                   {revealed && (
                     <>
-                      {a.trace && <Sparkline series={[a.trace.series.hand, a.trace.series.led]} max={[100, 255]} colors={["#12a150", "#116dff"]} height={40} />}
+                      {a.trace && <Sparkline series={[a.trace.series.hand, a.trace.series.led]} max={[100, 255]} colors={["#7fd8d0", "#e2b65c"]} height={40} />}
                       <ul className={styles.results}>
                         {!a.report.ok && (
                           <li className={styles.bad}>
