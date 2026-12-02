@@ -35,6 +35,7 @@ import {
   HoldButton,
   I,
   Safety,
+  Splitter,
   Toolbar,
   ToolButton,
   TopBar,
@@ -294,8 +295,8 @@ export function Studio({ shared }: { shared?: string }) {
     <div className={styles.studio}>
       <TopBar
         apps={[
-          { href: "#/studio", label: "Studio", active: true },
-          { href: FAMILIAR_URL, label: "Familiar" },
+          { href: "#/studio", label: "Studio", about: "You describe it, it writes the code", active: true },
+          { href: FAMILIAR_URL, label: "Familiar", about: "You set a goal, it tests until it works" },
         ]}
         right={
           <>
@@ -320,9 +321,12 @@ export function Studio({ shared }: { shared?: string }) {
       />
 
       <main className={styles.grid}>
+        <Splitter name="studio-left" side="left" initial={290} label="Resize the left panel" />
+        <Splitter name="studio-right" side="right" initial={340} label="Resize the right panel" />
         {/* ── Add panel ─────────────────────────────────────────── */}
         <aside className={styles.left}>
           <h2 className={styles.h2}>What should it do?</h2>
+          <p className={styles.intro}>Studio writes the code from your words and runs it straight away. Then you can adjust it and upload it to your chip.</p>
           <form
             className={styles.ask}
             onSubmit={(e) => {
@@ -330,10 +334,26 @@ export function Studio({ shared }: { shared?: string }) {
               void onGenerate();
             }}
           >
-            <input className={styles.promptInput} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. breathe like it's alive" aria-label="Describe what it should do" />
-            <button type="submit" className="btn btn--primary" disabled={generating}>
-              {generating ? "Working…" : "Make it"}
-            </button>
+            <textarea
+              className={styles.promptInput}
+              value={prompt}
+              rows={3}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Type it in your own words, like “breathe like it's alive”"
+              aria-label="Describe what it should do"
+            />
+            <div className={styles.askFoot}>
+              <span>Enter to make it</span>
+              <button type="submit" className="btn btn--primary" disabled={generating}>
+                {generating ? "Working…" : "Make it"}
+              </button>
+            </div>
           </form>
           <p className={styles.or}>Or pick one</p>
           <div className={styles.behaviours}>

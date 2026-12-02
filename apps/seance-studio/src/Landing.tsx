@@ -21,22 +21,6 @@ const PICKS: Pick[] = [
   { name: "Siren", wish: "sound a siren", block: { intent: "siren" } },
 ];
 
-/** What a chatbot leaves you to do, and what Possession does instead. */
-const VERSUS = [
-  {
-    chatbot: "You install the Arduino tools, then compile and flash the chip: 30 to 90 seconds every time you change one word.",
-    us: "The code goes straight to the chip while it runs. Under a second, nothing to install.",
-  },
-  {
-    chatbot: "If the code is wrong, you find out when the chip freezes or the wrong pin switches on.",
-    us: "The Ward checks it against your exact board first, and it runs on a 3D copy before the real chip.",
-  },
-  {
-    chatbot: "It can't see your hardware, so it can't tell you whether the light actually did what you asked.",
-    us: "Familiar reads the chip's sensors back and keeps fixing the code until it does.",
-  },
-];
-
 const BLOCKED = [
   { title: "Blink forever, with no pause", why: "It never stops to breathe, so the board would freeze.", spell: ": spin ( -- ) led toggle ;\n' spin haunt\n", board: "esp32-s3" as const },
   { title: "Dim a pin that can't dim", why: "Pin 13 on an Arduino Uno can only be on or off.", spell: ": dim ( -- ) 128 onboard pwm! 100 ms ;\n' dim haunt\n", board: "uno" as const },
@@ -112,7 +96,6 @@ export function Landing() {
   const choose = (next: { wish: string; spell: string; parts: PartId[] }, i: number) => {
     setPick(i);
     setCast(next);
-    document.getElementById("spell")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
   return (
@@ -161,27 +144,17 @@ export function Landing() {
               </button>
             ))}
           </div>
+          <p className={styles.running} aria-live="polite">
+            The board is running <em>“{cast.wish}”</em>. <a href="#spell">See the code it wrote</a>
+          </p>
           <p className={styles.note}>An ESP32 is a $10 computer the size of a stick of gum. No chip? Try every step on the 3D copy on this page, free.</p>
         </Section>
 
         <Section i={WHY} id="why">
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
-          <p className={styles.body}>Possession uses AI to write the code too. The difference is what happens after the code exists.</p>
-          <dl className={styles.versus}>
-            {VERSUS.map((v) => (
-              <div key={v.us}>
-                <dt>
-                  <span>A chatbot</span>
-                  {v.chatbot}
-                </dt>
-                <dd>
-                  <span>Possession</span>
-                  {v.us}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className={styles.note}>One-time setup: put the free ESP32forth firmware on your chip once. After that, you never flash it again.</p>
+          <p className={styles.body}>A chatbot gives you code, then leaves you to install the Arduino tools, compile, flash the chip and wait 30 to 90 seconds every time you change a word. If the code is wrong, you find out when the chip freezes.</p>
+          <p className={styles.body}>Possession checks the code against your exact board and sends it to the running chip in under a second. It reads the chip's sensors back too, so it knows whether it worked.</p>
+          <p className={styles.note}>You'll put the free ESP32forth firmware on your chip once. That's the only setup.</p>
         </Section>
 
         <Section i={SPELL} id="spell">

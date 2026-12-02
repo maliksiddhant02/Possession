@@ -1,0 +1,41 @@
+/* A 12px grab zone over the panel's rule; the rule itself lights crimson while you hold it. */
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.splitter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: transparent;
+  transition: background var(--t);
+}
+.splitter:hover::after,
+.splitter:focus-visible::after {
+  background: var(--line-2);
+}
+.splitter:active::after {
+  background: var(--accent);
+}
+.splitter:focus-visible {
+  outline: none;
+}
+/* While dragging, the whole page shows the resize cursor and text doesn't get selected. */
+.dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+@media (max-width: 1100px) {
+  .splitter {
+    display: none;
+  }
+}

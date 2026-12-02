@@ -23,7 +23,7 @@ import {
   type SpellDraft,
   type Trace,
 } from "@possession/core";
-import { Bench, BoardSelect, CodeWindow, I, Sparkline, Toolbar, TopBar, useGhostRunner, type BenchApi } from "@possession/ui";
+import { Bench, BoardSelect, CodeWindow, I, Sparkline, Splitter, Toolbar, TopBar, useGhostRunner, type BenchApi } from "@possession/ui";
 import styles from "./Familiar.module.css";
 
 const STUDIO_URL: string = import.meta.env.VITE_STUDIO_URL ?? (import.meta.env.DEV ? "http://localhost:5173/" : "/");
@@ -176,14 +176,17 @@ export function App() {
       <TopBar
         home={`${STUDIO_URL}#/`}
         apps={[
-          { href: `${STUDIO_URL}#/studio`, label: "Studio" },
-          { href: "#", label: "Familiar", active: true },
+          { href: `${STUDIO_URL}#/studio`, label: "Studio", about: "You describe it, it writes the code" },
+          { href: "#", label: "Familiar", about: "You set a goal, it tests until it works", active: true },
         ]}
         right={<BoardSelect value={boardId} onChange={setBoardId} />}
       />
       <main className={styles.grid}>
+        <Splitter name="familiar-left" side="left" initial={330} label="Resize the left panel" />
+        <Splitter name="familiar-right" side="right" initial={360} label="Resize the right panel" />
         <aside className={styles.left}>
-          <h2 className={styles.h2}>What should it do?</h2>
+          <h2 className={styles.h2}>What's the goal?</h2>
+          <p className={styles.intro}>Familiar writes the code, tests it on the board by reading its sensors, and rewrites it until the goal is met. You just watch the attempts on the right.</p>
           <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" />
           <div className={styles.actions}>
             <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()}>

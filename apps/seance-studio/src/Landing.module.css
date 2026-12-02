@@ -119,6 +119,20 @@ main,
   line-height: 1.2;
   color: var(--accent-text);
 }
+.running {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.running em {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--ink);
+}
+.running a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .note {
   font-size: 14px;
   color: var(--muted);
@@ -204,44 +218,6 @@ main,
 .pick[aria-pressed="true"] {
   color: var(--ink);
   border-bottom-color: var(--accent);
-}
-
-/* Chatbot against Possession: printed pairs between rules, the chatbot's half quieter. */
-.versus {
-  width: 100%;
-  margin: 0;
-}
-.versus > div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.versus > div:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.versus dt,
-.versus dd {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-}
-.versus dt {
-  color: var(--muted);
-}
-.versus dd {
-  color: var(--ink);
-}
-.versus span {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.versus dd span {
-  color: var(--accent-text);
 }
 
 /* The spelled code, printed along a silkscreen rule. */

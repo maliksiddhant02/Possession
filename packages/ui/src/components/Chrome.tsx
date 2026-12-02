@@ -30,6 +30,8 @@ export function Logo({ href = "#/" }: { href?: string }) {
 export interface AppLink {
   href: string;
   label: string;
+  /** What this app does, in a few words, shown under its name. */
+  about?: string;
   active?: boolean;
 }
 
@@ -42,7 +44,8 @@ export function TopBar({ apps, left, right, home }: { apps?: AppLink[]; left?: R
         <nav className={styles.apps} aria-label="Apps">
           {apps.map((a) => (
             <a key={a.label} href={a.href} className={a.active ? styles.appOn : styles.app} aria-current={a.active ? "page" : undefined}>
-              {a.label}
+              <span>{a.label}</span>
+              {a.about && <span className={styles.appAbout}>{a.about}</span>}
             </a>
           ))}
         </nav>
