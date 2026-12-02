@@ -1,6 +1,6 @@
 # Kiro journey
 
-How we built Possession with Kiro, one dated entry per working day. We made all of it with Kiro, both of us (Sid on hardware and core, Peter on UI, AI and the film).
+How we built Possession with Kiro, one dated entry per working day. Kiro built all of Possession, used by both of us (Sid on hardware and core, Peter on UI, AI and the film). Chat and steering were made in Kiro. The specs in `.kiro/specs/` were written before the code.
 
 Each entry: what we built, which Kiro feature did the work, what went wrong.
 
