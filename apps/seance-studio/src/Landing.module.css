@@ -41,7 +41,7 @@
 .links {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 28px;
   margin-left: auto;
   font-size: 15px;
 }
@@ -52,8 +52,11 @@
 .links a:not(:global(.btn)):hover {
   color: var(--ink);
 }
-.navAlt {
-  margin-left: -12px;
+/* The two app buttons sit together, set apart from the section links. */
+.ctas {
+  display: flex;
+  gap: 10px;
+  margin-left: 12px;
 }
 
 main,

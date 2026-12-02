@@ -33,7 +33,7 @@ export function Logo({ href = "#/" }: { href?: string }) {
         }
       }}
     >
-      <Mark />
+      <Mark size={28} />
       <span className={styles.word}>Possession</span>
     </a>
   );

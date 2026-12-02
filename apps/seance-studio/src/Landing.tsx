@@ -116,12 +116,14 @@ export function Landing() {
           <a href="#boards">Boards</a>
           <a href={REPO_URL}>GitHub</a>
         </nav>
-        <a className={`btn ${styles.navAlt}`} href={FAMILIAR_URL}>
-          Open Summon
-        </a>
-        <a className="btn btn--primary" href="#/studio">
-          Open Studio
-        </a>
+        <div className={styles.ctas}>
+          <a className={`btn ${styles.navAlt}`} href={FAMILIAR_URL}>
+            Open Summon
+          </a>
+          <a className="btn btn--primary" href="#/studio">
+            Open Studio
+          </a>
+        </div>
       </header>
 
       <main>
