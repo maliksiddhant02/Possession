@@ -1,6 +1,6 @@
 // Install Possession's firmware (ESP32forth + Possession's C words) from the browser, with Espressif's
-// esptool-js over WebSerial. The image is picked from the chip that answers and the USB port it's on:
-// an ESP32-S3 on its native USB port gets the USB build, one on a USB-UART bridge gets the UART build.
+// esptool-js over WebSerial. The image is picked from the chip that answers: the ESP32-S3 image talks
+// on both of the board's USB ports, so it doesn't matter which one the cable is in.
 
 import { ESPLoader, Transport } from "esptool-js";
 import { BOARD_USB_VENDORS } from "@possession/core";
@@ -46,7 +46,8 @@ export async function installFirmware(onProgress: (p: FlashProgress) => void): P
     const s3 = /ESP32-S3/i.test(chip);
     const classic = /^ESP32(?!-)/i.test(chip.trim());
     if (!s3 && !classic) throw new Error(`${chip} isn't supported yet (ESP32 and ESP32-S3 are).`);
-    const file = s3 ? (vid === ESPRESSIF ? "esp32s3-usb" : "esp32s3-uart") : "esp32";
+    // One S3 image answers on both the native USB port and the USB-UART ("COM") port.
+    const file = s3 ? "esp32s3" : "esp32";
     const res = await fetch(`${import.meta.env.BASE_URL}firmware/possession-${file}.bin`);
     if (!res.ok) throw new Error(`Couldn't download the firmware (${res.status}).`);
     const data = new Uint8Array(await res.arrayBuffer());

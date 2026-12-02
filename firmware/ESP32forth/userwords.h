@@ -5,6 +5,48 @@
 
 #include "esp32-hal-rgb-led.h"
 
+// ── One console on both USB ports ─────────────────────────────────────────────
+// ESP32-S3 boards have a native USB port and often a USB-UART ("COM") port. With USB CDC on boot,
+// Serial is the native port and Serial0 the UART. ESP32forth's four console words are pointed here
+// (a 4-line change in ESP32forth.ino), so the REPL answers on whichever port is plugged in. Output
+// goes to the UART always, and to native USB only while a host is listening, so it never stalls.
+#if ARDUINO_USB_CDC_ON_BOOT
+#  define POSS_TWO_PORTS 1
+#endif
+
+static void poss_serial_begin(long baud) {
+  Serial.begin(baud);
+#ifdef POSS_TWO_PORTS
+  Serial.setTxTimeoutMs(0);
+  Serial0.begin(baud);
+#endif
+}
+
+static int poss_serial_available() {
+  int n = Serial.available();
+#ifdef POSS_TWO_PORTS
+  if (n <= 0) n = Serial0.available();
+#endif
+  return n;
+}
+
+static size_t poss_serial_read(uint8_t *buf, size_t len) {
+#ifdef POSS_TWO_PORTS
+  if (Serial.available() <= 0 && Serial0.available() > 0) return Serial0.readBytes(buf, len);
+#endif
+  return Serial.readBytes(buf, len);
+}
+
+static size_t poss_serial_write(const uint8_t *buf, size_t len) {
+#ifdef POSS_TWO_PORTS
+  Serial0.write(buf, len);
+  if (Serial) Serial.write(buf, len);
+  return len;
+#else
+  return Serial.write(buf, len);
+#endif
+}
+
 static int8_t poss_chan[64];
 static uint8_t poss_mode[64];  // 0 digital/none, 1 pwm, 2 tone, 3 servo
 static int poss_next = 0;

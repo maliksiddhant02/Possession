@@ -14,8 +14,7 @@ Verified on 3 Dec 2026 with an **ESP32-S3-DevKitC-1 N16R8** on its native USB po
 2. Plug the board in with a **data** USB cable.
 3. Click **Set up board**, then **Install firmware**, and pick your board. The chooser only lists microcontroller USB chips.
 4. It detects the chip and picks the right image, then writes it in about 30 s and restarts the board:
-   - ESP32-S3 on its native USB port gets `possession-esp32s3-usb.bin`.
-   - ESP32-S3 on a USB-UART ("COM") port gets `possession-esp32s3-uart.bin`.
+   - An ESP32-S3 gets `possession-esp32s3.bin`. It answers on **both** of the board's USB-C ports, the native "USB" port and the "COM" port (USB-UART chip, e.g. CP2102 or CH343), so it doesn't matter which one the cable is in. Tested on both.
    - A classic ESP32 gets `possession-esp32.bin`.
 
 **First time only:** if the board's current program doesn't support automatic reset (many factory demos don't), the dialog asks you to put the board in flashing mode yourself:
@@ -39,7 +38,7 @@ The file is written to `possession.tmp` first and renamed only once it's complet
 
 ## What's on the board
 
-The firmware is **ESP32forth 7.0.7.21** (Apache-2.0, unmodified, in `firmware/ESP32forth/`) plus Possession's `firmware/ESP32forth/userwords.h`. That file adds seven words in C:
+The firmware is **ESP32forth 7.0.7.21** (Apache-2.0, in `firmware/ESP32forth/`; four console lines point at Possession's dual-port I/O) plus Possession's `firmware/ESP32forth/userwords.h`. That file adds seven words in C:
 
 | Word | What it does |
 |---|---|
@@ -65,6 +64,7 @@ To rebuild the images, install arduino-cli (with `esp32:esp32@2.0.17`) and espto
 | A board that resets (cable wiggle, port reopened) **forgets the prelude**. | When a cast fails with "NOT FOUND", `Possession` re-binds and retries once. Measured at 0.64 s on the S3. |
 | ESP32forth's own `ledc*` words take **frequency in millihertz**. | Possession uses its own C words instead. |
 | A factory demo using TinyUSB **can't be auto-reset into the bootloader**. | One-time BOOT+RST instructions in the dialog. |
+| S3 boards have **two USB-C ports**, and a USB-only console was silent on the "COM" port (the browser showed "no answer within 2500 ms"). | The console reads whichever port has data and writes to both, only writing to native USB while a host is listening. |
 
 ## Testing a board from the terminal
 

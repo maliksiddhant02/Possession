@@ -680,11 +680,11 @@ static cell_t ResizeFile(cell_t fd, cell_t size);
   XV(internals, "RAW-TERMINATE", RAW_TERMINATE, ESP.restart())
 
 #define REQUIRED_SERIAL_SUPPORT \
-  XV(serial, "Serial.begin", SERIAL_BEGIN, Serial.begin(tos); DROP) \
+  XV(serial, "Serial.begin", SERIAL_BEGIN, poss_serial_begin(tos); DROP)  /* Possession: both USB ports */ \
   XV(serial, "Serial.end", SERIAL_END, Serial.end()) \
-  XV(serial, "Serial.available", SERIAL_AVAILABLE, PUSH Serial.available()) \
-  XV(serial, "Serial.readBytes", SERIAL_READ_BYTES, n0 = Serial.readBytes(b1, n0); NIP) \
-  XV(serial, "Serial.write", SERIAL_WRITE, n0 = Serial.write(b1, n0); NIP) \
+  XV(serial, "Serial.available", SERIAL_AVAILABLE, PUSH poss_serial_available()) \
+  XV(serial, "Serial.readBytes", SERIAL_READ_BYTES, n0 = poss_serial_read(b1, n0); NIP) \
+  XV(serial, "Serial.write", SERIAL_WRITE, n0 = poss_serial_write(b1, n0); NIP) \
   XV(serial, "Serial.flush", SERIAL_FLUSH, Serial.flush()) \
   XV(serial, "Serial.setDebugOutput", SERIAL_DEBUG_OUTPUT, Serial.setDebugOutput(n0); DROP)
 

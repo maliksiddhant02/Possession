@@ -137,7 +137,7 @@ export class SerialLink {
           const lines = this.partial.split(/\r?\n/);
           this.partial = lines.pop() ?? "";
           for (const line of lines) {
-            const l = line.trim();
+            const l = line.trim().replace(/^(-->\s*)+/, "");
             // Skip the REPL's echo of what we sent, its prompt and its bare "ok": show only what the board says.
             if (!l || l === "-->" || /^ok(\s*-->)?$/i.test(l) || l === this.lastSent) continue;
             this.emit("rx", l.replace(/\s*ok\s*(-->)?$/i, ""));

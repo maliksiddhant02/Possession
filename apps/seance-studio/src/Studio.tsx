@@ -263,7 +263,10 @@ export function Studio({ shared }: { shared?: string }) {
       const res = await possessionRef.current.cast(spell, report);
       if (!res.ok) {
         setLink("error");
-        say(`The board didn't accept it: ${res.lines[res.failedAt ?? 0]?.result.error ?? "no answer"}`);
+        const err = res.lines[res.failedAt ?? 0]?.result.error ?? "no answer";
+        if (/no answer/i.test(err)) {
+          setSetup({ open: true, reason: "The board stopped answering. If you moved the cable to the board's other USB port, install the latest firmware once; it works on both ports." });
+        } else say(`The board didn't accept it: ${err}`);
         return;
       }
       lastSent.current = `true|${spell}`;
