@@ -78,6 +78,7 @@ main,
   min-height: 130vh;
 }
 .hero .copy {
+  max-width: 600px;
   top: 64px;
   justify-content: center;
   min-height: calc(100svh - 64px);
@@ -92,7 +93,7 @@ main,
   color: var(--ink);
 }
 .display {
-  font-size: clamp(56px, 7vw, 108px);
+  font-size: clamp(52px, 5.4vw, 84px);
   line-height: 0.94;
 }
 .display2 {
@@ -203,6 +204,44 @@ main,
 .pick[aria-pressed="true"] {
   color: var(--ink);
   border-bottom-color: var(--accent);
+}
+
+/* Chatbot against Possession: printed pairs between rules, the chatbot's half quieter. */
+.versus {
+  width: 100%;
+  margin: 0;
+}
+.versus > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.versus > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.versus dt,
+.versus dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.versus dt {
+  color: var(--muted);
+}
+.versus dd {
+  color: var(--ink);
+}
+.versus span {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.versus dd span {
+  color: var(--accent-text);
 }
 
 /* The spelled code, printed along a silkscreen rule. */
@@ -410,6 +449,12 @@ main,
     gap: 14px;
     padding: 44svh 0 0;
   }
+  /* Text scrolls over the board here, so it brings its own ink behind it: clear above, solid under the words. */
+  .section:not(.hero) .copy {
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 44svh var(--gutter) 24px;
+    background: linear-gradient(to bottom, transparent 0, transparent calc(44svh - 90px), rgba(18, 4, 10, 0.95) calc(44svh - 10px));
+  }
   .hero .copy {
     position: sticky;
     top: 64px;
@@ -418,7 +463,7 @@ main,
     padding-bottom: 6svh;
   }
   .display {
-    font-size: 52px;
+    font-size: 44px;
   }
   .display2 {
     font-size: 36px;

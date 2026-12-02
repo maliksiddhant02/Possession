@@ -21,6 +21,22 @@ const PICKS: Pick[] = [
   { name: "Siren", wish: "sound a siren", block: { intent: "siren" } },
 ];
 
+/** What a chatbot leaves you to do, and what Possession does instead. */
+const VERSUS = [
+  {
+    chatbot: "You install the Arduino tools, then compile and flash the chip: 30 to 90 seconds every time you change one word.",
+    us: "The code goes straight to the chip while it runs. Under a second, nothing to install.",
+  },
+  {
+    chatbot: "If the code is wrong, you find out when the chip freezes or the wrong pin switches on.",
+    us: "The Ward checks it against your exact board first, and it runs on a 3D copy before the real chip.",
+  },
+  {
+    chatbot: "It can't see your hardware, so it can't tell you whether the light actually did what you asked.",
+    us: "Familiar reads the chip's sensors back and keeps fixing the code until it does.",
+  },
+];
+
 const BLOCKED = [
   { title: "Blink forever, with no pause", why: "It never stops to breathe, so the board would freeze.", spell: ": spin ( -- ) led toggle ;\n' spin haunt\n", board: "esp32-s3" as const },
   { title: "Dim a pin that can't dim", why: "Pin 13 on an Arduino Uno can only be on or off.", spell: ": dim ( -- ) 128 onboard pwm! 100 ms ;\n' dim haunt\n", board: "uno" as const },
@@ -31,7 +47,7 @@ const BLOCKED = [
 const REAL_CLIP: string | null = null;
 
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
-const HERO = 0, SPELL = 1, WARD = 2, PRACTICE = 3, REAL = 4, BOARDS_AT = 5, GOAL = 6;
+const HERO = 0, WHY = 1, SPELL = 2, WARD = 3, PRACTICE = 4, REAL = 5, BOARDS_AT = 6, GOAL = 7;
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
 const TYPE_MS = 28;
 
@@ -111,6 +127,7 @@ export function Landing() {
       <header className={styles.nav}>
         <Logo />
         <nav className={styles.links} aria-label="Sections">
+          <a href="#why">Why it's different</a>
           <a href="#spell">How it works</a>
           <a href="#ward">Safety</a>
           <a href="#boards">Boards</a>
@@ -125,11 +142,11 @@ export function Landing() {
       <main>
         <Section i={HERO} className={styles.hero}>
           <h1 className={styles.display}>
-            Say it.
+            Type what you want.
             <br />
-            Your board does it.
+            A real chip does it.
           </h1>
-          <p className={styles.lede}>Type what you want a light, buzzer or motor to do. Possession writes the code, checks it's safe, and runs it on a real ESP32 in under a second.</p>
+          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, checks it can't freeze or damage the chip, and runs it on a real ESP32 in under a second. You never have to read or write code.</p>
           <Wish
             onWish={(text) => {
               const d = offlineConjure(text, { board: spec });
@@ -144,13 +161,33 @@ export function Landing() {
               </button>
             ))}
           </div>
-          <p className={styles.note}>Free, in your browser. No board needed to try it.</p>
+          <p className={styles.note}>An ESP32 is a $10 computer the size of a stick of gum. No chip? Try every step on the 3D copy on this page, free.</p>
+        </Section>
+
+        <Section i={WHY} id="why">
+          <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
+          <p className={styles.body}>Possession uses AI to write the code too. The difference is what happens after the code exists.</p>
+          <dl className={styles.versus}>
+            {VERSUS.map((v) => (
+              <div key={v.us}>
+                <dt>
+                  <span>A chatbot</span>
+                  {v.chatbot}
+                </dt>
+                <dd>
+                  <span>Possession</span>
+                  {v.us}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.note}>One-time setup: put the free ESP32forth firmware on your chip once. After that, you never flash it again.</p>
         </Section>
 
         <Section i={SPELL} id="spell">
-          <h2 className={styles.display2}>It spells the code on the board</h2>
+          <h2 className={styles.display2}>First, it writes the code</h2>
           <p className={styles.said}>“{cast.wish}”</p>
-          <p className={styles.body}>Possession turns your words into Forth, a tiny language from 1970 that a chip can run straight away. No compiling, no flashing.</p>
+          <p className={styles.body}>Your words become a short program in Forth, a language small enough for the chip to run the moment it arrives. Nothing to compile or install. The planchette spells it out letter by letter, like at a séance.</p>
           <pre className={styles.code}>
             <code ref={spelled} />
             <span className={styles.caret} aria-hidden />
@@ -159,25 +196,25 @@ export function Landing() {
         </Section>
 
         <Section i={WARD} id="ward">
-          <h2 className={styles.display2}>Then the Ward checks it</h2>
-          <p className={styles.body}>The Ward is a safety check. Anything that could freeze or hurt the board is blocked before it gets near the chip, and you're told why in plain words.</p>
+          <h2 className={styles.display2}>A safety check stops bad code</h2>
+          <p className={styles.body}>We call it the Ward. It reads every program before your chip does, and anything that could freeze the chip or use the wrong pin is blocked, with the reason in plain words. Pick a bad idea to see it caught.</p>
           <WardDemo />
         </Section>
 
         <Section i={PRACTICE}>
-          <h2 className={styles.display2}>It practises first</h2>
-          <p className={styles.body}>Every program runs on this 3D copy of your board before it touches the real one. The light you can see is running the code that was just spelled.</p>
+          <h2 className={styles.display2}>It tries it on a 3D copy</h2>
+          <p className={styles.body}>The board on this page is a working copy of a real one. Every program runs here first, so you see what will happen before your chip does it. That light is running the code you just watched being spelled.</p>
         </Section>
 
         <Section i={REAL}>
-          <h2 className={styles.display2}>Then your real board obeys</h2>
-          <p className={styles.body}>Plug an ESP32 in by USB and press Upload in Chrome or Edge. It runs in under a second, and you can change it while it runs.</p>
+          <h2 className={styles.display2}>Then your real chip does it</h2>
+          <p className={styles.body}>Plug an ESP32 into USB and press Upload in Chrome or Edge. It runs in under a second. Change your words and it updates while it's running.</p>
           <RealClip />
         </Section>
 
         <Section i={BOARDS_AT} id="boards">
           <h2 className={styles.display2}>Works with the boards you have</h2>
-          <p className={styles.body}>Drawn to scale. Both ESP32s run your code for real. The Pico and Uno work on the practice board for now.</p>
+          <p className={styles.body}>Shown to scale. Both ESP32s run your code for real. The Pico and the Uno work on the 3D copy for now.</p>
           <div className={styles.boardRow}>
             {BOARD_ORDER.map((id) => {
               const b = BOARDS[id];
@@ -187,7 +224,7 @@ export function Landing() {
                   <Footprint spec={b} />
                   <figcaption>
                     <strong>{b.name}</strong>
-                    <span className={real ? styles.real : styles.sim}>{real ? "Practice board + your board" : "Practice board only"}</span>
+                    <span className={real ? styles.real : styles.sim}>{real ? "3D copy and real chip" : "3D copy only"}</span>
                   </figcaption>
                 </figure>
               );
@@ -196,9 +233,9 @@ export function Landing() {
         </Section>
 
         <Section i={GOAL}>
-          <h2 className={styles.display2}>Or just give it a goal</h2>
+          <h2 className={styles.display2}>Or give it a goal</h2>
           <p className={styles.said}>“glow brighter the closer my hand gets”</p>
-          <p className={styles.body}>Familiar writes a program, runs it while a hand moves toward the touch pad, measures the light, and tries again until every check passes. The rings over the pad are that hand, as the board feels it.</p>
+          <p className={styles.body}>That's Familiar, our second app. It writes a program, tests it by moving a hand toward the touch pad, measures the light, and keeps fixing the code until it works. The rings over the pad are that hand.</p>
           <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
             Try Familiar
           </a>
@@ -206,7 +243,7 @@ export function Landing() {
       </main>
 
       <footer className={styles.footer}>
-        <h2 className={styles.display2}>Make something move.</h2>
+        <h2 className={styles.display2}>Try it now. No chip needed.</h2>
         <a className="btn btn--primary btn--lg" href="#/studio">
           Open Studio
         </a>
@@ -323,6 +360,7 @@ type Key = { pos: [number, number, number]; look: [number, number, number]; ligh
 function keys(c: number, p: [number, number]): Key[] {
   return [
     { pos: [c + 30, 250, 300], look: [c - 75, 0, -15], light: "#f6e6c8", glow: 0 }, // hero: whole board, right of the copy
+    { pos: [c + 120, 120, 170], look: [c - 100, 4, 0], light: "#f6e6c8", glow: 0 }, // why: low and close on the chip and its USB lead
     { pos: [c - 10, 150, 150], look: [c - 70, 0, -60], light: "#f6e6c8", glow: 0 }, // spell: over the alphabet
     { pos: [c + 10, 300, 70], look: [c - 50, 0, -100], light: "#ff6a55", glow: 1.4 }, // ward: down onto YES / NO, red
     { pos: [c + 130, 75, 120], look: [c - 75, 6, 0], light: "#f6e6c8", glow: 0 }, // practice: low along the breadboard
