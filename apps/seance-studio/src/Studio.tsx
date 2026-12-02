@@ -357,7 +357,7 @@ export function Studio({ shared }: { shared?: string }) {
       <TopBar
         apps={[
           { href: "#/studio", label: "Studio", about: "You describe it, it writes the code", active: true },
-          { href: FAMILIAR_URL, label: "Familiar", about: "You set a goal, it tests until it works" },
+          { href: FAMILIAR_URL, label: "Summon", about: "You set a goal, it tests until it works" },
         ]}
         right={
           <>

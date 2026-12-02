@@ -13,15 +13,15 @@ web
 Say what you want a small board to do in plain words. Possession writes a short Forth program, checks it is safe (the Ward), runs it on a simulated board in the browser, then sends it to a real ESP32 over USB in under a second. No compiling, no flashing, nothing to install. Success: a first-time visitor makes a light on a board do something they asked for within a minute.
 
 ## Positioning
-The only tool where the code runs live on the chip with no compile step, and where nothing reaches the hardware until it has been checked and rehearsed on a practice board first. Familiar goes further: give it a goal and it keeps trying, measuring and revising until the goal is met.
+The only tool where the code runs live on the chip with no compile step, and where nothing reaches the hardware until it has been checked and rehearsed on a practice board first. Summon goes further: give it a goal and it keeps trying, measuring and revising until the goal is met.
 
 ## Operating Context
-- Three surfaces: the landing page, Studio (build by dragging parts and behaviours or by describing it), Familiar (give a goal, watch attempts improve).
+- Three surfaces: the landing page, Studio (build by dragging parts and behaviours or by describing it), Summon (give a goal, watch attempts improve).
 - Runs in Chrome or Edge on a laptop for upload (WebSerial). The simulator works anywhere, including phones.
 - Supported boards: ESP32-S3 and ESP32 (simulator and upload), Raspberry Pi Pico and Arduino Uno (simulator only).
 
 ## Capabilities and Constraints
-- Names that stay: Possession, Studio, Familiar, the Ward (the safety check), the ghost board (the simulator), Forth.
+- Names that stay: Possession, Studio, Summon, the Ward (the safety check), the ghost board (the simulator), Forth.
 - Every path to real hardware goes through the Ward and a ghost-board rehearsal first.
 - The AI step works offline with built-in recipes; an online model is optional.
 
@@ -31,7 +31,7 @@ The only tool where the code runs live on the chip with no compile step, and whe
 - The 3D bench (the board, breadboard and parts rendered live) is the product's signature and stays.
 
 ## Evidence on Hand
-- Working simulator, Ward, Studio, Familiar and MCP server, with tests in `packages/core`.
+- Working simulator, Ward, Studio, Summon and MCP server, with tests in `packages/core`.
 - Real Ward refusals (endless loop, dimming a pin that can't dim, using a pin it never asked for).
 - No user numbers, testimonials or benchmarks yet. Do not invent any.
 

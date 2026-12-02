@@ -36,4 +36,4 @@
 1. **Ghost first.** `Possession.cast(spell, report)` throws unless `report.ok`, `report.spell === spell` and `report.board === board.id`.
 2. **Permissions.** A spell's manifest is the set of pins and capabilities it names. The rehearsal traps any other access, including pins computed at run time.
 3. **No busy loops.** Every `begin` loop and every haunted word must reach `ms` or `pause`.
-4. **No model grades its own homework.** Familiar goals are judged by deterministic checks over a trace.
+4. **No model grades its own homework.** Summon goals are judged by deterministic checks over a trace.

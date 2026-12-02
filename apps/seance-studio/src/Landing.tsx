@@ -114,7 +114,7 @@ export function Landing() {
           <a href="#spell">How it works</a>
           <a href="#ward">Safety</a>
           <a href="#boards">Boards</a>
-          <a href={FAMILIAR_URL}>Familiar</a>
+          <a href={FAMILIAR_URL}>Summon</a>
           <a href={REPO_URL}>GitHub</a>
         </nav>
         <a className="btn btn--primary" href="#/studio">
@@ -129,7 +129,7 @@ export function Landing() {
             <br />
             A real chip does it.
           </h1>
-          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, checks it can't freeze or damage the chip, and runs it on a real ESP32 in under a second. You never have to read or write code.</p>
+          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, checks it can't freeze the chip or use the wrong pin, and runs it on a real ESP32 in under a second. You never have to read or write code.</p>
           <Wish
             onWish={(text) => {
               const d = offlineConjure(text, { board: spec });
@@ -147,13 +147,13 @@ export function Landing() {
           <p className={styles.running} aria-live="polite">
             The board is running <em>“{cast.wish}”</em>. <a href="#spell">See the code it wrote</a>
           </p>
-          <p className={styles.note}>An ESP32 is a $10 computer the size of a stick of gum. No chip? Try every step on the 3D copy on this page, free.</p>
+          <p className={styles.note}>For students, teachers and makers, whether it's your first gadget or your fiftieth. An ESP32 is a $10 computer the size of a stick of gum. No chip? Try every step on the 3D copy on this page, free.</p>
         </Section>
 
         <Section i={WHY} id="why">
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
           <p className={styles.body}>A chatbot gives you code, then leaves you to install the Arduino tools, compile, flash the chip and wait 30 to 90 seconds every time you change a word. If the code is wrong, you find out when the chip freezes.</p>
-          <p className={styles.body}>Possession checks the code against your exact board and sends it to the running chip in under a second. It reads the chip's sensors back too, so it knows whether it worked.</p>
+          <p className={styles.body}>Possession checks the code against your exact board, tries it on a 3D copy so you see what will happen, then sends it to the running chip in under a second. No compiling, no flashing, no waiting.</p>
           <p className={styles.note}>You'll put the free ESP32forth firmware on your chip once. That's the only setup.</p>
         </Section>
 
@@ -176,7 +176,7 @@ export function Landing() {
 
         <Section i={PRACTICE}>
           <h2 className={styles.display2}>It tries it on a 3D copy</h2>
-          <p className={styles.body}>The board on this page is a working copy of a real one. Every program runs here first, so you see what will happen before your chip does it. That light is running the code you just watched being spelled.</p>
+          <p className={styles.body}>The board on this page is that practice board: a working 3D copy of a real one. Every program runs here first, so you see what will happen before your chip does it. That light is running the code you just watched being spelled.</p>
         </Section>
 
         <Section i={REAL}>
@@ -208,9 +208,9 @@ export function Landing() {
         <Section i={GOAL}>
           <h2 className={styles.display2}>Or give it a goal</h2>
           <p className={styles.said}>“glow brighter the closer my hand gets”</p>
-          <p className={styles.body}>That's Familiar, our second app. It writes a program, tests it by moving a hand toward the touch pad, measures the light, and keeps fixing the code until it works. The rings over the pad are that hand.</p>
+          <p className={styles.body}>That's Summon, our second app. It writes a program, tests it by moving a hand toward the touch pad, measures the light, and keeps fixing the code until it works. The rings over the pad are that hand.</p>
           <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
-            Try Familiar
+            Try Summon
           </a>
         </Section>
       </main>

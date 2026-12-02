@@ -11,3 +11,5 @@ firmware/build/
 
 # local only: competitor research (removed from the public repo)
 research/
+
+*.tsbuildinfo

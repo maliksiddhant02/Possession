@@ -1,4 +1,4 @@
-// Familiar: give it a goal. It writes a program, tries it in the simulator with a hand moving
+// Summon (folder apps/familiar): give it a goal. It writes a program, tries it in the simulator with a hand moving
 // toward the touch pad, measures what happened, and keeps improving until the checks pass.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -177,7 +177,7 @@ export function App() {
         home={`${STUDIO_URL}#/`}
         apps={[
           { href: `${STUDIO_URL}#/studio`, label: "Studio", about: "You describe it, it writes the code" },
-          { href: "#", label: "Familiar", about: "You set a goal, it tests until it works", active: true },
+          { href: "#", label: "Summon", about: "You set a goal, it tests until it works", active: true },
         ]}
         right={<BoardSelect value={boardId} onChange={setBoardId} />}
       />
@@ -186,7 +186,7 @@ export function App() {
         <Splitter name="familiar-right" side="right" initial={360} label="Resize the right panel" />
         <aside className={styles.left}>
           <h2 className={styles.h2}>What's the goal?</h2>
-          <p className={styles.intro}>Familiar writes the code, tests it on the board by reading its sensors, and rewrites it until the goal is met. You just watch the attempts on the right.</p>
+          <p className={styles.intro}>Summon writes the code, tests it on the practice board by reading its sensors, and rewrites it until the goal is met. You just watch the attempts on the right.</p>
           <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" />
           <div className={styles.actions}>
             <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()}>

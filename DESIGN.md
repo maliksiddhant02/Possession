@@ -134,7 +134,7 @@ components:
 
 A spirit board printed in pale bone on near-black velvet, lit by one crimson. The 3D board is velvet-black with bone lettering, faint traces and crimson via dots; YES and NO are pale plaques and the planchette's lens is crimson. The system refuses the grey SaaS hero, the feature-card grid and numbered steps. The story (wish, planchette spells the code, the Ward checks it, the bench runs it, a real chip obeys) is told by one 3D board that the page scrolls over, not by a list of boxes. The circuit-board idea survives only as faint traces and via dots; it is no longer a gold-pad PCB.
 
-Density is calm and tool-like. The landing is a scroll story over one fixed, full-viewport 3D canvas; the copy sits in a left column behind a fixed scrim gradient and each section moves the camera. The Studio and Familiar apps are three-column workbenches in the same material. Everything is dark, flat and printed; depth comes from tonal layers of velvet, not from lifted cards.
+Density is calm and tool-like. The landing is a scroll story over one fixed, full-viewport 3D canvas; the copy sits in a left column behind a fixed scrim gradient and each section moves the camera. The Studio and Summon apps are three-column workbenches in the same material. Everything is dark, flat and printed; depth comes from tonal layers of velvet, not from lifted cards.
 
 **Key Characteristics:**
 - 60 / 30 / 10: velvet ground, bone ink, crimson as the one action colour.
@@ -179,7 +179,7 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 - **Question** (IM Fell 400, 24px, 1.1): app panel heads such as "What should it do?".
 - **Said** (IM Fell italic 400, 26px, 1.2, crimson text): the wish echoed back on the landing.
 - **Wordmark** (Mona Sans 700, font-stretch 125% via the wdth axis, 15px, 0.14em tracking, uppercase): "POSSESSION" beside the planchette mark; it always links to the landing page.
-- **Verdict** (IM Fell 400, 26px, 1.05; 28px for Familiar's win/lose; 30px for the landing Ward stamp): the printed word "Safe to run" (green) or "Blocked" (orange).
+- **Verdict** (IM Fell 400, 26px, 1.05; 28px for Summon's win/lose; 30px for the landing Ward stamp): the printed word "Safe to run" (green) or "Blocked" (orange).
 - **Body** (Mona Sans 400, 15px, 1.5): app default; landing body 18px (16px under 760px), ledes 17-20px, capped near 34-42ch.
 - **Label** (Mona Sans 600, 14px): buttons, field labels, tabs, picks, the "Or pick one" divider.
 - **Code** (Martian Mono 400, 13px, 1.55-1.75): Forth spells, console, receipts.
@@ -195,7 +195,7 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 
 The landing gutter is fluid (clamp(20px, 5vw, 72px)). It is a 64px sticky nav over seven `[data-cam]` sections (hero 130vh, the rest 140vh), each owning a camera keyframe. There is no tall spelling section. The copy column is max 500px on the left, sticky while the camera holds, behind a fixed scrim (velvet at 94% on the left edge fading to clear at 56%). Under 760px the copy scrolls normally under the board, the scrim turns vertical (strongest at the bottom), and the camera centres the board and pulls back.
 
-Studio is a fixed three-column grid (290px, flexible, 340px) under a 60px top bar that wraps under 900px. The left column is one flow: the "What should it do?" typing box, then "Or pick one" behaviours, then "Parts on the board" folded in a `<details>`. There is no first-run hint card. Familiar follows the same shape: the goal, Start directly under it, "Or try one" examples, then the checks and the "show each attempt" switch folded into "How it knows it worked". Spacing rhythm is 6 / 8 / 12 / 16 / 24px. Touch targets are 38px in apps with a 44px minimum on `pointer: coarse` (buttons, tabs, icon buttons) and 44px always on the landing wish field and picks; the Familiar checkbox is 22px inside a 44px row.
+Studio is a fixed three-column grid (290px, flexible, 340px) under a 60px top bar that wraps under 900px. The left column is one flow: the "What should it do?" typing box, then "Or pick one" behaviours, then "Parts on the board" folded in a `<details>`. There is no first-run hint card. Summon follows the same shape: the goal, Start directly under it, "Or try one" examples, then the checks and the "show each attempt" switch folded into "How it knows it worked". Spacing rhythm is 6 / 8 / 12 / 16 / 24px. Touch targets are 38px in apps with a 44px minimum on `pointer: coarse` (buttons, tabs, icon buttons) and 44px always on the landing wish field and picks; the Summon checkbox is 22px inside a 44px row.
 
 ## Elevation & Depth
 
@@ -223,13 +223,13 @@ Small, board-like corners: 4px on buttons and selects; 6px on panels and the dro
 - **Focus:** 2px crimson outline, 2px offset. 44px minimum on coarse pointers.
 
 ### Picks and rows
-Choices are printed, not chipped. In the apps, behaviours and parts are rows (11px vertical padding, `--line` rule above, 28px left for the lens); behaviour names are IM Fell 21px, Familiar examples are IM Fell italic, and attempts are rows under a rule. Segment controls are underlined text options (2px crimson underline when chosen). On the landing, picks are plain 15px/600 words, 44px tall, with a crimson underline when chosen; the Ward bad ideas are 48px rows with the lens in orange.
+Choices are printed, not chipped. In the apps, behaviours and parts are rows (11px vertical padding, `--line` rule above, 28px left for the lens); behaviour names are IM Fell 21px, Summon examples are IM Fell italic, and attempts are rows under a rule. Segment controls are underlined text options (2px crimson underline when chosen). On the landing, picks are plain 15px/600 words, 44px tall, with a crimson underline when chosen; the Ward bad ideas are 48px rows with the lens in orange.
 
 ### Inputs / Fields
 Selects keep the deep-velvet fill, 26% bone border and 4px corners; placeholders use muted bone; focus is a crimson border plus soft crimson halo; the chevron is crimson text. Inputs that ask "what should it do" (the landing wish, the Studio prompt) are written lines: underline only (`--line-2`, bone on focus), IM Fell italic text, with the action pad beside them.
 
 ### Verdict
-The single status element: a printed word in IM Fell 26px (green "Safe to run" or orange "Blocked") with a small icon and a reason line, above a 1px rule, then expandable checks. No tinted box. A block recoils it once (translateX, 420ms). Familiar's win/lose result is the same at 28px; the landing Ward stamp is 30px.
+The single status element: a printed word in IM Fell 26px (green "Safe to run" or orange "Blocked") with a small icon and a reason line, above a 1px rule, then expandable checks. No tinted box. A block recoils it once (translateX, 420ms). Summon's win/lose result is the same at 28px; the landing Ward stamp is 30px.
 
 ### Status text
 State is shown as coloured words (muted, green, orange) with no pill or background; a 9px dot may precede them.
@@ -238,7 +238,7 @@ State is shown as coloured words (muted, green, orange) with no pill or backgrou
 Secondary controls (Parts on the board, How it knows it worked, Edit checks, Show code) sit in `<details>` rows with a hairline above and a 15px/600 summary, so the first screen holds only the question, the answer box and the picks.
 
 ### Navigation
-Top bar on deep velvet, 60px, bottom hairline; the wordmark links home (the TopBar `home` prop; Familiar passes the Studio URL). App switcher tabs are muted with a crimson underline when active. Landing nav is sticky, 64px, translucent velvet.
+Top bar on deep velvet, 60px, bottom hairline; the wordmark links home (the TopBar `home` prop; Summon passes the Studio URL). App switcher tabs are muted with a crimson underline when active. Landing nav is sticky, 64px, translucent velvet.
 
 ### The Scroll Story (landing)
 One fixed 3D canvas and seven `[data-cam]` sections in order: hero, spell, ward, practice, real board, boards, goal. Each owns a camera keyframe (position, look-at, light colour, glow). Progress is a float section index read by scroll.ts at the viewport middle. The camera holds for the first half of a section, then eases to the next keyframe (smoothstep), critically damped (maath `easing.damp3`, 0.5s). Light colour is per section and turns orange on the Ward. A `?snap` URL switch snaps the camera for tuning and recording; reduced motion does the same. A video slot (`REAL_CLIP`, currently empty and showing a dev-only placeholder) is reserved for real ESP32 footage.
