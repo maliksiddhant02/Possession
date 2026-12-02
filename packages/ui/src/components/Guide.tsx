@@ -78,9 +78,6 @@ export function Guide({ id, steps, open, onClose }: { id: string; steps: GuideSt
         aria-hidden
       />
       <div className={styles.note} style={{ ...pos, width: W }} role="dialog" aria-labelledby="guide-title" aria-describedby="guide-body" key={i}>
-        <span className={styles.count}>
-          {i + 1} of {steps.length}
-        </span>
         <h2 id="guide-title" className={styles.title}>
           {step.title}
         </h2>
@@ -88,8 +85,14 @@ export function Guide({ id, steps, open, onClose }: { id: string; steps: GuideSt
           {step.body}
         </p>
         <div className={styles.actions}>
+          {/* Where you are: one lens per step, the current one with the crimson eye. */}
+          <span className={styles.lenses} aria-label={`Step ${i + 1} of ${steps.length}`} role="img">
+            {steps.map((_, k) => (
+              <span key={k} className={k === i ? styles.lensOn : k < i ? styles.lensDone : styles.lens} />
+            ))}
+          </span>
           {i < steps.length - 1 && (
-            <button type="button" className={`btn btn--ghost ${styles.skip}`} onClick={finish}>
+            <button type="button" className="btn btn--ghost" onClick={finish}>
               Skip
             </button>
           )}

@@ -23,13 +23,6 @@
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
   animation: surface 420ms var(--ease) both;
 }
-.count {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 .title {
   font-family: var(--serif);
   font-size: 26px;
@@ -48,8 +41,29 @@
   gap: 8px;
   margin-top: 8px;
 }
-.skip {
+.actions {
+  align-items: center;
+}
+/* Progress as planchette lenses, not a "1 of 5" label. */
+.lenses {
+  display: flex;
+  gap: 6px;
   margin-right: auto;
+}
+.lens,
+.lensDone,
+.lensOn {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+}
+.lensDone {
+  border-color: var(--ink-2);
+}
+.lensOn {
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--accent) 0 2px, transparent 2.5px);
 }
 @keyframes surface {
   from {
