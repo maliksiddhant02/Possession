@@ -180,7 +180,7 @@ export function GhostHand({ at }: { at: Vec3 }) {
   const g = useRef<THREE.Group>(null);
   const rings = useRef<THREE.Mesh[]>([]);
   const mats = useMemo(
-    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#f4eee2", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
+    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#f4e3e3", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
     [],
   );
   const pos = useRef(0);
@@ -224,7 +224,7 @@ export function Buzzer({ at, pin }: { at: Vec3; pin: number }) {
   const body = useRef<THREE.Group>(null);
   const rings = useRef<THREE.Mesh[]>([]);
   const ringMat = useMemo(
-    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#f4eee2", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
+    () => [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: "#f4e3e3", transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })),
     [],
   );
   useFrame(({ clock }) => {

@@ -51,7 +51,7 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
   text-underline-offset: 3px;
 }
@@ -71,7 +71,7 @@ textarea {
 }
 
 ::selection {
-  background: rgba(226, 182, 92, 0.32);
+  background: rgba(199, 44, 65, 0.4);
   color: var(--ink);
 }
 

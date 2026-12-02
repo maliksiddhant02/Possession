@@ -2,11 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--mask-lo);
-  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  border-radius: var(--r);
+  background: rgba(11, 2, 6, 0.82);
 }
 .btn {
   display: inline-flex;
@@ -31,11 +29,11 @@
 }
 .hold {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hold:hover {
-  background: rgba(226, 182, 92, 0.26);
-  color: var(--accent);
+  background: rgba(199, 44, 65, 0.3);
+  color: var(--accent-text);
 }
 .on {
   background: var(--accent);

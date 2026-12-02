@@ -6,46 +6,50 @@
 :root {
   color-scheme: dark;
 
-  /* soldermask */
-  --mask: #24123a;
-  --mask-lo: #170b26;
-  --mask-hi: #2f1a4a;
-  --copper: #46296b;
+  /* Crimson velvet night, 60 / 30 / 10: near-black velvet is the ground, pale bone is the ink,
+     crimson is the one action colour. Green only means safe; the Ward's "blocked" has its own
+     hot orange so it never reads as a button. */
+  --velvet: #12040a;
+  --velvet-lo: #0b0206;
+  --velvet-hi: #26101a;
+  --copper: #3a1a24; /* disabled primary */
+  --mask: var(--velvet);
+  --mask-lo: var(--velvet-lo);
+  --mask-hi: var(--velvet-hi);
 
-  /* roles (names kept so every app module reads them) */
-  --bg: var(--mask);
-  --panel: #1d0f30;
-  --panel-2: #2a1742;
-  --line: rgba(244, 238, 226, 0.12);
-  --line-2: rgba(244, 238, 226, 0.26);
-  --ink: #f4eee2;
-  --ink-2: #d9cfe3;
-  --muted: #a898bb;
+  --bg: var(--velvet);
+  --panel: #1a0810;
+  --panel-2: #241019;
+  --line: rgba(244, 227, 227, 0.12);
+  --line-2: rgba(244, 227, 227, 0.26);
+  --ink: #f4e3e3;
+  --ink-2: #d9c4c7;
+  --muted: #a88f95;
 
-  /* gold ENIG pads */
-  --accent: #e2b65c;
-  --accent-hover: #f2cd7d;
-  --accent-soft: rgba(226, 182, 92, 0.16);
-  --accent-ink: #2b1b04;
+  --accent: #c72c41;
+  --accent-hover: #db4257;
+  --accent-soft: rgba(199, 44, 65, 0.2);
+  --accent-ink: #f4e3e3; /* text on crimson, 4.6:1 */
+  --accent-text: #ea6b7e; /* crimson as small text on velvet */
 
   --ok: #6fe0a3;
   --ok-soft: rgba(111, 224, 163, 0.1);
-  --bad: #ff8070;
-  --bad-soft: rgba(255, 128, 112, 0.1);
+  --bad: #ff8a5b;
+  --bad-soft: rgba(255, 138, 91, 0.12);
   --warn: #f2b84b;
 
-  --stage: #150a22;
+  --stage: var(--velvet);
 
-  /* Overpass: highway-signage sans, the engineering voice. IM Fell: real 17th-century print type,
-     the spirit board's voice. Martian Mono: wide and squared, the silkscreen and code voice. */
-  --font: "Overpass Variable", "Segoe UI", system-ui, sans-serif;
+  /* Mona Sans: the UI and the wordmark. IM Fell: 17th-century print type, the spirit board's
+     voice in headings and on the board. Martian Mono: code and pin names. */
+  --font: "Mona Sans Variable", "Segoe UI", system-ui, sans-serif;
   --serif: "IM Fell English", Georgia, serif;
   --mono: "Martian Mono Variable", ui-monospace, Consolas, monospace;
 
   --r: 4px;
   --r-lg: 6px;
-  --shadow: 0 1px 2px rgba(6, 1, 14, 0.5), 0 2px 8px rgba(6, 1, 14, 0.3);
-  --shadow-lg: 0 18px 44px rgba(6, 1, 14, 0.6);
+  --shadow: 0 1px 2px rgba(4, 0, 2, 0.5), 0 2px 8px rgba(4, 0, 2, 0.3);
+  --shadow-lg: 0 18px 44px rgba(4, 0, 2, 0.6);
   --t: 160ms;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }

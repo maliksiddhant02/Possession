@@ -23,7 +23,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(21, 10, 34, 0.94) 0%, rgba(21, 10, 34, 0.8) 30%, rgba(21, 10, 34, 0) 56%);
+  background: linear-gradient(90deg, rgba(18, 4, 10, 0.94) 0%, rgba(18, 4, 10, 0.8) 30%, rgba(18, 4, 10, 0) 56%);
 }
 
 .nav {
@@ -36,7 +36,7 @@
   height: 64px;
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--line);
-  background: rgba(21, 10, 34, 0.9);
+  background: rgba(18, 4, 10, 0.9);
 }
 .links {
   display: flex;
@@ -61,11 +61,8 @@ main,
 
 /* Tall sections; the copy stays pinned while the camera holds, then moves on. */
 .section {
-  min-height: 160vh;
+  min-height: 140vh;
   padding: 0 var(--gutter);
-}
-.tall {
-  min-height: 280vh;
 }
 .copy {
   position: sticky;
@@ -119,7 +116,7 @@ main,
   font-style: italic;
   font-size: 26px;
   line-height: 1.2;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .note {
   font-size: 14px;
@@ -150,27 +147,28 @@ main,
 
 .wish {
   display: flex;
-  gap: 8px;
-  width: min(100%, 500px);
-  padding: 6px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
-  background: var(--mask-lo);
-  transition: border-color var(--t), box-shadow var(--t);
+  align-items: flex-end;
+  gap: 16px;
+  width: min(100%, 520px);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-2);
+  transition: border-color var(--t);
 }
 .wish:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--ink);
 }
 .wish input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 0 10px;
+  min-height: 48px;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 17px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 24px;
+  color: var(--ink);
 }
 .wish input::placeholder {
   color: var(--muted);
@@ -178,9 +176,9 @@ main,
 .picks {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  align-items: baseline;
+  gap: 0 18px;
+  font-size: 15px;
   color: var(--muted);
 }
 .picks > span {
@@ -188,23 +186,23 @@ main,
 }
 .pick {
   min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
   background: transparent;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink-2);
   cursor: pointer;
-  transition: border-color var(--t), color var(--t), background var(--t);
+  transition: color var(--t), border-color var(--t);
 }
 .pick:hover {
-  border-color: var(--ink-2);
   color: var(--ink);
+  border-bottom-color: var(--line-2);
 }
 .pick[aria-pressed="true"] {
-  border-color: var(--ink);
   color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 
 /* The spelled code, printed along a silkscreen rule. */
@@ -233,66 +231,56 @@ main,
 .bad {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  width: 100%;
 }
 .bad button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r);
-  background: rgba(21, 10, 34, 0.6);
+  position: relative;
+  min-height: 48px;
+  padding: 0 0 0 28px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
   font-size: 16px;
   font-weight: 600;
   color: var(--ink-2);
   cursor: pointer;
-  transition: border-color var(--t), color var(--t), background var(--t);
-}
-.bad button svg {
-  color: var(--bad);
+  transition: color var(--t);
 }
 .bad button:hover {
-  border-color: var(--ink-2);
   color: var(--ink);
 }
 .bad button[aria-pressed="true"] {
-  border-color: var(--bad);
-  background: var(--bad-soft);
   color: var(--ink);
 }
-.receipt {
-  position: relative;
-  width: 100%;
-  padding: 20px 22px 22px;
-  border: 1px solid rgba(244, 238, 226, 0.55);
-  border-radius: var(--r-lg);
-  background: var(--mask);
-}
-/* Pin-1 dot, as printed beside any chip. */
-.receipt::before {
+.bad button::before {
   content: "";
   position: absolute;
-  top: 10px;
-  left: 10px;
-  width: 6px;
-  height: 6px;
+  left: 2px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
   border-radius: 50%;
-  background: var(--ink);
+  border: 2px solid var(--line-2);
+}
+.bad button[aria-pressed="true"]::before {
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--bad) 0 3px, transparent 3.5px);
+}
+.receipt {
+  width: 100%;
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
 }
 .receiptTop {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 14px;
-  padding: 0 0 10px 8px;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 11px;
+  margin-bottom: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--ink-2);
+  color: var(--muted);
 }
 .receipt pre {
   margin: 0;
@@ -313,14 +301,10 @@ main,
   animation: settle 500ms var(--ease) 200ms both;
 }
 .stamp strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
 }
 .stamp span {
   font-size: 15px;
@@ -360,7 +344,7 @@ main,
   display: block;
   height: auto;
   max-width: 100%;
-  filter: drop-shadow(0 10px 18px rgba(6, 1, 14, 0.55));
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
 }
 .boardRow figcaption {
   display: flex;
@@ -413,25 +397,18 @@ main,
     display: none;
   }
   .scrim {
-    background: linear-gradient(0deg, rgba(21, 10, 34, 0.96) 0%, rgba(21, 10, 34, 0.88) 48%, rgba(21, 10, 34, 0) 72%);
+    background: linear-gradient(0deg, rgba(18, 4, 10, 0.97) 0%, rgba(18, 4, 10, 0.92) 55%, rgba(18, 4, 10, 0) 82%);
   }
   /* Copy scrolls normally here: pinned, a long block (the Ward receipt, the board list) would hide below the fold. */
   .section {
     min-height: 0;
     padding-bottom: 55svh;
   }
-  .tall {
-    min-height: 200vh;
-  }
   .copy {
     position: relative;
     top: auto;
     gap: 14px;
     padding: 44svh 0 0;
-  }
-  .tall .copy {
-    position: sticky;
-    top: calc(64px - 6svh);
   }
   .hero .copy {
     position: sticky;
@@ -449,8 +426,8 @@ main,
   .body {
     font-size: 16px;
   }
-  .wish {
-    flex-direction: column;
+  .wish input {
+    font-size: 20px;
   }
   .fine {
     flex-wrap: wrap;

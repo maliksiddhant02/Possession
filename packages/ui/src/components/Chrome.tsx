@@ -4,13 +4,25 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { BOARD_ORDER, BOARDS, type BoardId } from "@possession/core";
 import styles from "./Chrome.module.css";
 
+/** The planchette, point up, with a crimson eye in its lens. */
+export function Mark({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
+      <path
+        fillRule="evenodd"
+        fill="var(--ink)"
+        d="M16 2.5c5.2 6.2 12.5 12.6 12.5 19.2A7.8 7.8 0 0 1 16 27.9a7.8 7.8 0 0 1-12.5-6.2C3.5 15.1 10.8 8.7 16 2.5Zm0 11a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+      />
+      <circle cx="16" cy="17.8" r="2.1" fill="var(--accent)" />
+    </svg>
+  );
+}
+
 export function Logo({ href = "#/" }: { href?: string }) {
   return (
     <a href={href} className={styles.logo} aria-label="Possession home">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-        <circle cx="12" cy="12" r="8" fill="none" stroke="var(--accent)" strokeWidth="5" />
-      </svg>
-      Possession
+      <Mark />
+      <span className={styles.word}>Possession</span>
     </a>
   );
 }
@@ -21,10 +33,11 @@ export interface AppLink {
   active?: boolean;
 }
 
-export function TopBar({ apps, left, right }: { apps?: AppLink[]; left?: ReactNode; right?: ReactNode }) {
+/** `home` is where the wordmark goes: the landing page. Apps hosted apart from it pass its full URL. */
+export function TopBar({ apps, left, right, home }: { apps?: AppLink[]; left?: ReactNode; right?: ReactNode; home?: string }) {
   return (
     <header className={styles.topbar}>
-      <Logo />
+      <Logo href={home} />
       {apps && (
         <nav className={styles.apps} aria-label="Apps">
           {apps.map((a) => (

@@ -1,47 +1,33 @@
+/* The verdict is printed, like YES and NO on the board: a word in the board's type, no box. */
 .card {
-  border-radius: var(--r-lg);
-  padding: 14px;
-  transition: background var(--t), border-color var(--t);
-  border: 1px solid;
-}
-.ok {
-  background: var(--ok-soft);
-  border-color: rgba(111, 224, 163, 0.34);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
 }
 .bad {
-  background: var(--bad-soft);
-  border-color: rgba(255, 128, 112, 0.4);
   animation: recoil 420ms var(--ease);
 }
 .head {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  gap: 10px;
+  align-items: baseline;
 }
 .icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+  display: inline-flex;
   flex: none;
-  border-radius: 50%;
-  color: var(--mask-lo);
+  transform: translateY(2px);
 }
-.ok .icon {
-  background: var(--ok);
-}
-.bad .icon {
-  background: var(--bad);
-}
-.title {
-  font-size: 16px;
-  font-weight: 700;
-}
+.ok .icon,
 .ok .title {
   color: var(--ok);
 }
+.bad .icon,
 .bad .title {
   color: var(--bad);
+}
+.title {
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1.05;
 }
 .reason {
   margin-top: 2px;

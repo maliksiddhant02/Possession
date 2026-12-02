@@ -174,6 +174,7 @@ export function App() {
   return (
     <div className={styles.app}>
       <TopBar
+        home={`${STUDIO_URL}#/`}
         apps={[
           { href: `${STUDIO_URL}#/studio`, label: "Studio" },
           { href: "#", label: "Familiar", active: true },
@@ -184,6 +185,18 @@ export function App() {
         <aside className={styles.left}>
           <h2 className={styles.h2}>What should it do?</h2>
           <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" />
+          <div className={styles.actions}>
+            <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()}>
+              <I.play size={18} /> {busy ? "Working…" : "Start"}
+            </button>
+            {busy && (
+              <button type="button" className="btn btn--lg" onClick={onSkip}>
+                Skip to the end
+              </button>
+            )}
+          </div>
+
+          <p className={styles.or}>Or try one</p>
           <div className={styles.examples}>
             {suggestions(spec)
               .filter((s) => !/stop|possessed|SOS/.test(s))
@@ -195,53 +208,45 @@ export function App() {
               ))}
           </div>
 
-          <h2 className={styles.h2}>How it knows it worked</h2>
-          <ul className={styles.checks}>
-            {parsed.lines.map((l) => (
-              <li key={l.text}>
-                <I.check size={16} /> {describeLine(l)}
-              </li>
-            ))}
-            {parsed.errors.map((e) => (
-              <li key={e} className={styles.bad}>
-                <I.cross size={16} /> {e}
-              </li>
-            ))}
-          </ul>
-          <details className={styles.edit}>
-            <summary>Edit checks</summary>
-            <textarea
-              className={`textarea ${styles.mono}`}
-              value={check}
-              spellCheck={false}
-              rows={4}
-              onChange={(e) => {
-                setCheck(e.target.value);
-                setEdited(true);
-              }}
-            />
-            {edited && (
-              <button type="button" className="btn" onClick={() => setEdited(false)}>
-                Use the suggested checks
-              </button>
-            )}
+          <details className={styles.more}>
+            <summary>
+              How it knows it worked <span className={styles.count}>{parsed.lines.length} checks</span>
+            </summary>
+            <ul className={styles.checks}>
+              {parsed.lines.map((l) => (
+                <li key={l.text}>
+                  <I.check size={16} /> {describeLine(l)}
+                </li>
+              ))}
+              {parsed.errors.map((e) => (
+                <li key={e} className={styles.bad}>
+                  <I.cross size={16} /> {e}
+                </li>
+              ))}
+            </ul>
+            <details className={styles.edit}>
+              <summary>Edit checks</summary>
+              <textarea
+                className={`textarea ${styles.mono}`}
+                value={check}
+                spellCheck={false}
+                rows={4}
+                onChange={(e) => {
+                  setCheck(e.target.value);
+                  setEdited(true);
+                }}
+              />
+              {edited && (
+                <button type="button" className="btn" onClick={() => setEdited(false)}>
+                  Use the suggested checks
+                </button>
+              )}
+            </details>
+            <label className={styles.toggle}>
+              <input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} />
+              Show each attempt as it happens
+            </label>
           </details>
-
-          <label className={styles.toggle}>
-            <input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} />
-            Show each attempt as it happens
-          </label>
-
-          <div className={styles.actions}>
-            <button type="button" className="btn btn--primary btn--lg" onClick={() => void onStart()} disabled={busy || !goal.trim()}>
-              <I.play size={18} /> {busy ? "Working…" : "Start"}
-            </button>
-            {busy && (
-              <button type="button" className="btn btn--lg" onClick={onSkip}>
-                Skip to the end
-              </button>
-            )}
-          </div>
         </aside>
 
         <section className={styles.stage}>
@@ -254,14 +259,14 @@ export function App() {
               <Sparkline
                 series={[playing.trace.series.hand.slice(0, Math.ceil(run.progress * playing.trace.series.hand.length)), playing.trace.series.led.slice(0, Math.ceil(run.progress * playing.trace.series.led.length))]}
                 max={[100, 255]}
-                colors={["#7fd8d0", "#e2b65c"]}
+                colors={["#7fd8d0", "#ea6b7e"]}
               />
               <div className={styles.legend}>
                 <span>
                   <i style={{ background: "#7fd8d0" }} /> How close the hand is
                 </span>
                 <span>
-                  <i style={{ background: "#e2b65c" }} /> How bright the light is
+                  <i style={{ background: "#ea6b7e" }} /> How bright the light is
                 </span>
               </div>
             </div>
@@ -298,7 +303,7 @@ export function App() {
                   </div>
                   {revealed && (
                     <>
-                      {a.trace && <Sparkline series={[a.trace.series.hand, a.trace.series.led]} max={[100, 255]} colors={["#7fd8d0", "#e2b65c"]} height={40} />}
+                      {a.trace && <Sparkline series={[a.trace.series.hand, a.trace.series.led]} max={[100, 255]} colors={["#7fd8d0", "#ea6b7e"]} height={40} />}
                       <ul className={styles.results}>
                         {!a.report.ok && (
                           <li className={styles.bad}>

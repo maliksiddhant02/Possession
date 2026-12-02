@@ -32,8 +32,8 @@ const REAL_CLIP: string | null = null;
 
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
 const HERO = 0, SPELL = 1, WARD = 2, PRACTICE = 3, REAL = 4, BOARDS_AT = 5, GOAL = 6;
-/** How far through the spelling section the last letter lands (the rest is the YES). */
-const SPELL_END = 0.7;
+/** How fast the code types itself once you reach the spelling section, in ms per letter. */
+const TYPE_MS = 28;
 
 const PART_WORDS: PartId[] = ["led", "pad", "buzzer", "servo", "button"];
 const partsIn = (spell: string) => PART_WORDS.filter((p) => new RegExp(`\\b${p}\\b`).test(spell));
@@ -43,7 +43,6 @@ const withoutComments = (spell: string) =>
     .filter((l) => !l.trim().startsWith("\\"))
     .join("\n")
     .trim();
-const lettersShown = (len: number) => Math.round(Math.min(1, within(SPELL) / SPELL_END) * len);
 
 export function Landing() {
   const spec = BOARDS["esp32-s3"];
@@ -54,6 +53,7 @@ export function Landing() {
   const codeRef = useRef(code);
   codeRef.current = code;
   const spelled = useRef<HTMLElement>(null);
+  const shown = useRef(0);
 
   // The board always runs the current wish, with a hand drifting over the pad now and then.
   useEffect(() => {
@@ -61,25 +61,32 @@ export function Landing() {
     if (ward(cast.spell, spec).ok) runner.load(cast.spell);
   }, [cast, runner, spec]);
 
-  // Scrolling through the spelling section spells the code, here and on the board.
+  // Reaching the spelling section starts the code typing itself, here and on the board. Scrolling
+  // only starts it: the letters run on their own clock, so nobody has to scroll through the code.
   useEffect(() => {
-    const paint = () => {
+    const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let start: number | null = null;
+    let raf = 0;
+    const tick = (now: number) => {
+      const c = codeRef.current;
+      if (start === null && scroll.f >= SPELL - 0.3) start = now;
+      const n = start === null ? 0 : instant ? c.length : Math.min(c.length, Math.floor((now - start) / TYPE_MS));
+      shown.current = n;
       const el = spelled.current;
-      if (!el) return;
-      const n = lettersShown(codeRef.current.length);
-      if (el.textContent?.length !== n) el.textContent = codeRef.current.slice(0, n);
+      if (el && el.textContent?.length !== n) el.textContent = c.slice(0, n);
+      if (n < c.length) raf = requestAnimationFrame(tick);
     };
-    paint();
-    return trackScroll(paint);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [code]);
 
   const planchette = useMemo(
     () => (): PlanchetteState => {
       if (scroll.f >= WARD && scroll.f < PRACTICE) return { char: " ", verdict: within(WARD) > 0.25 ? "no" : null };
       if (scroll.f >= SPELL && scroll.f < WARD) {
-        if (within(SPELL) > SPELL_END + 0.02) return { char: " ", verdict: "yes" };
         const c = codeRef.current;
-        return { char: c[Math.max(0, lettersShown(c.length) - 1)] ?? " ", verdict: null };
+        if (shown.current >= c.length) return { char: " ", verdict: "yes" };
+        return { char: c[Math.max(0, shown.current - 1)] ?? " ", verdict: null };
       }
       return { char: " ", verdict: null };
     },
@@ -140,7 +147,7 @@ export function Landing() {
           <p className={styles.note}>Free, in your browser. No board needed to try it.</p>
         </Section>
 
-        <Section i={SPELL} id="spell" tall>
+        <Section i={SPELL} id="spell">
           <h2 className={styles.display2}>It spells the code on the board</h2>
           <p className={styles.said}>“{cast.wish}”</p>
           <p className={styles.body}>Possession turns your words into Forth, a tiny language from 1970 that a chip can run straight away. No compiling, no flashing.</p>
@@ -218,7 +225,7 @@ function fromPick(spec: BoardSpec, p: Pick) {
 }
 
 /** A section: tall enough to read, its copy pinned while the camera holds, printed in when reached. */
-function Section({ i, id, tall, className, children }: { i: number; id?: string; tall?: boolean; className?: string; children: ReactNode }) {
+function Section({ i, id, className, children }: { i: number; id?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -228,7 +235,7 @@ function Section({ i, id, tall, className, children }: { i: number; id?: string;
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${tall ? styles.tall : ""} ${className ?? ""}`}>
+    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${className ?? ""}`}>
       <div className={styles.copy}>{children}</div>
     </section>
   );
@@ -265,22 +272,20 @@ function WardDemo() {
       <div className={styles.bad} role="group" aria-label="Bad ideas">
         {BLOCKED.map((x, k) => (
           <button key={x.title} type="button" aria-pressed={k === i} onClick={() => setI(k)}>
-            <I.cross size={16} /> {x.title}
+            {x.title}
           </button>
         ))}
       </div>
       <div className={styles.receipt} aria-live="polite">
         <div className={styles.receiptTop}>
-          <span>U2 · WARD</span>
+          <span>The Ward read</span>
           <span>{BOARDS[b.board].short}</span>
         </div>
         <pre>
           <code>{b.spell.trim()}</code>
         </pre>
         <div className={styles.stamp} key={i}>
-          <strong>
-            <I.cross size={18} /> {report.ok ? "Allowed" : "Blocked"}
-          </strong>
+          <strong>{report.ok ? "Allowed" : "Blocked"}</strong>
           <span>{b.why}</span>
         </div>
       </div>
@@ -304,7 +309,7 @@ function Footprint({ spec }: { spec: BoardSpec }) {
     <svg viewBox={`-1 -1 ${h + 2} ${w + 2}`} style={{ width: `calc(${h} * var(--mm))` }} aria-hidden>
       <rect width={h} height={w} rx={2} fill={pcb} />
       <rect x={0.8} y={0.8} width={h - 1.6} height={w - 1.6} rx={1.4} fill="none" stroke={silk} strokeOpacity={0.35} strokeWidth={0.3} />
-      {rows.map((y) => Array.from({ length: count }, (_, k) => <circle key={`${y}-${k}`} cx={x0 + k * 2.54} cy={y} r={0.75} fill="#d8ad57" />))}
+      {rows.map((y) => Array.from({ length: count }, (_, k) => <circle key={`${y}-${k}`} cx={x0 + k * 2.54} cy={y} r={0.75} fill="#d9c4c7" />))}
       <rect x={h * 0.38} y={w / 2 - 6} width={12} height={12} rx={1} fill="#111" />
     </svg>
   );

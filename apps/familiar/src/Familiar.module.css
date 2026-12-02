@@ -26,7 +26,38 @@
   border-left: 1px solid var(--line);
 }
 .h2 {
-  font-size: 18px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.or {
+  margin: 10px 0 -4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.more > summary {
+  display: list-item;
+  padding: 12px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.count {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
 }
 .h2:not(:first-child) {
   margin-top: 8px;
@@ -34,21 +65,23 @@
 .examples {
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 .example {
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
   background: transparent;
   text-align: left;
-  font-size: 14px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.25;
   color: var(--ink-2);
   cursor: pointer;
-  transition: border-color var(--t), color var(--t);
+  transition: color var(--t);
 }
 .example:hover {
-  border-color: var(--accent);
   color: var(--ink);
 }
 .checks,
@@ -74,7 +107,7 @@
   margin-top: 2px;
 }
 .checks li svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .good svg {
   color: var(--ok);
@@ -131,18 +164,14 @@
 }
 .status {
   position: absolute;
-  top: 16px;
+  top: 18px;
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(23, 11, 38, 0.9);
-  box-shadow: var(--shadow-lg);
   font-size: 15px;
   font-weight: 600;
   text-align: center;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
 }
 .chart {
   position: absolute;
@@ -150,10 +179,8 @@
   right: 16px;
   bottom: 76px;
   padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: rgba(23, 11, 38, 0.92);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--r);
+  background: rgba(11, 2, 6, 0.86);
 }
 .legend {
   display: flex;
@@ -187,9 +214,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--line);
 }
 .aTop {
   display: flex;
@@ -213,10 +239,12 @@
   color: var(--bad);
 }
 .lesson {
-  padding: 10px 12px;
-  border-radius: var(--r);
-  background: var(--accent-soft);
-  font-size: 14px;
+  padding-left: 12px;
+  border-left: 1px solid var(--accent);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.35;
   color: var(--ink);
 }
 .code summary {
@@ -233,23 +261,19 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
-  border-radius: var(--r-lg);
-}
-.win {
-  background: var(--ok-soft);
-  border: 1px solid rgba(111, 224, 163, 0.34);
-}
-.lose {
-  background: var(--bad-soft);
-  border: 1px solid rgba(255, 128, 112, 0.4);
+  padding: 4px 0 16px;
+  border-bottom: 1px solid var(--line);
 }
 .win strong {
-  font-size: 18px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 28px;
   color: var(--ok);
 }
 .lose strong {
-  font-size: 18px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 28px;
   color: var(--bad);
 }
 .win p,

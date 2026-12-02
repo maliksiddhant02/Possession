@@ -49,7 +49,7 @@ export interface BenchProps {
 export type PlanchetteState = { char: string; verdict: "yes" | "no" | null };
 
 const ONBOARD_COLOR: Record<BoardSpec["id"], string> = { "esp32-s3": "#ffffff", esp32: "#3d7dff", pico: "#3dff7a", uno: "#ffb02e" };
-const ACCENT = "#e2b65c";
+const ACCENT = "#c72c41";
 
 export function Bench(props: BenchProps) {
   const { spec, source } = props;
@@ -64,10 +64,10 @@ export function Bench(props: BenchProps) {
         onPointerMissed={() => props.onSelect?.(null)}
       >
         {props.controls !== false && <CameraRig center={center} width={L.bounds.maxX - L.bounds.minX} onReady={props.onReady} />}
-        <color attach="background" args={["#150a22"]} />
-        <fog attach="fog" args={["#150a22", 420, 950]} />
+        <color attach="background" args={["#12040a"]} />
+        <fog attach="fog" args={["#12040a", 420, 950]} />
         <ambientLight intensity={0.5} color="#fff6ea" />
-        <hemisphereLight args={["#fff8ee", "#150a22", 0.7]} />
+        <hemisphereLight args={["#fff8ee", "#12040a", 0.7]} />
         <directionalLight position={[-140, 300, 160]} intensity={1.7} color="#fff0dc" />
         <directionalLight position={[220, 120, -200]} intensity={0.4} color="#cfe4ff" />
         <SourceContext.Provider value={source}>
@@ -336,7 +336,7 @@ function Planchette({ origin, state }: { origin: number; state: PlanchetteState 
   const lastStep = useRef(0);
   const blockedAt = useRef<number | null>(null);
   const body = toon("#efe4cc");
-  const lens = useMemo(() => new THREE.MeshBasicMaterial({ color: "#e2b65c", toneMapped: false }), []);
+  const lens = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ea4a60", toneMapped: false }), []);
   const geo = useMemo(() => {
     const s = new THREE.Shape();
     s.moveTo(0, 21);
@@ -375,7 +375,7 @@ function Planchette({ origin, state }: { origin: number; state: PlanchetteState 
     const since = blockedAt.current === null ? Infinity : (now - blockedAt.current) / 1000;
     const shake = since < 0.6 ? Math.sin(since * 55) * (0.6 - since) * 9 : 0;
     g.position.x += shake * dt * 10;
-    lens.color.set(st.verdict === "no" ? "#ff8070" : "#e2b65c");
+    lens.color.set(st.verdict === "no" ? "#ff8a5b" : "#ea4a60");
     if (st.verdict === "no" && blockedAt.current === null) blockedAt.current = now;
     if (st.verdict !== "no") blockedAt.current = null;
   });

@@ -82,7 +82,6 @@ export function Studio({ shared }: { shared?: string }) {
   const [handDown, setHandDown] = useState(false);
   const [buttonDown, setButtonDown] = useState(false);
   const [sound, setSound] = useState(false);
-  const [hint, setHint] = useState(() => !localStorage.getItem("possession.hint"));
   const [spirit, setSpirit] = useState<{ online: boolean }>({ online: false });
   const [link, setLink] = useState<LinkState>("none");
   const [chipLog, setChipLog] = useState<LinkEntry[]>([]);
@@ -162,10 +161,6 @@ export function Studio({ shared }: { shared?: string }) {
     runner.load(spell);
   }, [spell, report, running, spec, runner]);
 
-  const dismissHint = () => {
-    setHint(false);
-    localStorage.setItem("possession.hint", "1");
-  };
 
   const needsFor = (b: Behaviour, light: "led" | "onboard") =>
     b.needs.map((n) => (n === "light" ? light : n)).filter((n): n is PartId => n !== "onboard" && !builtIn(spec).includes(n as PartId));
@@ -179,7 +174,6 @@ export function Studio({ shared }: { shared?: string }) {
     setBlock((prev) => ({ ...prev, intent: b.intent, light }));
     setRunning(true);
     setTab("settings");
-    dismissHint();
   };
 
   const addPart = (id: PartId) => {
@@ -189,7 +183,6 @@ export function Studio({ shared }: { shared?: string }) {
     if (builtIn(spec).includes(id)) return say(`The ${PART_NAME[id].toLowerCase()} is built into this board.`);
     setParts((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setSelected(id);
-    dismissHint();
   };
 
   const onDrop = (e: React.DragEvent) => {
@@ -236,7 +229,6 @@ export function Studio({ shared }: { shared?: string }) {
       }
       setRunning(true);
       setTab("settings");
-      dismissHint();
     } catch (e) {
       say((e as Error).message);
     } finally {
@@ -330,36 +322,20 @@ export function Studio({ shared }: { shared?: string }) {
       <main className={styles.grid}>
         {/* ── Add panel ─────────────────────────────────────────── */}
         <aside className={styles.left}>
-          <h2 className={styles.h2}>Parts</h2>
-          <div className={styles.partGrid}>
-            {PARTS.map((p) => {
-              const why = unavailable(p, spec);
-              const inBoard = builtIn(spec).includes(p.id);
-              const added = parts.includes(p.id) || inBoard;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`${styles.partCard} ${added ? styles.added : ""}`}
-                  disabled={!!why}
-                  title={why ?? (inBoard ? "Built into this board" : "Drag onto the board, or click")}
-                  draggable={!why && !added}
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "part", id: p.id }));
-                    setDropLabel(p.name);
-                  }}
-                  onDragEnd={() => setDropLabel(null)}
-                  onClick={() => (added ? setSelected(p.id) : addPart(p.id))}
-                >
-                  <Icon name={p.icon} />
-                  <span className={styles.partName}>{p.name}</span>
-                  <span className={styles.partState}>{why ? "Not on this board" : inBoard ? "Built in" : added ? "On the board" : "Add"}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <h2 className={styles.h2}>Behaviours</h2>
+          <h2 className={styles.h2}>What should it do?</h2>
+          <form
+            className={styles.ask}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void onGenerate();
+            }}
+          >
+            <input className={styles.promptInput} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. breathe like it's alive" aria-label="Describe what it should do" />
+            <button type="submit" className="btn btn--primary" disabled={generating}>
+              {generating ? "Working…" : "Make it"}
+            </button>
+          </form>
+          <p className={styles.or}>Or pick one</p>
           <div className={styles.behaviours}>
             {BEHAVIOURS.map((b) => {
               const why = unavailable(b, spec);
@@ -379,17 +355,42 @@ export function Studio({ shared }: { shared?: string }) {
                   onDragEnd={() => setDropLabel(null)}
                   onClick={() => applyBehaviour(b)}
                 >
-                  <span className={styles.bIcon}>
-                    <Icon name={b.icon} />
-                  </span>
-                  <span>
-                    <span className={styles.bName}>{b.name}</span>
-                    <span className={styles.bAbout}>{why ?? b.about}</span>
-                  </span>
+                  <span className={styles.bName}>{b.name}</span>
+                  <span className={styles.bAbout}>{why ?? b.about}</span>
                 </button>
               );
             })}
           </div>
+          <details className={styles.more}>
+            <summary>Parts on the board</summary>
+            <p className={styles.moreNote}>Picking a behaviour adds what it needs. Add more here, or drag them onto the board.</p>
+            <div className={styles.partGrid}>
+              {PARTS.map((p) => {
+                const why = unavailable(p, spec);
+                const inBoard = builtIn(spec).includes(p.id);
+                const added = parts.includes(p.id) || inBoard;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`${styles.partCard} ${added ? styles.added : ""}`}
+                    disabled={!!why}
+                    title={why ?? (inBoard ? "Built into this board" : "Drag onto the board, or click")}
+                    draggable={!why && !added}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "part", id: p.id }));
+                      setDropLabel(p.name);
+                    }}
+                    onDragEnd={() => setDropLabel(null)}
+                    onClick={() => (added ? setSelected(p.id) : addPart(p.id))}
+                  >
+                    <span className={styles.partName}>{p.name}</span>
+                    <span className={styles.partState}>{why ? "Not on this board" : inBoard ? "Built in" : added ? "On the board" : "Add"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </details>
         </aside>
 
         {/* ── Stage ─────────────────────────────────────────────── */}
@@ -404,19 +405,6 @@ export function Studio({ shared }: { shared?: string }) {
         >
           <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} possessed={link === "live"} showHand={onBench.has("pad")} editable />
 
-          <form
-            className={styles.prompt}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void onGenerate();
-            }}
-          >
-            <I.sparkle size={18} />
-            <input className={styles.promptInput} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Say what it should do, like “breathe like it's alive”" aria-label="Describe what it should do" />
-            <button type="submit" className="btn btn--primary" disabled={generating}>
-              {generating ? "Working…" : "Make it"}
-            </button>
-          </form>
 
           <div className={styles.status}>
             <span className={`${styles.dot} ${running && report.ok ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
@@ -429,15 +417,6 @@ export function Studio({ shared }: { shared?: string }) {
             </div>
           )}
 
-          {hint && !dropLabel && (
-            <div className={styles.hintCard}>
-              <strong>Start here</strong>
-              <p>Pick a behaviour on the left, or type what you want above. Click a part on the board to change it.</p>
-              <button type="button" className="btn" onClick={dismissHint}>
-                Got it
-              </button>
-            </div>
-          )}
 
           <div className={styles.toolbar}>
             <Toolbar api={api}>

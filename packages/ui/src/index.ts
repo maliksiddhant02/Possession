@@ -1,6 +1,6 @@
 import "@fontsource/im-fell-english/400.css";
 import "@fontsource/im-fell-english/400-italic.css";
-import "@fontsource-variable/overpass/index.css";
+import "@fontsource-variable/mona-sans/wdth.css";
 import "@fontsource-variable/martian-mono/standard.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -13,5 +13,5 @@ export { CodeWindow, highlight, type CodeMark } from "./components/CodeWindow.ts
 export { Safety } from "./components/Safety.tsx";
 export { Toolbar, ToolButton, HoldButton } from "./components/Toolbar.tsx";
 export { I } from "./components/Icons.tsx";
-export { TopBar, Logo, BoardSelect, Console, Sparkline, type ConsoleLine, type AppLink } from "./components/Chrome.tsx";
+export { TopBar, Logo, Mark, BoardSelect, Console, Sparkline, type ConsoleLine, type AppLink } from "./components/Chrome.tsx";
 export { GhostRunner, useGhostRunner, useBuzzerSound, useHashRoute, type RunnerSnapshot } from "./hooks/runner.ts";

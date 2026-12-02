@@ -10,12 +10,18 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-family: var(--serif);
-  font-size: 23px;
-  font-weight: 400;
+  gap: 10px;
   line-height: 1;
   color: var(--ink);
+}
+/* Engraved nameplate: wide capitals, tracked open. */
+.word {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  font-stretch: 125%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .apps {
   display: flex;
@@ -85,7 +91,7 @@
   color: var(--muted);
 }
 .tx {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rx {
   color: var(--ok);

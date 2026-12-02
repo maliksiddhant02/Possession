@@ -60,7 +60,7 @@
   overflow: hidden;
 }
 .input::selection {
-  background: rgba(226, 182, 92, 0.3);
+  background: rgba(199, 44, 65, 0.35);
   color: transparent;
 }
 .comment {
@@ -86,7 +86,7 @@
   color: var(--ink-2);
 }
 .board {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .spirit {
   color: #7fd8d0;
