@@ -40,11 +40,12 @@
 
   --stage: var(--velvet);
 
-  /* Mona Sans: the UI and the wordmark. IM Fell: 17th-century print type, the spirit board's
-     voice in headings and on the board. Martian Mono: code and pin names. */
+  /* Three faces, one job each. IM Fell English, 17th-century print: the spirit board's voice (the
+     board, the wordmark, headings, names, verdicts, the wishes you type). Mona Sans: everything you
+     operate or read at length. Monaspace Neon, Mona Sans's own monospace sibling: code only. */
   --font: "Mona Sans Variable", "Segoe UI", system-ui, sans-serif;
-  --serif: "IM Fell English", Georgia, serif;
-  --mono: "Martian Mono Variable", ui-monospace, Consolas, monospace;
+  --display: "IM Fell English", Georgia, serif;
+  --mono: "Monaspace Neon", ui-monospace, Consolas, monospace;
 
   --r: 4px;
   --r-lg: 6px;

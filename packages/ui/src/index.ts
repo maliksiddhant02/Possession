@@ -1,7 +1,8 @@
 import "@fontsource/im-fell-english/400.css";
 import "@fontsource/im-fell-english/400-italic.css";
 import "@fontsource-variable/mona-sans/wdth.css";
-import "@fontsource-variable/martian-mono/standard.css";
+import "@fontsource/monaspace-neon/400.css";
+import "@fontsource/monaspace-neon/600.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/ui.css";

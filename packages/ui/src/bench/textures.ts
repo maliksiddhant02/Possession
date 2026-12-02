@@ -28,7 +28,7 @@ export function silkTexture(spec: BoardSpec, pins: { label: string; x: number; z
   const toPx = (x: number, z: number) => [(x + length / 2) * PX, (z + width / 2) * PX] as const;
 
   // Pin labels, rotated to read along the header.
-  ctx.font = `600 ${Math.round(1.25 * PX)}px "Martian Mono Variable", monospace`;
+  ctx.font = `600 ${Math.round(1.25 * PX)}px "Monaspace Neon", monospace`;
   for (const p of pins) {
     const [px, py] = toPx(p.x, p.z);
     ctx.save();
@@ -224,7 +224,7 @@ function drawSpiritBoard(ctx: CanvasRenderingContext2D, size: number) {
 
   // Fabrication notes, as on any board.
   ctx.fillStyle = "rgba(244, 227, 227, 0.45)";
-  ctx.font = `600 ${Math.round(4.2 * k)}px "Martian Mono Variable", monospace`;
+  ctx.font = `600 ${Math.round(4.2 * k)}px "Monaspace Neon", monospace`;
   ctx.textAlign = "left";
   ctx.fillText("POSSESSION  REV C  ·  SPIRIT BOARD", X(-edge + 26), X(edge - 14));
 }

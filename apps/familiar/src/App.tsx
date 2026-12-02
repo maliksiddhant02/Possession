@@ -214,7 +214,6 @@ export function App() {
             )}
           </div>
 
-          <p className={styles.or}>Or try one</p>
           <div className={styles.examples}>
             {suggestions(spec)
               .filter((s) => !/stop|possessed|SOS/.test(s))

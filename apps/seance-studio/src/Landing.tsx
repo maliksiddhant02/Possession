@@ -131,25 +131,23 @@ export function Landing() {
             <br />
             A real chip does it.
           </h1>
-          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, checks it can't freeze the chip or use the wrong pin, and runs it on a real ESP32 in under a second. You never have to read or write code.</p>
+          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, and a $10 ESP32 chip runs it in under a second. Made for students, teachers and makers. No chip needed to try.</p>
           <Wish
             onWish={(text) => {
               const d = offlineConjure(text, { board: spec });
               choose({ wish: text, spell: d.spell, parts: partsIn(d.spell) }, -1);
             }}
           />
-          <div className={styles.picks} role="group" aria-label="Or pick one">
-            <span>Or pick one:</span>
+          <div className={styles.picks} role="group" aria-label="Or try one of these">
             {PICKS.map((p, i) => (
               <button key={p.name} type="button" className={styles.pick} aria-pressed={i === pick} onClick={() => choose(fromPick(spec, p), i)}>
                 {p.name}
               </button>
             ))}
           </div>
-          <p className={styles.running} aria-live="polite">
-            The board is running <em>“{cast.wish}”</em>. <a href="#spell">See the code it wrote</a>
+          <p className="visually-hidden" aria-live="polite">
+            The board is running “{cast.wish}”.
           </p>
-          <p className={styles.note}>For students, teachers and makers, whether it's your first gadget or your fiftieth. An ESP32 is a $10 computer the size of a stick of gum. No chip? Try every step on the 3D copy on this page, free.</p>
         </Section>
 
         <Section i={WHY} id="why">

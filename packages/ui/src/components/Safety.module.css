@@ -25,7 +25,7 @@
   color: var(--bad);
 }
 .title {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 26px;
   line-height: 1.05;
 }

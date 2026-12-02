@@ -14,14 +14,12 @@
   line-height: 1;
   color: var(--ink);
 }
-/* Engraved nameplate: wide capitals, tracked open. */
+/* The name in the board's own print type. */
 .word {
-  font-family: var(--font);
-  font-size: 15px;
-  font-weight: 700;
-  font-stretch: 125%;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.005em;
 }
 .apps {
   display: flex;

@@ -83,12 +83,12 @@ main,
   padding-bottom: 4vh;
 }
 .hero .copy {
-  max-width: 600px;
+  max-width: 680px;
 }
 
 .display,
 .display2 {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -114,25 +114,11 @@ main,
   color: var(--ink-2);
 }
 .said {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-style: italic;
   font-size: 26px;
   line-height: 1.2;
   color: var(--accent-text);
-}
-.running {
-  font-size: 15px;
-  color: var(--ink-2);
-}
-.running em {
-  font-family: var(--serif);
-  font-size: 18px;
-  color: var(--ink);
-}
-.running a {
-  color: var(--accent-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .note {
   font-size: 14px;
@@ -189,7 +175,7 @@ main,
   border: 0;
   outline: 0;
   background: transparent;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-style: italic;
   font-size: 24px;
   color: var(--ink);
@@ -204,9 +190,6 @@ main,
   gap: 0 18px;
   font-size: 15px;
   color: var(--muted);
-}
-.picks > span {
-  margin-right: 4px;
 }
 .pick {
   min-height: 44px;
@@ -325,7 +308,7 @@ main,
   animation: settle 500ms var(--ease) 200ms both;
 }
 .stamp strong {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 30px;
   font-weight: 400;
   line-height: 1;

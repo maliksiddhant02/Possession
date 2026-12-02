@@ -45,11 +45,10 @@ typography:
     fontWeight: 400
     lineHeight: 1.2
   wordmark:
-    fontFamily: "Mona Sans Variable, Segoe UI, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 700
+    fontFamily: "IM Fell English, Georgia, serif"
+    fontSize: "26px"
+    fontWeight: 400
     lineHeight: 1
-    letterSpacing: "0.14em"
   body:
     fontFamily: "Mona Sans Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "15px"
@@ -61,11 +60,11 @@ typography:
     fontWeight: 600
     lineHeight: 1.5
   code:
-    fontFamily: "Martian Mono Variable, ui-monospace, Consolas, monospace"
+    fontFamily: "Monaspace Neon, ui-monospace, Consolas, monospace"
     fontSize: "13px"
     lineHeight: 1.55
   silkscreen-label:
-    fontFamily: "Martian Mono Variable, ui-monospace, Consolas, monospace"
+    fontFamily: "Monaspace Neon, ui-monospace, Consolas, monospace"
     fontSize: "11px"
     fontWeight: 600
     letterSpacing: "0.06em"
@@ -139,7 +138,7 @@ Density is calm and tool-like. The landing is a scroll story over one fixed, ful
 **Key Characteristics:**
 - 60 / 30 / 10: velvet ground, bone ink, crimson as the one action colour.
 - Green and hot orange carry exactly two meanings: safe and blocked.
-- Three voices: IM Fell English for display, panel questions, behaviour names, examples, the verdict word, the written lines and the board's own lettering; Mona Sans for UI, body and the wordmark; Martian Mono for code and pin names.
+- Three faces, one job each. IM Fell English, 17th-century print, is the board's voice: the board's own lettering, the wordmark, headings, panel questions, behaviour and part names, examples, the wishes you type and verdict words. Mona Sans is everything you operate or read at length: buttons, tabs, labels, body, explanations. Monaspace Neon, Mona Sans's own monospace sibling, is for code only.
 - Printed, not glowing: the only light is crimson on the planchette and pads, plus a per-section light on the 3D board (orange on the Ward).
 - One vocabulary across surfaces: "practice board" for the simulator, "Blocked" when the Ward stops something, "Stopped" only when the user pauses.
 
@@ -167,9 +166,9 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 
 ## Typography
 
-**Display Font:** IM Fell English (Georgia fallback), weight 400 only, with its italic for the "said" line
+**Display Font:** IM Fell English (Georgia fallback), weight 400 only, with its real italic for wishes, the said line and Summon's examples (`font-synthesis-style: none` stops fake italics elsewhere)
 **Body / UI Font:** Mona Sans Variable (Segoe UI, system-ui fallback)
-**Mono Font:** Martian Mono Variable (ui-monospace, Consolas)
+**Mono Font:** Monaspace Neon 400 and 600 (ui-monospace, Consolas)
 
 **Character:** real 17th-century print type for the voice (landing headings, the panel questions, and the lettering printed on the 3D board texture), a clean variable grotesque for UI and the wordmark, and a wide squared mono for anything that is code or silkscreen. Font-stretch belongs to the wordmark alone; the serif is never stretched or bolded.
 
@@ -178,15 +177,15 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 - **Headline** (IM Fell 400, clamp(40px, 4.4vw, 68px), 1; 36px under 760px): landing section heads.
 - **Question** (IM Fell 400, 24px, 1.1): app panel heads such as "What should it do?".
 - **Said** (IM Fell italic 400, 26px, 1.2, crimson text): the wish echoed back on the landing.
-- **Wordmark** (Mona Sans 700, font-stretch 125% via the wdth axis, 15px, 0.14em tracking, uppercase): "POSSESSION" beside the planchette mark; it always links to the landing page.
+- **Wordmark** (IM Fell 400, 26px, sentence case): "Possession" beside the planchette mark; it always links to the landing page.
 - **Verdict** (IM Fell 400, 26px, 1.05; 28px for Summon's win/lose; 30px for the landing Ward stamp): the printed word "Safe to run" (green) or "Blocked" (orange).
 - **Body** (Mona Sans 400, 15px, 1.5): app default; landing body 18px (16px under 760px), ledes 17-20px, capped near 34-42ch.
 - **Label** (Mona Sans 600, 14px): buttons, field labels, tabs, picks, the "Or pick one" divider.
-- **Code** (Martian Mono 400, 13px, 1.55-1.75): Forth spells, console, receipts.
-- **Silkscreen label** (Martian Mono 600, 11-14px, 0.06-0.08em): receipt header, Ward stamp, pin names, and the bench loading label.
+- **Code** (Monaspace Neon 400, 13px, 1.55-1.75): Forth spells, console, receipts.
+- **Silkscreen label** (Monaspace Neon 600, 11-14px, 0.06-0.08em): receipt header, Ward stamp, pin names, and the bench loading label.
 
 ### Named Rules
-**The Print Voice Rule.** Serif headings are IM Fell at weight 400, in the DOM and on the board. Never bold or stretch them, and never set buttons, tabs or labels in it. Names, questions, examples, verdict words and the written lines are print, not controls.
+**The Board Voice Rule.** IM Fell is the board speaking: on the board texture, in the wordmark, headings, names, examples, wishes and verdicts, always at weight 400. Never set buttons, tabs, labels or paragraphs in it, never bold or stretch it, and never put a small tracked-capitals label above anything (no eyebrows). Explanations a person reads (what Summon learned, body copy) stay in Mona Sans.
 **The Printed Lists Rule.** Lists of choices (behaviours, parts, examples, attempts, the landing's Ward bad ideas) are rows divided by 1px `--line` rules, with no border, radius, fill or icon tile.
 **The Planchette Lens Rule.** Selection is a 14px ring left of the row: empty bone ring on hover, bone ring with a crimson centre dot when chosen (the Ward list uses the orange `--bad` dot).
 **The Pin Names Only Rule.** Mono is for code, console, receipts, pin and fabrication text, never for decorative labels.
@@ -223,10 +222,10 @@ Small, board-like corners: 4px on buttons and selects; 6px on panels and the dro
 - **Focus:** 2px crimson outline, 2px offset. 44px minimum on coarse pointers.
 
 ### Picks and rows
-Choices are printed, not chipped. In the apps, behaviours and parts are rows (11px vertical padding, `--line` rule above, 28px left for the lens); behaviour names are IM Fell 21px, Summon examples are IM Fell italic, and attempts are rows under a rule. Segment controls are underlined text options (2px crimson underline when chosen). On the landing, picks are plain 15px/600 words, 44px tall, with a crimson underline when chosen; the Ward bad ideas are 48px rows with the lens in orange.
+Choices are printed, not chipped. In the apps, behaviours and parts are rows (11px vertical padding, `--line` rule above, 28px left for the lens); behaviour names are IM Fell 21px, Summon examples are IM Fell, and attempts are rows under a rule. Segment controls are underlined text options (2px crimson underline when chosen). On the landing, picks are plain 15px/600 words, 44px tall, with a crimson underline when chosen; the Ward bad ideas are 48px rows with the lens in orange.
 
 ### Inputs / Fields
-Selects keep the deep-velvet fill, 26% bone border and 4px corners; placeholders use muted bone; focus is a crimson border plus soft crimson halo; the chevron is crimson text. Inputs that ask "what should it do" (the landing wish, the Studio prompt) are written lines: underline only (`--line-2`, bone on focus), IM Fell italic text, with the action pad beside them.
+Selects keep the deep-velvet fill, 26% bone border and 4px corners; placeholders use muted bone; focus is a crimson border plus soft crimson halo; the chevron is crimson text. Inputs that ask "what should it do" (the landing wish, the Studio prompt) are written lines: underline only (`--line-2`, bone on focus), IM Fell text, with the action pad beside them.
 
 ### Verdict
 The single status element: a printed word in IM Fell 26px (green "Safe to run" or orange "Blocked") with a small icon and a reason line, above a 1px rule, then expandable checks. No tinted box. A block recoils it once (translateX, 420ms). Summon's win/lose result is the same at 28px; the landing Ward stamp is 30px.

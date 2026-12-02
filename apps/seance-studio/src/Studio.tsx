@@ -500,7 +500,6 @@ export function Studio({ shared }: { shared?: string }) {
             </div>
           </form>
           <div className={styles.pickHead} data-guide="pick">
-            <p className={styles.or}>Or pick one</p>
             <div className={styles.segment} role="group" aria-label="Show">
               <button type="button" aria-pressed={leftTab === "behaviours"} onClick={() => setLeftTab("behaviours")}>
                 Behaviours

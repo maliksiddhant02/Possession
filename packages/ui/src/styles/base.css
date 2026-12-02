@@ -15,6 +15,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
+  font-synthesis-style: none;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

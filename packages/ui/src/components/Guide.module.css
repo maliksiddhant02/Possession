@@ -24,7 +24,7 @@
   animation: surface 420ms var(--ease) both;
 }
 .title {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 26px;
   font-weight: 400;
   line-height: 1.05;

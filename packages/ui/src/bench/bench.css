@@ -17,6 +17,6 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font: italic 400 20px var(--serif);
+  font: italic 400 20px var(--display);
   color: var(--muted);
 }
