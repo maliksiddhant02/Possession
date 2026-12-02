@@ -310,6 +310,20 @@ export function Studio({ shared }: { shared?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spell, report, running, link]);
 
+  const [keeping, setKeeping] = useState(false);
+  const onKeep = async () => {
+    if (!possessionRef.current || !report.ok) return;
+    setKeeping(true);
+    try {
+      const res = await possessionRef.current.keep(spell, report);
+      say(res.ok ? "Saved to the board. It will run this whenever it has power, even with no computer." : "Couldn't save it to the board. Try again.");
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setKeeping(false);
+    }
+  };
+
   const onShare = async () => {
     const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: custom?.title ?? behaviour(block.intent)?.name ?? "Spell", spell })}`;
     try {
@@ -365,6 +379,17 @@ export function Studio({ shared }: { shared?: string }) {
             <button type="button" className="btn btn--icon" onClick={() => void onShare()} title="Copy a link" aria-label="Copy a link">
               <I.share size={18} />
             </button>
+            {link === "live" && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => void onKeep()}
+                disabled={keeping || !report.ok}
+                title="Save it to the board, so it runs whenever the board has power, with no computer"
+              >
+                {keeping ? "Saving…" : "Keep on board"}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn--primary"
@@ -651,7 +676,7 @@ export function Studio({ shared }: { shared?: string }) {
           )}
         </aside>
       </main>
-      <SetupBoard open={setup.open} reason={setup.reason} onClose={() => setSetup({ open: false })} onInstalled={() => say("Firmware installed. Click Upload to board.")} />
+      <SetupBoard open={setup.open} reason={setup.reason} board={boardId} onClose={() => setSetup({ open: false })} onInstalled={() => say("Firmware installed. Click Upload to board.")} />
       {toast && (
         <div className="toast" role="status">
           {toast}

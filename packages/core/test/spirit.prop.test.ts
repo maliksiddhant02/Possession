@@ -43,7 +43,7 @@ describe("offline spirit", () => {
         fc.constantFrom(...BOARD_ORDER),
         fc.constantFrom(...INTENTS.map((i) => i.id)),
         fc.constantFrom("led" as const, "onboard" as const),
-        fc.double({ min: 0.25, max: 3, noNaN: true }),
+        fc.oneof(fc.double({ min: 0.25, max: 3, noNaN: true }), fc.constantFrom(Number.NaN, Infinity, -1, 0, 1e9)),
         fc.constantFrom(...COLOUR_NAMES),
         fc.stringMatching(/^[a-z]{1,8}$/),
         (id, intent, light, speed, colour, word) => {

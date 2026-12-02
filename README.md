@@ -70,7 +70,7 @@ Parts have names (`led`, `pad`, `button`, `buzzer`, `servo`, `onboard`), so one 
 
 ## Numbers (checked by `npm run check-claims`)
 
-- <!--claim:tests-->52<!--/claim--> tests, including <!--claim:properties-->16<!--/claim--> fast-check properties. Among them:
+- <!--claim:tests-->53<!--/claim--> tests, including <!--claim:properties-->17<!--/claim--> fast-check properties. Among them:
   - **Ward soundness:** an accepted spell never touches an ungranted pin.
   - Stack-effect inference matches the VM.
   - The offline spirit never writes a spell the Ward refuses. This property found a real bug: "be possessed on the onboard led" on an Uno.

@@ -137,7 +137,8 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
   const notes: string[] = [];
   const f = ctx.force;
   let intent = f ? INTENTS.find((i) => i.id === f.intent)! : detectIntent(request);
-  const speed = (ctx.tweak?.speed ?? 1) * (f?.speed ?? speedOf(s));
+  const sane = (n: number | undefined) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.min(8, Math.max(0.1, n)) : undefined);
+  const speed = (sane(ctx.tweak?.speed) ?? 1) * (sane(f?.speed) ?? speedOf(s));
 
   // Which light? "onboard"/"built-in" picks the onboard one, unless it can't dim and the habit needs to.
   const wantsOnboard = f ? f.light === "onboard" : /\b(onboard|on-board|built-in|builtin|board led|board light)\b/.test(s);

@@ -49,6 +49,21 @@ export class NodeLink implements LineSender {
     await new Promise((r) => setTimeout(r, 1500));
   }
 
+  /** Reset, then keep sending Enter through ESP32forth's 100 ms "skip autoexec" window. */
+  async interruptBoot(): Promise<void> {
+    await new Promise<void>((r) => this.port.set({ dtr: false, rts: true }, () => r()));
+    await new Promise((r) => setTimeout(r, 100));
+    await new Promise<void>((r) => this.port.set({ dtr: false, rts: false }, () => r()));
+    const end = Date.now() + 2500;
+    while (Date.now() < end) {
+      this.port.write("\n");
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    await new Promise((r) => setTimeout(r, 300));
+    this.buffer = "";
+    this.drain();
+  }
+
   send(line: string, timeoutMs = 2500): Promise<SendResult> {
     const job = this.queue.then(() => this.sendNow(line, timeoutMs));
     this.queue = job.catch(() => undefined);

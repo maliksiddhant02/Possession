@@ -125,3 +125,25 @@ describe("ESP32forth replies (captured from a real ESP32-S3)", () => {
     expect(sent.filter((l) => l.startsWith(": possession-v2")).length).toBe(1); // sent only after the reset
   });
 });
+
+describe("keep on board (file writing over the REPL)", () => {
+  it("never puts a quote inside s\" … \" and rebuilds the exact line", async () => {
+    const { writeLineCommands } = await import("../src/transport/possess.ts");
+    fc.assert(
+      fc.property(fc.string({ maxLength: 200 }).filter((s) => !/[\r\n]/.test(s)), (line) => {
+        const cmds = writeLineCommands(line);
+        let rebuilt = "";
+        for (const c of cmds) {
+          const m = /^s" (.*)" poss-file write-file throw$/s.exec(c);
+          if (m) {
+            if (m[1].includes('"')) return false;
+            rebuilt += m[1];
+          } else if (c.startsWith("poss-q ")) rebuilt += '"';
+          else if (c.startsWith("poss-nl ")) rebuilt += "\n";
+          if (c.length > 100) return false;
+        }
+        return rebuilt === line + "\n";
+      }),
+    );
+  });
+});

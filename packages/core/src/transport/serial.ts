@@ -55,6 +55,7 @@ export class SerialLink {
   private listeners = new Set<(e: LinkEntry) => void>();
   private closing = false;
   private lastSent = "";
+  private partial = "";
   readonly log: LinkEntry[] = [];
 
   static supported(): boolean {
@@ -82,7 +83,7 @@ export class SerialLink {
    * `choose` is set. Keeps RTS and DTR low: on the ESP32-S3's USB serial, RTS is wired to reset.
    * Resolves once the REPL answers, so the first command never races the boot banner.
    */
-  async connect(opts: { baudRate?: number; choose?: boolean } = {}): Promise<void> {
+  async connect(opts: { baudRate?: number; choose?: boolean; handshake?: boolean } = {}): Promise<void> {
     if (!SerialLink.supported()) throw new Error("WebSerial needs desktop Chrome or Edge");
     const baudRate = opts.baudRate ?? 115200;
     const known = opts.choose ? [] : await navigator.serial.getPorts();
@@ -95,6 +96,7 @@ export class SerialLink {
     this.emit("sys", `port open at ${baudRate} baud`);
     navigator.serial.addEventListener("disconnect", this.onUnplug);
     void this.readLoop();
+    if (opts.handshake === false) return;
     // Wake the REPL and wait for its prompt (a board that just reset prints its banner first).
     for (let i = 0; i < 6; i++) {
       const r = await this.send("", 800);
@@ -130,7 +132,11 @@ export class SerialLink {
           if (done) break;
           const text = decoder.decode(value, { stream: true });
           this.buffer += text;
-          for (const line of text.split(/\r?\n/)) {
+          // Assemble whole lines first: USB delivers the echo in pieces.
+          this.partial += text;
+          const lines = this.partial.split(/\r?\n/);
+          this.partial = lines.pop() ?? "";
+          for (const line of lines) {
             const l = line.trim();
             // Skip the REPL's echo of what we sent, its prompt and its bare "ok": show only what the board says.
             if (!l || l === "-->" || /^ok(\s*-->)?$/i.test(l) || l === this.lastSent) continue;
@@ -156,6 +162,23 @@ export class SerialLink {
       this.port = undefined;
       this.emit("sys", "the spirit has left (port closed)");
     }
+  }
+
+  /** Reset the board (RTS) and keep sending Enter through ESP32forth's "skip autoexec" window. */
+  async interruptBoot(): Promise<void> {
+    if (!this.port || !this.writer) throw new Error("not connected");
+    await this.port.setSignals({ requestToSend: true, dataTerminalReady: false });
+    await new Promise((r) => setTimeout(r, 100));
+    await this.port.setSignals({ requestToSend: false, dataTerminalReady: false });
+    const enter = new TextEncoder().encode("\n");
+    const end = Date.now() + 2500;
+    while (Date.now() < end) {
+      await this.writer.write(enter).catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    await new Promise((r) => setTimeout(r, 300));
+    this.buffer = "";
+    this.emit("sys", "board reset; its saved program was skipped");
   }
 
   /** Send one line and wait for `ok` or an error. Calls are queued. */

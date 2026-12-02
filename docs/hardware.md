@@ -29,6 +29,14 @@ After that, installs and uploads are automatic.
 
 Click **Upload to board**. The first upload sends the prelude, about 36 short lines that teach the chip Possession's words, in under a second; after that, only your program is sent (typically 15–50 ms). While the board is connected, every change you make (behaviour, speed, colour, Run/Stop) goes straight to it. Stop really stops: the habit ends, and the board's LEDs, tones and servos are switched off and silenced.
 
+## 3. Keep it on the board (runs with no computer)
+
+While the board is connected, **Keep on board** saves the prelude and your current program to the board's flash as `/spiffs/autoexec.fs`. From then on, the board runs it whenever it has power: a phone charger or a power bank is enough. On the test S3, saving took 1.7 s. After a power cycle, the prelude loaded itself and the habit started with no computer attached.
+
+The file is written to `possession.tmp` first and renamed only once it's complete and its size checks out, so a half-written program can never run at boot.
+
+**A board that won't answer** (for example, one running a saved program from somewhere else): use **Set up board → Rescue a stuck board**. It resets the board, sends Enter during ESP32forth's 100 ms "skip start-up file" window, and deletes the saved program. Tested on the S3.
+
 ## What's on the board
 
 The firmware is **ESP32forth 7.0.7.21** (Apache-2.0, unmodified, in `firmware/ESP32forth/`) plus Possession's `firmware/ESP32forth/userwords.h`. That file adds seven words in C:

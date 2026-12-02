@@ -4,12 +4,29 @@
 
 import type { BoardSpec } from "../boards/types.ts";
 import { PRELUDE_MARK, preludeFor } from "../boards/prelude.ts";
+
+const AUTOEXEC = "/spiffs/autoexec.fs";
+const TEMP = "/spiffs/possession.tmp";
+
+/** Commands that append `text` to an open file `poss-file`, in chunks that never contain a quote. */
+export function writeLineCommands(text: string): string[] {
+  const out: string[] = [];
+  const parts = text.split('"');
+  parts.forEach((part, i) => {
+    for (let k = 0; k < part.length; k += 60) out.push(`s" ${part.slice(k, k + 60)}" poss-file write-file throw`);
+    if (i < parts.length - 1) out.push("poss-q 1 poss-file write-file throw");
+  });
+  out.push("poss-nl 1 poss-file write-file throw");
+  return out;
+}
 import type { WardReport } from "../ward/ward.ts";
 import { toWire } from "./wire.ts";
 import type { SendResult } from "./serial.ts";
 
 export interface LineSender {
   send(line: string, timeoutMs?: number): Promise<SendResult>;
+  /** Reset the board and keep it from running its saved program, so a bad one can be removed. */
+  interruptBoot?(): Promise<void>;
 }
 
 export interface CastResult {
@@ -79,6 +96,49 @@ export class Possession {
       if (!result.ok) return { ok: false, lines, failedAt: i };
     }
     return { ok: true, lines };
+  }
+
+  /**
+   * Save the prelude and this spell to the board's flash as autoexec.fs, so it runs on power-up
+   * with no computer attached. Same rule as cast: only with the Ward's report for this exact text.
+   */
+  async keep(spell: string, report: WardReport): Promise<CastResult & { bytes?: number }> {
+    if (!report.ok) throw new WardRefusal(`the Ward refused this spell: ${report.reasons[0]}`);
+    if (report.spell !== spell || report.board !== this.board.id) throw new WardRefusal("rehearse this exact spell first");
+    const prelude = preludeFor(this.board);
+    if (!prelude) return { ok: false, lines: [], failedAt: -1 };
+    const content = [...prelude.flatMap((l) => toWire(l)), ...toWire(spell)];
+    const bytes = content.reduce((n, l) => n + l.length + 1, 0);
+    // Written to a temporary file and renamed only when complete: a half-written autoexec.fs would
+    // run at every boot and could leave the board unresponsive.
+    const commands = [
+      `s" ${TEMP}" w/o create-file throw value poss-file`,
+      "create poss-nl 10 c,  create poss-q 34 c,",
+      ...content.flatMap(writeLineCommands),
+      "poss-file close-file throw",
+    ];
+    const res = await this.send(commands);
+    if (!res.ok) return res;
+    // ESP32forth's file-size leaves a single-cell size (not a double).
+    const size = await this.read(`s" ${TEMP}" r/o open-file throw dup file-size throw swap close-file throw`);
+    if (size !== bytes) return { ...res, ok: false, bytes: size };
+    const swap = await this.send([`s" ${AUTOEXEC}" delete-file drop`, `s" ${TEMP}" s" ${AUTOEXEC}" rename-file throw`]);
+    return { ...swap, lines: [...res.lines, ...swap.lines], bytes: size };
+  }
+
+  /** Remove the saved program: the board starts empty again on power-up. */
+  async forget(): Promise<SendResult> {
+    return this.link.send(`s" ${AUTOEXEC}" delete-file drop`);
+  }
+
+  /** For a board that won't answer: reset it, skip its saved program, and delete that program. */
+  async rescue(): Promise<boolean> {
+    if (!this.link.interruptBoot) return false;
+    await this.link.interruptBoot();
+    await this.link.send(`s" ${AUTOEXEC}" delete-file drop`);
+    this.bound = false;
+    const r = await this.link.send("2 3 + .");
+    return r.ok && r.out.trim() === "5";
   }
 
   /** Stop the habit and put every light, tone and servo signal to rest. */
