@@ -356,6 +356,11 @@ ol.list li::before {
 .proof .copy {
   max-width: min(860px, 100%);
 }
+@media (max-width: 760px) {
+  .proof .copy {
+    max-width: none;
+  }
+}
 .clip {
   width: 100%;
   height: auto;

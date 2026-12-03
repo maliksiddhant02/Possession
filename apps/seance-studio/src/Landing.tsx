@@ -28,7 +28,7 @@ const BLOCKED = [
 ];
 
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
-const HERO = 0, PROOF = 1, WHY = 2, SPELL = 3, WARD = 4, PRACTICE = 5, REAL = 6, BOARDS_AT = 7, GOAL = 8;
+const HERO = 0, DEMO = 1, PROOF = 2, WHY = 3, SPELL = 4, WARD = 5, PRACTICE = 6, REAL = 7, BOARDS_AT = 8, GOAL = 9;
 /** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
 const RIGHT = new Set([WHY, SPELL, REAL, GOAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
@@ -157,6 +157,12 @@ export function Landing() {
           <p className="visually-hidden" aria-live="polite">
             The board is running “{cast.wish}”.
           </p>
+        </Section>
+
+        <Section i={DEMO} id="demo" className={styles.proof}>
+          <h2 className={styles.display2}>Watch the demo</h2>
+          {/* A web-sized copy of the film in video/out; it only downloads when someone presses play. */}
+          <video className={styles.clip} src="demo.mp4" poster="demo.jpg" width={1600} height={900} controls preload="none" playsInline aria-label="The Possession demo film, about a minute and a half, with sound" />
         </Section>
 
         <Section i={PROOF} className={styles.proof}>
@@ -382,6 +388,7 @@ const WARM = "#f6e6c8";
 function keys(c: number, p: [number, number]): Key[] {
   return [
     { at: [c, 0, -10], round: 16, up: 37, far: 410, light: WARM, glow: 0 }, // hero: the whole board
+    { at: [c - 58, 0, 0], round: -10, up: 46, far: 640, light: WARM, glow: 0 }, // demo: stands back while the film plays
     { at: [c - 58, 0, 0], round: 16, up: 40, far: 600, light: WARM, glow: 0 }, // proof: stands back while the real one plays
     { at: [c - 12, 6, 0], round: -42, up: 30, far: 275, light: WARM, glow: 0 }, // why: the chip, from the left
     { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
