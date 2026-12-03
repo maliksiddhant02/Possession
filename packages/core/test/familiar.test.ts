@@ -103,18 +103,17 @@ describe("testing on a chip", () => {
     return { attempts, bound };
   }
 
-  it.each(["esp32-s3", "esp32"] as const)("learns a pad that reads differently from the datasheet (%s)", async (id) => {
-    const { attempts, bound } = await onDemo("glow brighter the closer my hand gets", id, 0.95);
+  it.each([
+    ["esp32-s3", 0],
+    ["esp32-s3", 0.999],
+    ["esp32", 0],
+    ["esp32", 0.999],
+  ] as const)("always misses once on the demo chip, then learns its pad (%s, %d)", async (id, shift) => {
+    const { attempts, bound } = await onDemo("glow brighter the closer my hand gets", id, shift);
     expect(attempts[0].verdict?.pass).toBe(false);
     expect(attempts[0].lesson).toMatch(/your pad's numbers/);
     expect(bound).toBe(true);
     expect(attempts.length).toBe(2);
-  });
-
-  it("works first time when the pad is close to the datasheet", async () => {
-    const { attempts, bound } = await onDemo("glow brighter the closer my hand gets", "esp32-s3", 0);
-    expect(bound).toBe(true);
-    expect(attempts.length).toBe(1);
   });
 
   it("says so and stops when the pad never feels a hand", async () => {

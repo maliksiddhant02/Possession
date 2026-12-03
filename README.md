@@ -20,7 +20,7 @@ npm run dev:familiar             # Summon      → http://localhost:5174
 1. **Studio** (`#/studio`): it opens running *Breathe*. Click **Glow when near** in the left panel (or drag it onto the board). A touch pad appears, wired up. Hold **Hold hand over pad** in the toolbar and the LED brightens as the hand comes down.
 2. Drag any part around the breadboard; the wire follows. Click it, then **Remove from board**. The safety check on the right says *Blocked: Add the LED to the board first.*
 3. Type “a scared heartbeat” in the box at the top left and press **Make it**.
-4. **Summon**: press **Start** and pick **Demo chip** (or your own ESP32). It runs the code on the chip and reads the touch pad and light back. No two pads read the same, so attempt 1 often misses; it then uses your pad's real numbers and tries again.
+4. **Summon**: press **Start** and pick **Demo chip** (or your own ESP32). It runs the code on the chip and reads the touch pad and light back. Real pads all read differently, so the demo chip's pad is set up to be off: attempt 1 misses, then Summon learns that pad's numbers and attempt 2 works.
 5. **Real hardware**: [`docs/hardware.md`](docs/hardware.md). In Chrome or Edge, press **Set up board** once to install the firmware, then **Upload to board**. No board? **Upload to board** offers a demo upload to a simulated chip.
 
 ## Why
@@ -70,7 +70,7 @@ Parts have names (`led`, `pad`, `button`, `buzzer`, `servo`, `onboard`), so one 
 
 ## Numbers (checked by `npm run check-claims`)
 
-- <!--claim:tests-->63<!--/claim--> tests, including <!--claim:properties-->17<!--/claim--> fast-check properties. Among them:
+- <!--claim:tests-->64<!--/claim--> tests, including <!--claim:properties-->17<!--/claim--> fast-check properties. Among them:
   - **Ward soundness:** an accepted spell never touches an ungranted pin.
   - Stack-effect inference matches the VM.
   - The offline spirit never writes a spell the Ward refuses. This property found a real bug: "be possessed on the onboard led" on an Uno.

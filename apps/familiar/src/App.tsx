@@ -405,7 +405,7 @@ export function App() {
         title="Test it on a chip"
         board={spec}
         real={`An ESP32 plugged in by USB.${"pad" in pins ? ` To test touch, put a wire on ${pinName(spec, pins.pad)}.` : ""}`}
-        demo="No board? A simulated chip runs the same code, with a simulated hand. Its touch pad reads a bit differently each time, like real wiring."
+        demo="No board? A simulated chip runs the same code, with a simulated hand. Its touch pad is set up to read differently than expected, so you can watch Summon learn it."
       />
       <Guide id="summon" steps={GUIDE} open={guide} onClose={() => setGuide(false)} />
       {toast && (

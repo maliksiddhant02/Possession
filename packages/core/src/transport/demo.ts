@@ -16,9 +16,10 @@ export interface DemoChip extends LineSender {
 }
 
 export function demoChip(board: BoardSpec, log: (e: LinkEntry) => void = () => {}): DemoChip {
-  // A wire on a touch pin shifts its readings (up on the S3, down on the classic ESP32), so no two
-  // pads read the same. Each demo chip gets its own shift.
-  const shift = 0.1 + Math.random() * 0.8;
+  // A wire on a touch pin shifts its readings (up on the S3, down on the classic ESP32). On purpose, a
+  // demo chip's pad is always far enough off the datasheet that Summon's first try misses and it has to
+  // learn the pad: that's the part worth showing.
+  const shift = 0.45 + Math.random() * 0.45;
   const t = board.touch;
   const wired = t && (t.touched > t.idle ? 1 + shift : 1 - shift / 1.8);
   let said = "";
