@@ -381,43 +381,57 @@ const Try2 = () => {
   );
 };
 
-// ---------------------------------------------------------------- 119 to 127: the real board
+// ---------------------------------------------------------------- 119 to 129: the real board
 
 /** A square of the upright phone video. x, y: its top left corner in the video, w: how much of it to show. */
 const Cut = ({ x, y, w, left, style }: { x: number; y: number; w: number; left: number; style?: CSSProperties }) => (
-  <div style={{ position: "absolute", left, top: 60, width: 800, height: 800, overflow: "hidden", borderRadius: 22, boxShadow: "0 60px 120px rgba(0,0,0,0.5)", ...style }}>
-    <OffthreadVideo src={staticFile("real/switching.mp4")} muted style={{ position: "absolute", width: (1080 * 800) / w, maxWidth: "none", left: (-x * 800) / w, top: (-y * 800) / w, filter: "contrast(1.1) saturate(1.1)" }} />
+  <div style={{ position: "absolute", left, top: 170, width: 700, height: 700, overflow: "hidden", borderRadius: 22, boxShadow: "0 60px 120px rgba(0,0,0,0.5)", ...style }}>
+    <OffthreadVideo src={staticFile("real/switching.mp4")} muted style={{ position: "absolute", width: (1080 * 700) / w, maxWidth: "none", left: (-x * 700) / w, top: (-y * 700) / w, filter: "contrast(1.1) saturate(1.1)" }} />
   </div>
 );
-/** Studio on the left and the board on the right, cut from the same take: pick Candle and the real light comes on at beat 3. */
+const CABLE = "M 800 600 C 960 600, 930 505, 1110 486"; // ends where the real cable enters the right-hand picture
+/** The website on the left and the chip on the right, cut from the same take and joined by the cable. Click Candle at 5.24 and the real light comes on at 6. */
 const RealBoard = () => {
-  const b = useBeat(), v = k(b, 0, 0.9), on = kick(b, 3, 0.8);
+  const b = useBeat(), v = k(b, 0, 0.9), on = kick(b, 6, 0.8), go = k(b, 5.24, 6, (t) => t);
+  const near = k(b, 1.4, 3.4, inOut) - k(b, 6.1, 7.6, inOut) * 0.6; // in on the list for the click, then back out
   return (
     <AbsoluteFill style={{ background: C.velvet }}>
-      <Cut x={0} y={335} w={540} left={130} style={{ translate: `${(1 - v) * -900}px 0` }} />
-      <Cut x={415} y={1500} w={380} left={990} style={{ translate: `${(1 - v) * 900}px 0`, scale: String(1 + on * 0.03) }} />
-      <Slam at={0.4} off={2.9} size={120} y={0.9}>Click “Candle”.</Slam>
-      <Slam at={3} size={120} y={0.9}>The real board lights up.</Slam>
+      <svg width={1920} height={1080} style={{ position: "absolute", overflow: "visible", opacity: k(b, 0.7, 1) }} fill="none" strokeLinecap="round">
+        <path d={CABLE} stroke="#a89883" strokeWidth={30} /><path d={CABLE} stroke="#e6dcc9" strokeWidth={22} />
+        {go > 0 && go < 1 && <path d={CABLE} pathLength={1} stroke={C.rose} strokeWidth={36} strokeDasharray="0.3 2" strokeDashoffset={0.3 - go * 1.3} style={{ filter: `drop-shadow(0 0 30px ${C.crimson})` }} />}
+      </svg>
+      <Cut x={lerp(0, 22, near)} y={lerp(40, 340, near)} w={lerp(830, 400, near)} left={130} style={{ translate: `${(1 - v) * -900}px 0` }} />
+      <Cut x={415} y={1500} w={380} left={1090} style={{ translate: `${(1 - v) * 900}px 0`, scale: String(1 + on * 0.03) }} />
+      <Slam at={0.4} size={76} x={0.25} y={0.1}>Our website</Slam>
+      <Slam at={0.9} size={76} x={0.75} y={0.1}>A real chip</Slam>
+      <Slam at={1.4} off={3.8} size={104} y={0.9}>Make the light flicker like a candle.</Slam>
+      <Slam at={3.8} off={5.9} size={110} y={0.9}>Click “Candle”.</Slam>
+      <Slam at={6} size={110} y={0.9}>The real light flickers.</Slam>
     </AbsoluteFill>
   );
 };
 
-// ---------------------------------------------------------------- 127 to 135: Kiro
+// ---------------------------------------------------------------- 129 to 135: Kiro
 
-// What Kiro does through the MCP server's tools (ward_check, ghost_run, cast). The first two answers are what they really return for this heartbeat.
-const CALLS = [["Checks it", "6 checks passed"], ["Tests it", "no problems"], ["Sends it", "it works"]];
+// What's really in .kiro: the rules Kiro follows (ghost-first.md) and the MCP server's 10 tools. Keep it to things a judge can open and check.
+const Fact = ({ at, file, says, y }: { at: number; file: string; says: string; y: number }) => {
+  const b = useBeat();
+  return b < at ? null : (
+    <div style={{ position: "absolute", left: 120, top: y, display: "flex", alignItems: "baseline", gap: 50, whiteSpace: "pre", translate: `${(1 - k(b, at, at + 0.5)) * -80}px 0` }}>
+      <span style={{ fontFamily: FELL, fontSize: 92, lineHeight: 1, color: C.green }}>{says}</span>
+      <span style={{ fontFamily: MONO, fontWeight: 600, fontSize: 40, color: C.rose }}>{file}</span>
+    </div>
+  );
+};
 const Kiro = () => {
-  const b = useBeat(), at = (n: number) => 1.6 + n * 1.2, on = b >= at(2) + 0.4, v = on ? 0.25 + lub(b) * 0.75 : 0;
+  const b = useBeat(), on = b >= 3, v = on ? 0.25 + lub(b) * 0.75 : 0;
   return (
     <>
-      <Stage bg={C.deep} light={on ? 0.06 : 0.2} led={v} cam={path(b, [[0, { pos: [lx - 16, 31, lz + 66], look: [lx - 15, 30, lz], fov: 34 }], [8, { pos: [lx - 11, 28, lz + 57], look: [lx - 12, 27.5, lz], fov: 34 }]], inOut, 0.2)} />
-      <Slam size={170} x={0.06} y={0.16} align="left">Kiro can use it too.</Slam>
-      {CALLS.map(([tool, says], n) => b < at(n) ? null : (
-        <div key={tool} style={{ position: "absolute", left: 120, top: 270 + n * 106, display: "flex", alignItems: "baseline", gap: 44, whiteSpace: "pre", translate: `${(1 - k(b, at(n), at(n) + 0.5)) * -80}px 0` }}>
-          <span style={{ fontFamily: SANS, fontWeight: 650, fontSize: 80, letterSpacing: "-0.035em", color: C.bone, width: 500 }}>{tool}</span>
-          <span style={{ fontFamily: FELL, fontSize: 92, lineHeight: 1, color: C.green, opacity: k(b, at(n) + 0.4, at(n) + 0.5) }}>{says}</span>
-        </div>
-      ))}
+      <Stage bg={C.deep} light={on ? 0.06 : 0.2} led={v} cam={path(b, [[0, { pos: [lx - 16, 31, lz + 66], look: [lx - 15, 30, lz], fov: 34 }], [6, { pos: [lx - 11, 28, lz + 57], look: [lx - 12, 27.5, lz], fov: 34 }]], inOut, 0.2)} />
+      <Slam size={140} x={0.06} y={0.11} align="left">We gave Kiro rules.</Slam>
+      <Fact at={0.8} y={200} says="Always check the code first." file=".kiro/steering" />
+      <Slam at={3} size={140} x={0.06} y={0.385} align="left">And a real chip.</Slam>
+      <Fact at={3.8} y={498} says="10 tools to control it." file=".kiro/settings" />
     </>
   );
 };
@@ -625,8 +639,8 @@ export const AD: Shot[] = [
   { name: "backwards", beats: 4, el: <Backwards />, sfx: [[0, "slam", 0.8], [0.5, "thump"], [1.7, "whoosh"], [2.5, "touch"], [2, "suck", 0.9]] }, // 103
   { name: "oh", beats: 5, el: <Oh />, sfx: [[0, "pop"], [0, "thump", 0.8], ...keys(1.05, 23, 0.052, 1), [2.65, "type2", 1.2], [2.85, "clack"], [3, "suck", 0.7]] }, // 107, the drums stop again
   { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 112, the bridge
-  { name: "real board", beats: 8, el: <RealBoard />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.7], [2.24, "clack"], [3, "switch"], [3, "yes", 0.8], [7, "whoosh", 0.7]] }, // 119
-  { name: "kiro", beats: 8, el: <Kiro />, sfx: [[0, "slam", 0.8], ...[0, 1, 2].flatMap((n): Sfx[] => [[1.6 + n * 1.2, "type2", 1.2], [1.6 + n * 1.2, "whip", 0.5], ...(n < 2 ? [[2 + n * 1.2, "touch", 0.8] as Sfx] : [])]), [4.4, "boom", 0.7], [5, "lub"], [6, "lub"], [7, "lub"]] }, // 127
+  { name: "real board", beats: 10, el: <RealBoard />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.7], [0.9, "clack", 0.7], [5.24, "clack"], [5.3, "whip", 0.8], [6, "switch"], [6, "yes", 0.8], [9, "whoosh", 0.7]] }, // 119
+  { name: "kiro", beats: 6, el: <Kiro />, sfx: [[0, "slam", 0.8], [0.8, "type2", 1.2], [0.8, "whip", 0.5], [3, "boom", 0.7], [3.8, "type2", 1.2], [3.8, "whip", 0.5], [4, "lub"], [5, "lub"]] }, // 129
   { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [3.9, "spew", 1.2]] }, // 135
   { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 143
   { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 155

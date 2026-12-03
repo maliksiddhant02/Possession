@@ -3,7 +3,7 @@
   python scripts/real-clips.py
 
 heartbeat.mp4: follows the board's red power light so a handheld shot sits still, 1.7% faster so its beat lands on the music.
-switching.mp4: Studio and the board in one take. The real light comes on 3 beats in. The landing page gets a longer cut of it.
+switching.mp4: Studio and the board in one take. The real light comes on 6 beats in. The landing page gets a longer cut of it.
 """
 import glob, os, subprocess, tempfile
 import numpy as np
@@ -19,7 +19,7 @@ def ffmpeg(*args): subprocess.run(f'npx remotion ffmpeg -y -loglevel error {" ".
 
 SDR = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p'  # the phone films in HDR
 H264 = '-c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -an'
-ffmpeg('-ss', str(31.41 - 3 * B), '-t 4.2 -i public/real/studio-live-switching.mov -r 60 -vf', f'"{SDR}"', H264, 'public/real/switching.mp4')
+ffmpeg('-ss', str(31.41 - 6 * B), '-t 5.2 -i public/real/studio-live-switching.mov -r 60 -vf', f'"{SDR}"', H264, 'public/real/switching.mp4')
 # the landing page's clip: Studio and the board side by side, for longer
 with tempfile.TemporaryDirectory() as tmp:
     ffmpeg('-ss 30.4 -t 8.4 -i public/real/studio-live-switching.mov -r 30 -vf', f'"{SDR}" -q:v 2 "{tmp}/%04d.jpg"')
