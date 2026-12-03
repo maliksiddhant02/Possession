@@ -8,10 +8,15 @@
     "render": "remotion render src/index.ts Possession out/possession.mp4"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@remotion/cli": "4.0.548",
+    "@remotion/media": "4.0.548",
+    "@remotion/three": "^4.0.548",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "4.0.548"
+    "remotion": "4.0.548",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "playwright": "^1.65.1"

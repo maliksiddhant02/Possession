@@ -28,45 +28,6 @@ const CLIPS: Record<string, { url: string; run: (p: Page) => Promise<void> }> = 
       await p.waitForTimeout(4000);
     },
   },
-  // Studio: Upload to board (with no board, the demo upload).
-  "studio-upload": {
-    url: STUDIO + "#/studio",
-    run: async (p) => {
-      await p.waitForTimeout(3000);
-      await p.getByRole("button", { name: /Upload to board/ }).click();
-      await p.waitForTimeout(5000); // hold the chooser so the film can push in on "My board"
-      await p.getByText("Demo chip").click();
-      await p.waitForTimeout(8000);
-    },
-  },
-  // Landing: the code spelled letter by letter.
-  "landing-spell": {
-    url: STUDIO + "?snap#spell",
-    run: async (p) => {
-      await p.waitForTimeout(1500);
-      await p.evaluate(() => document.getElementById("spell")?.scrollIntoView());
-      await p.waitForTimeout(9000);
-    },
-  },
-  // Landing: the Ward catches a bad idea.
-  "landing-ward": {
-    url: STUDIO + "?snap#ward",
-    run: async (p) => {
-      await p.waitForTimeout(1500);
-      await p.evaluate(() => document.getElementById("ward")?.scrollIntoView());
-      await p.waitForTimeout(2500);
-      for (const bad of ["Blink forever, with no pause", "Dim a pin that can't dim", "Sneak onto another pin"]) {
-        await p.getByText(bad).first().click();
-        await p.waitForTimeout(4500);
-      }
-    },
-  },
-  "landing-hero": {
-    url: STUDIO + "?snap",
-    run: async (p) => {
-      await p.waitForTimeout(8000);
-    },
-  },
   // Summon: the closed loop on "glow brighter the closer my hand gets".
   "summon-run": {
     url: SUMMON,

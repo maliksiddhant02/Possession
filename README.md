@@ -70,11 +70,11 @@ Parts have names (`led`, `pad`, `button`, `buzzer`, `servo`, `onboard`), so one 
 
 ## Numbers (checked by `npm run check-claims`)
 
-- <!--claim:tests-->64<!--/claim--> tests, including <!--claim:properties-->17<!--/claim--> fast-check properties. Among them:
+- <!--claim:tests-->73<!--/claim--> tests, including <!--claim:properties-->17<!--/claim--> fast-check properties. Among them:
   - **Ward soundness:** an accepted spell never touches an ungranted pin.
   - Stack-effect inference matches the VM.
   - The offline spirit never writes a spell the Ward refuses. This property found a real bug: "be possessed on the onboard led" on an Uno.
-- <!--claim:habits-->16<!--/claim--> offline habits.
+- <!--claim:habits-->17<!--/claim--> offline habits.
 - <!--claim:tools-->10<!--/claim--> MCP tools.
 
 ## Run it
@@ -102,6 +102,10 @@ Possession was built in Kiro by both of us (Sid on the core, hardware and first 
 | Property-based testing | 17 fast-check properties. One found a real bug: the offline spirit wrote "be possessed on the onboard led" on an Uno | `packages/core` tests |
 | Specs | Not committed yet. The build spec they come from is `docs/plan.md` §14 | `docs/plan.md` |
 | Hooks, custom agents, powers | Not in the repo yet | — |
+
+## Credits
+
+Music in the demo video: "Arcade" by [Flanzen](https://soundcloud.com/flanzen), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened for the film.
 
 ## License
 
