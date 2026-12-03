@@ -57,6 +57,7 @@ export type IntentId =
   | "wave"
   | "rainbow"
   | "colour"
+  | "steady"
   | "possessed"
   | "count"
   | "blink";
@@ -69,21 +70,24 @@ interface Intent {
 
 const has = (s: string, re: RegExp) => re.test(s);
 
+const BLINKS = /\b(blink|blinks|blinking|flash|flashes|flashing|wink|strobe|on and off)\b/;
+
 export const INTENTS: Intent[] = [
   { id: "banish", title: "Banish", match: (s) => has(s, /\b(stop|banish|enough|be quiet|shut up|go away|exorcis|turn (it )?off|all off|rest now)\b/) },
   { id: "touch-glow", title: "Glow when near", match: (s) => has(s, /\b(closer|nearer|near|approach|proximity|hover)\b/) && !has(s, /\b(scream|alarm|buzz|beep|wail|sound)\b/) },
-  { id: "touch-alarm", title: "Scream when touched", match: (s) => has(s, /\b(touch|touched|feel|feels|finger|pad)\b/) && has(s, /\b(scream|alarm|buzz|beep|wail|sound|shriek|cry)\b/) },
-  { id: "touch-light", title: "Light when touched", match: (s) => has(s, /\b(touch|touched|feel|feels|finger|pad)\b/) },
-  { id: "button-toggle", title: "Button toggles the light", match: (s) => has(s, /\b(button|press|pressed|click|boot)\b/) },
+  { id: "touch-alarm", title: "Scream when touched", match: (s) => has(s, /\b(touch|touched|touches|touching|feel|feels|finger|pad)\b/) && has(s, /\b(scream|alarm|buzz|beep|wail|sound|shriek|cry)\b/) },
+  { id: "touch-light", title: "Light when touched", match: (s) => has(s, /\b(touch|touched|touches|touching|feel|feels|finger|pad)\b/) },
+  { id: "button-toggle", title: "Button toggles the light", match: (s) => has(s, /\b(button|press|pressed|presses|pressing|click|boot)\b/) },
   { id: "morse", title: "Morse", match: (s) => has(s, /\b(sos|morse|signal|tap out)\b/) },
   { id: "breathe", title: "Breathe", match: (s) => has(s, /\b(breath|breathe|breathing|fade|fading|sleep|sleeping|slowly glow)\b/) },
   { id: "heartbeat", title: "Heartbeat", match: (s) => has(s, /\b(heart|heartbeat|beat|beating|pulse|pulsing|alive|lub)\b/) },
-  { id: "candle", title: "Candle", match: (s) => has(s, /\b(candle|flicker|flickering|fire|flame|torch)\b/) },
-  { id: "siren", title: "Siren", match: (s) => has(s, /\b(siren|alarm|scream|police|wail|warning|shriek)\b/) },
+  { id: "candle", title: "Candle", match: (s) => has(s, /\b(candle|flicker|flickering|fire|flame|torch|sparkle|sparkling|twinkle|twinkling)\b/) },
+  { id: "siren", title: "Siren", match: (s) => has(s, /\b(siren|alarm|scream|police|wail|warning|shriek|beep|buzz|buzzer|noise)\b/) },
   { id: "rainbow", title: "Rainbow", match: (s) => has(s, /\b(rainbow|colou?rs|disco|party|cycle)\b/) },
   { id: "colour", title: "Colour", match: (s) => has(s, /\b(red|green|blue|purple|violet|orange|white|pink|cyan|yellow|magenta|teal)\b/) },
-  { id: "wave", title: "Wave", match: (s) => has(s, /\b(wave|waving|sweep|nod|servo|arm|swing|turn)\b/) },
-  { id: "possessed", title: "Possessed", match: (s) => has(s, /\b(possess|possessed|haunt|haunted|chaos|demon|evil|crazy|glitch|twitch|spooky|ghost)\b/) },
+  { id: "steady", title: "Light on", match: (s) => !has(s, BLINKS) && has(s, /\b(turn|switch|put|keep|leave|stay|stays)\b.*\bon\b|\blights? on$|\b(steady|night ?light|lamp|dim|dimmer|dimly)\b/) },
+  { id: "wave", title: "Wave", match: (s) => has(s, /\b(wave|waving|sweep|nod|servo|motor|arm|swing|spin|rotate)\b/) },
+  { id: "possessed", title: "Possessed", match: (s) => has(s, /\b(possess|possessed|haunt|haunted|chaos|demon|evil|crazy|glitch|twitch|spooky|ghost|scary|creepy|scare|lightning|thunder|storm)\b/) },
   { id: "count", title: "Count", match: (s) => has(s, /\bcount\b/) },
   { id: "blink", title: "Blink", match: () => true },
 ];
@@ -115,12 +119,12 @@ export function detectIntent(request: string): Intent {
 
 /** False when nothing in the request was recognised and Blink is only the fallback. */
 export function understood(request: string): boolean {
-  return detectIntent(request).id !== "blink" || /\b(blink|blinks|blinking|flash|flashes|flashing|wink|on and off)\b/i.test(request);
+  return detectIntent(request).id !== "blink" || BLINKS.test(request.toLowerCase());
 }
 
 function speedOf(s: string): number {
   let f = 1;
-  if (/\b(very|super|really|extremely|insanely)\s+(fast|quick|quickly|scared|nervous)\b/.test(s)) f = 0.3;
+  if (/\b(very|super|really|extremely|insanely)\s+(fast|quick|quickly|scared|nervous)\b|\bstrobe\b/.test(s)) f = 0.3;
   else if (/\b(faster|fast|quick|quickly|rapid|rapidly|scared|panic|panicked|panicking|frantic|nervous|excited|terrified)\b/.test(s)) f = 0.5;
   else if (/\b(very|super|really)\s+(slow|slowly|calm|sleepy)\b/.test(s)) f = 3;
   else if (/\b(slower|slow|slowly|calm|calmly|sleepy|lazy|lazily|gentle|gently|peaceful|relaxed)\b/.test(s)) f = 2;
@@ -161,7 +165,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
     notes.push("The onboard light on this board is an RGB LED, so I drive it with `rgb!`.");
   }
   // Every habit that writes brightness through `setLevel` needs a pin that can dim.
-  const DIMS: IntentId[] = ["breathe", "heartbeat", "candle", "possessed", "touch-glow", "touch-light", "touch-alarm"];
+  const DIMS: IntentId[] = ["breathe", "heartbeat", "candle", "possessed", "touch-glow", "touch-light", "touch-alarm", "steady"];
   if (!dimmable && DIMS.includes(intent.id)) {
     notes.push(`${board.short} pin ${parts.onboard} can't dim, so I use the external LED.`);
     light = "led";
@@ -185,6 +189,12 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       if (hasPart("buzzer")) lines.push("buzzer quiet");
       spell = header("Banish") + lines.join("\n");
       explanation = "Stops the background habit and puts every light and sound to rest.";
+      break;
+    }
+    case "steady": {
+      const level = /\b(dim|dimmer|dimly|night ?light|low|soft|softly)\b/.test(s) ? 60 : 255;
+      spell = header("Light on") + `${level} ${setLevel}`;
+      explanation = level === 255 ? "Turns the light on and leaves it on." : "Turns the light on, dimly, and leaves it on.";
       break;
     }
     case "blink": {

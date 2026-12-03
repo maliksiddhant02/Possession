@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { easing } from "maath";
-import { BOARD_ORDER, BOARDS, composeSpell, offlineConjure, standardScript, ward, type BlockChoice, type BoardSpec, type PartId } from "@possession/core";
+import { BOARD_ORDER, BOARDS, composeSpell, standardScript, ward, type BlockChoice, type BoardSpec, type PartId } from "@possession/core";
 import { Bench, benchLayout, TopBar, useGhostRunner, type PlanchetteState } from "@possession/ui";
 import { FAMILIAR_URL, REPO_URL } from "./links.ts";
 import { scroll, trackScroll, within } from "./scroll.ts";
@@ -147,8 +147,7 @@ export function Landing() {
           <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, and a $10 ESP32 chip runs it in under a second. Made for students, teachers and makers. No chip needed to try.</p>
           <Wish
             onWish={(text) => {
-              const d = offlineConjure(text, { board: spec });
-              choose({ wish: text, spell: d.spell, parts: partsIn(d.spell) }, -1);
+              location.hash = `#/studio?wish=${encodeURIComponent(text)}`;
             }}
           />
           <div className={styles.picks} role="group" aria-label="Or try one of these">

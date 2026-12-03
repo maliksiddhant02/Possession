@@ -74,7 +74,8 @@ const GUIDE: GuideStep[] = [
   { target: "upload", title: "Send it to a real chip", body: "Plug in an ESP32 and press Upload. No board? Pick the demo chip to watch the upload anyway." },
 ];
 
-export function Studio({ shared }: { shared?: string }) {
+/** `wish` is what someone typed on the landing page: Studio opens with it already made. */
+export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
   const [boardId, setBoardId] = useState<BoardId>(() => (localStorage.getItem("possession.board") as BoardId) || "esp32-s3");
   const spec = BOARDS[boardId];
   const pins = partPins(spec);
@@ -86,8 +87,10 @@ export function Studio({ shared }: { shared?: string }) {
   const [selected, setSelected] = useState<PartId | null>(null);
   const [running, setRunning] = useState(true);
   const [tab, setTab] = useState<"settings" | "code">("settings");
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(wish ?? "");
   const [generating, setGenerating] = useState(false);
+  /** It didn't understand the last request. */
+  const [lost, setLost] = useState(false);
   const [api, setApi] = useState<BenchApi | null>(null);
   const [dropLabel, setDropLabel] = useState<string | null>(null);
   const [overCanvas, setOverCanvas] = useState(false);
@@ -116,7 +119,15 @@ export function Studio({ shared }: { shared?: string }) {
   }, []);
 
   useEffect(() => localStorage.setItem("possession.board", boardId), [boardId]);
-  useEffect(() => void remote.status().then((s) => setSpirit({ online: s.online })), []);
+  useEffect(() => {
+    void remote.status().then((s) => {
+      setSpirit({ online: s.online });
+      if (!wish) return;
+      history.replaceState(null, "", "#/studio"); // so a refresh doesn't make it again
+      void onGenerate(wish, s.online);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!shared) return;
     const s = decodeShare(shared);
@@ -217,19 +228,19 @@ export function Studio({ shared }: { shared?: string }) {
     }
   };
 
-  const onGenerate = async () => {
-    const text = prompt.trim() || "breathe like it's alive";
+  const onGenerate = async (words = prompt, online = spirit.online) => {
+    const text = words.trim() || "breathe like it's alive";
     setGenerating(true);
     try {
-      if (spirit.online) {
+      if (online) {
         const out = await conjure(text, spec, { mode: "online", remote });
         const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
         const need = out.report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && id !== "onboard" && !builtIn(spec).includes(id));
         setParts((p) => [...new Set([...p, ...need])]);
         setCustom({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
       } else {
+        if (!understood(text)) return setLost(true);
         const d = offlineConjure(text, { board: spec });
-        if (!understood(text)) say("I didn't recognise that, so it's blinking. Try words like breathe, heartbeat, siren, candle or glow when near.");
         const b = behaviour(d.intent);
         if (b) {
           const light = d.params.light === "onboard" ? "onboard" : "led";
@@ -469,7 +480,10 @@ export function Studio({ shared }: { shared?: string }) {
               className={styles.promptInput}
               value={prompt}
               rows={3}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => {
+                setPrompt(e.target.value);
+                setLost(false);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -485,6 +499,11 @@ export function Studio({ shared }: { shared?: string }) {
               </button>
             </div>
           </form>
+          {lost && (
+            <p className={styles.lost} role="alert">
+              I don't know how to do that yet. Try “turn on the light”, “a scared heartbeat” or “beep when I touch it”, or pick one below.
+            </p>
+          )}
           <div className={styles.pickHead} data-guide="pick">
             <div className={styles.segment} role="group" aria-label="Show">
               <button type="button" aria-pressed={leftTab === "behaviours"} onClick={() => setLeftTab("behaviours")}>

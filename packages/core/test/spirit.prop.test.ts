@@ -8,7 +8,7 @@ import { BOARDS, BOARD_ORDER } from "../src/boards/boards.ts";
 const REQUESTS = [
   "make it breathe like it's alive", "a heartbeat, but scared", "flicker like a candle", "tap out SOS", "morse say boo",
   "glow brighter the closer my hand gets", "scream when I touch the pad", "light up when I touch it",
-  "toggle the light when I press the button", "cycle the rainbow on the onboard light", "turn it purple",
+  "toggle the light when I press the button", "cycle the rainbow on the onboard light", "turn it purple", "turn on the light", "a dim night light",
   "wave the servo slowly", "be possessed", "count to 7", "stop", "blink the onboard led faster", "sing like a siren", "do a little dance",
 ];
 

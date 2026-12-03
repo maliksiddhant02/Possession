@@ -60,6 +60,7 @@ export function proposeCheck(goal: string, board: BoardSpec): string {
     breathe: [`expect ${light} reaches >= 240`, `expect ${light} reaches <= 10`, `expect ${light} changes at least 40`],
     candle: [`expect ${light} between 130 255`, `expect ${light} changes at least 30`],
     morse: [`expect ${light} changes at least 6`],
+    steady: [`expect ${light} between 50 255`],
     siren: ["expect buzzer reaches >= 1000", "expect buzzer reaches <= 600"],
     wave: ["expect servo reaches >= 170", "expect servo reaches <= 10"],
     rainbow: ["expect onboard changes at least 20"],
