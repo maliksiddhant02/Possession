@@ -429,8 +429,8 @@ const Kiro = () => {
     <>
       <Stage bg={C.deep} light={on ? 0.06 : 0.2} led={v} cam={path(b, [[0, { pos: [lx - 16, 31, lz + 66], look: [lx - 15, 30, lz], fov: 34 }], [6, { pos: [lx - 11, 28, lz + 57], look: [lx - 12, 27.5, lz], fov: 34 }]], inOut, 0.2)} />
       <Slam size={190} x={0.06} y={0.14} align="left">Made with Kiro.</Slam>
-      <Slam at={3} size={120} x={0.06} y={0.35} align="left">It can run the chip too.</Slam>
-      <Fact at={3.8} y={455} says="Ten tools to control it." file=".kiro/settings" />
+      <Slam at={3} size={120} x={0.06} y={0.35} align="left">Kiro can control the chip.</Slam>
+      <Fact at={3.8} y={455} says="It has ten tools for it." file=".kiro/settings" />
     </>
   );
 };

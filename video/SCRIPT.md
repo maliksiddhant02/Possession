@@ -32,7 +32,7 @@ Eighth cut, 3 Dec 2026. 85 s, 16:9, 1080p, 60 fps, no voiceover, music "Arcade" 
 | 107 | 0:52 | **The drums stop** | oh. / It rewrites its own code. |
 | 112 | 0:55 | The hand comes down again and the light and its bar come up with it | Try 2: new code. / Now it works. |
 | 119 | 0:58 | **Real footage, one take:** the website and the real chip side by side, joined by the cable. The click runs down the cable and the real light comes on | Our website / A real chip. Make the light flicker like a candle. / Click “Candle”. / The real light flickers. |
-| 129 | 1:03 | How we used Kiro | Made with Kiro. / It can run the chip too. Ten tools to control it. |
+| 129 | 1:03 | How we used Kiro | Made with Kiro. / Kiro can control the chip. It has ten tools for it. |
 | 135 | 1:06 | A chat. The reply is a wall of code that runs off the screen | Can't I just ask a chatbot? / Sure! Here's the code. |
 | 143 | 1:10 | The chip slides in. Everything that code still needs, dropped on the chip block by block | Install software, Install a driver, Pick your board… / The light? Still off. |
 | 155 | 1:16 | **Ending drop at 159:** the ring of LEDs beats | A chatbot gives you code. / Possession gives you a heartbeat. |
