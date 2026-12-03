@@ -1,8 +1,9 @@
 // The floating toolbar under the 3D view: camera buttons, and press-and-hold buttons that act on
 // the simulated parts (hand over the pad, the push button).
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { BenchApi } from "../bench/Bench.tsx";
+import type { GhostRunner } from "../hooks/runner.ts";
 import { I } from "./Icons.tsx";
 import styles from "./Toolbar.module.css";
 
@@ -25,6 +26,40 @@ export function ToolButton({ label, icon, onClick, iconOnly }: { label: string; 
       {icon}
       {!iconOnly && <span>{label}</span>}
     </button>
+  );
+}
+
+/** What to do to set off a program that waits for you, or undefined if it doesn't wait. */
+export const tryHint = (pad: boolean, button: boolean) => (pad ? "Move your cursor to the touch pad" : button ? "Hold “Press button” below" : undefined);
+
+/** Your hand on the 3D board, for the inputs the program reads. Pass the button's pin. */
+export function TryButtons({ runner, pad, button }: { runner: GhostRunner; pad: boolean; button?: number }) {
+  const [down, setDown] = useState<"pad" | "button" | null>(null);
+  return (
+    <>
+      {pad && (
+        <HoldButton
+          label="Hold hand over pad"
+          icon={<I.hand size={18} />}
+          active={down === "pad"}
+          onHold={(d) => {
+            runner.setHand(d ? 1 : 0);
+            setDown(d ? "pad" : null);
+          }}
+        />
+      )}
+      {button !== undefined && (
+        <HoldButton
+          label="Press button"
+          icon={<I.press size={18} />}
+          active={down === "button"}
+          onHold={(d) => {
+            runner.source.setHeld(button, d);
+            setDown(d ? "button" : null);
+          }}
+        />
+      )}
+    </>
   );
 }
 

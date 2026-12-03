@@ -64,14 +64,28 @@
 .links nav a:hover {
   color: var(--ink);
 }
+.open {
+  display: flex;
+  gap: 8px;
+}
+.open a {
+  gap: 0;
+}
+.open span {
+  white-space: pre;
+}
 @media (max-width: 1000px) {
   .links nav {
     display: none;
   }
 }
+/* Phones: just "Summon" and "Studio", so both fit beside the wordmark. */
 @media (max-width: 520px) {
-  .links {
+  .open span {
     display: none;
+  }
+  .open a {
+    padding: 0 10px;
   }
 }
 

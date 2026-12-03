@@ -31,6 +31,8 @@ export interface BenchProps {
   selected?: PartId | null;
   onSelect?: (id: PartId | null) => void;
   onReady?: (api: BenchApi) => void;
+  /** The cursor is your hand: how close it is to the touch pad, 0 to 1. */
+  onHand?: (near: number) => void;
   possessed?: boolean;
   showHand?: boolean;
   autoRotate?: boolean;
@@ -101,7 +103,7 @@ export function Bench(props: BenchProps) {
 
 type Offsets = Partial<Record<PartId, [number, number]>>;
 
-function Scene({ spec, possessed, showHand, editable, selected, onSelect, parts: shownParts, planchette, L }: BenchProps & { L: ReturnType<typeof layout> }) {
+function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand, parts: shownParts, planchette, L }: BenchProps & { L: ReturnType<typeof layout> }) {
   const src = useSource();
   const pins = partPins(spec);
   const visible = new Set<PartId>(shownParts ?? (Object.keys(pins) as PartId[]));
@@ -136,6 +138,34 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, parts:
     const o = offsets[id] ?? [0, 0];
     return [base[0] + o[0], base[1], base[2] + o[1]];
   };
+
+  // The cursor as a hand: fully there on the pad, gone 35 mm away from it.
+  const padAt = has("pad") ? at("pad") : undefined;
+  const [px, py, pz] = padAt ?? [0, 0, 0];
+  useEffect(() => {
+    if (!onHand || !padAt) return;
+    const el = gl.domElement;
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -py);
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const hit = new THREE.Vector3();
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      onHand(ray.ray.intersectPlane(plane, hit) ? clamp((35 - Math.hypot(hit.x - px, hit.z - pz)) / 27, 0, 1) : 0);
+    };
+    const leave = () => onHand(0);
+    el.addEventListener("pointerdown", move);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      leave();
+      el.removeEventListener("pointerdown", move);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+    };
+  }, [onHand, !padAt, px, py, pz, gl, camera]);
 
   // Dragging: intersect the pointer ray with the part's own floor plane, snap to the 2.54 mm grid.
   const startDrag = (id: PartId) => (e: ThreeEvent<PointerEvent>) => {

@@ -6,6 +6,8 @@ export interface SharedSpell {
   board: BoardId;
   title: string;
   spell: string;
+  /** The touch readings the program was tuned to, if it was. */
+  pad?: { idle: number; touched: number };
 }
 
 function toB64Url(s: string): string {
@@ -27,7 +29,9 @@ export function encodeShare(s: SharedSpell): string {
 export function decodeShare(code: string): SharedSpell | undefined {
   try {
     const v = JSON.parse(fromB64Url(code)) as SharedSpell;
-    return typeof v.spell === "string" && typeof v.board === "string" ? v : undefined;
+    if (typeof v.spell !== "string" || typeof v.board !== "string") return undefined;
+    const pad = Number.isFinite(v.pad?.idle) && Number.isFinite(v.pad?.touched) ? { idle: v.pad!.idle, touched: v.pad!.touched } : undefined;
+    return { board: v.board, title: v.title, spell: v.spell, ...(pad && { pad }) };
   } catch {
     return undefined;
   }

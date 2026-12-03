@@ -43,9 +43,11 @@ export class GhostRunner {
     return r;
   }
 
-  setHand(v: number) {
-    this.ghost.board.hand = Math.max(0, Math.min(1, v));
-  }
+  /** Where your hand is heading: 0 away from the pad, 1 on it. It eases there. */
+  private handTarget?: number;
+  setHand = (v: number) => {
+    this.handTarget = Math.max(0, Math.min(1, v));
+  };
 
   start() {
     if (this.raf) return;
@@ -53,6 +55,8 @@ export class GhostRunner {
     const tick = (t: number) => {
       const dt = Math.min(250, t - this.last);
       this.last = t;
+      const b = this.ghost.board;
+      if (this.handTarget !== undefined && !b.script) b.hand += (this.handTarget - b.hand) * 0.12;
       const errs = this.ghost.advance(dt, 10);
       for (const e of errs) this.onError?.(e);
       this.publish(errs.length > 0);
@@ -109,6 +113,9 @@ export function useBuzzerSound(source: BenchSource, pin: number | undefined, ena
   useEffect(() => {
     if (!enabled || pin === undefined) return;
     const ctx = new AudioContext();
+    // Browsers keep sound off until you click something on the page.
+    const wake = () => void ctx.resume();
+    window.addEventListener("pointerdown", wake);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
@@ -133,6 +140,7 @@ export function useBuzzerSound(source: BenchSource, pin: number | undefined, ena
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("pointerdown", wake);
       void ctx.close();
     };
   }, [source, pin, enabled]);

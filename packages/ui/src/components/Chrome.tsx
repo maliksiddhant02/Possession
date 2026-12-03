@@ -88,12 +88,23 @@ export interface ConsoleLine {
 
 export function Console({ lines, empty = "Nothing yet." }: { lines: ConsoleLine[]; empty?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Follow new lines only while you're at the bottom, so you can scroll up and read.
+  const follow = useRef(true);
   useEffect(() => {
     const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && follow.current) el.scrollTop = el.scrollHeight;
   }, [lines]);
   return (
-    <div ref={ref} className={styles.console} role="log" aria-live="polite">
+    <div
+      ref={ref}
+      className={styles.console}
+      role="log"
+      aria-live="polite"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
+      }}
+    >
       {lines.length === 0 && <div className={styles.empty}>{empty}</div>}
       {lines.map((l, i) => (
         <div key={i} className={`${styles.line} ${styles[l.kind]}`}>

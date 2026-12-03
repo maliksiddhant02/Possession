@@ -9,7 +9,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: var(--familiar-left, 330px) minmax(0, 1fr) var(--familiar-right, 360px);
+  grid-template-columns: var(--familiar-left, 346px) minmax(0, 1fr) var(--familiar-right, 376px);
 }
 .left,
 .right {
@@ -17,7 +17,7 @@
   flex-direction: column;
   gap: 14px;
   overflow: auto;
-  padding: 18px 16px 24px;
+  padding: 18px 24px 24px;
   background: var(--panel);
 }
 .left {
@@ -32,52 +32,12 @@
   font-weight: 400;
   line-height: 1.1;
 }
-.more {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.more > summary {
-  display: list-item;
-  padding: 12px 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink-2);
-  cursor: pointer;
-}
 .h2:not(:first-child) {
   margin-top: 8px;
 }
-.examples {
+.goals {
   display: flex;
   flex-direction: column;
-  margin: 14px -10px 0;
-}
-.example {
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--r);
-  background: transparent;
-  text-align: left;
-  font-family: var(--display);
-  font-style: italic;
-  font-size: 18px;
-  line-height: 1.25;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: color var(--t), background var(--t);
-}
-.example:hover {
-  background: rgba(244, 227, 227, 0.07);
-  color: var(--ink);
-}
-.example[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--velvet);
 }
 .checks,
 .results {
@@ -132,13 +92,6 @@
   font-family: var(--mono);
   font-size: 13.5px;
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-
 .stage {
   position: relative;
   min-height: 0;
@@ -154,6 +107,7 @@
   flex-direction: column;
   width: max-content;
   text-align: center;
+  pointer-events: none;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
 }
 .status strong {

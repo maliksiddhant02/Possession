@@ -106,6 +106,9 @@ export function calibrate(trace: Trace): Calibration | undefined {
   return { idle, touched };
 }
 
+/** The board with its touch pad reading like the one that was measured, so code tuned to that pad works on the 3D copy. */
+export const withPad = (board: BoardSpec, pad?: Calibration): BoardSpec => (pad && board.touch ? { ...board, touch: { ...board.touch, ...pad } } : board);
+
 export async function* bindFamiliar(goal: string, board: BoardSpec, opts: FamiliarOptions = {}): AsyncGenerator<FamiliarEvent> {
   const check = opts.check ?? proposeCheck(goal, board);
   yield { type: "check", check };

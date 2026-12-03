@@ -8,20 +8,21 @@ import {
   Possession,
   SerialLink,
   bindFamiliar,
+  calibrate,
   chipCanTest,
   demoChip,
   describeLine,
   detectIntent,
+  encodeShare,
   httpSpirit,
   offlineConjure,
   parseCheck,
   partPins,
   pinName,
   proposeCheck,
-  standardScript,
-  suggestions,
   testOnChip,
   understood,
+  withPad,
   type Attempt,
   type BoardId,
   type BoardSpec,
@@ -33,7 +34,7 @@ import {
   type SpellDraft,
   type Trace,
 } from "@possession/core";
-import { Bench, BoardSelect, ChooseChip, CodeWindow, Guide, guideSeen, I, Sparkline, Splitter, Toolbar, TopBar, useGhostRunner, type BenchApi, type BenchSource, type GuideStep } from "@possession/ui";
+import { Bench, BoardSelect, ChooseChip, CodeWindow, Guide, guideSeen, I, Sparkline, Splitter, Toolbar, TopBar, tryHint, TryButtons, useGhostRunner, type BenchApi, type BenchSource, type GuideStep } from "@possession/ui";
 import styles from "./Familiar.module.css";
 
 const STUDIO_URL: string = import.meta.env.VITE_STUDIO_URL ?? (import.meta.env.DEV ? "http://localhost:5173/" : "/");
@@ -78,8 +79,20 @@ function partsUsed(spell: string): PartId[] {
 const GUIDE: GuideStep[] = [
   { target: "goal", title: "Say what you want", body: "Write a goal, like “glow brighter the closer my hand gets”, or pick an example below." },
   { target: "start", title: "Press Start", body: "Use your own ESP32, or the demo chip if you don't have one. Summon writes the code and runs it there." },
-  { target: "stage", title: "Help it test", body: "On your own board, it tells you when to touch the pad or press the button. On the demo chip, a simulated hand does it." },
+  { target: "stage", title: "Help it test", body: "On your own board, it tells you when to touch the pad or press the button. On the demo chip, a simulated hand does it. When it works, you get a turn: your cursor is the hand." },
   { target: "attempts", title: "See what it learned", body: "It reads the chip back while the code runs. If a check fails, it works out why, fixes the code and tries again, up to four times." },
+];
+
+/** Ready-made goals. Each one has been run to a pass on the demo chip. */
+const GOALS: { name: string; goal: string; needs?: PartId }[] = [
+  { name: "Glow when near", goal: "glow brighter the closer my hand gets", needs: "pad" },
+  { name: "Light on touch", goal: "light up when I touch the pad", needs: "pad" },
+  { name: "Button switch", goal: "toggle the light when I press the button", needs: "button" },
+  { name: "Breathe", goal: "make it breathe like it's alive" },
+  { name: "Heartbeat", goal: "a heartbeat, but scared" },
+  { name: "Candle", goal: "flicker like a candle" },
+  { name: "Glitch", goal: "glitch like a broken light" },
+  { name: "Blink", goal: "blink slowly" },
 ];
 
 /** What to do right now, on your own board and on the demo chip. */
@@ -106,6 +119,7 @@ export function App() {
   const [online, setOnline] = useState(false);
   const [run, setRun] = useState<Run>(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [leftTab, setLeftTab] = useState<"goals" | "checks">("goals");
   const [api, setApi] = useState<BenchApi | null>(null);
   const [toast, setToast] = useState<string>();
   const [choosing, setChoosing] = useState(false);
@@ -122,7 +136,7 @@ export function App() {
   }, [goal, spec, edited]);
   useEffect(() => {
     stop.current?.abort();
-    runner.reset(spec, standardScript(spec));
+    runner.reset(spec);
     setRun(EMPTY);
     setTarget((t) => {
       void t?.link?.disconnect().catch(() => undefined);
@@ -207,7 +221,7 @@ export function App() {
         if (ev.type === "done") {
           setRun((r) => ({ ...r, done: { bound: ev.bound } }));
           const last = ev.attempts.at(-1);
-          runner.reset(spec, standardScript(spec));
+          runner.reset(withPad(spec, last?.trace && calibrate(last.trace)));
           if (ev.bound && last) runner.load(last.draft.spell);
         }
       }
@@ -234,10 +248,24 @@ export function App() {
     say(res?.ok ? "Saved to the board. It will run this whenever it has power, even with no computer." : "Couldn't save it to the board. Try again.");
   };
 
+  /** The link opens in Studio, which is where shared programs run. */
+  const onShare = async () => {
+    if (!winner) return;
+    const url = new URL(`${STUDIO_URL}#/studio?s=${encodeShare({ board: boardId, title: winner.draft.title, spell: winner.draft.spell, pad: winner.trace && calibrate(winner.trace) })}`, location.href).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      say("Link copied.");
+    } catch {
+      say(url);
+    }
+  };
+
   const pins = partPins(spec);
   const current = run.testing ?? run.attempts.at(-1);
   const shownParts = current ? partsUsed(current.draft.spell) : (["led", "pad"] as PartId[]).filter((p) => p in pins);
   const isDemo = target?.kind === "demo";
+  const uses = (id: PartId) => !busy && !!winner && id in pins && new RegExp(`\\b${id}\\b`).test(winner.draft.spell);
+  const hint = tryHint(uses("pad"), uses("button"));
 
   return (
     <div className={styles.app}>
@@ -250,6 +278,12 @@ export function App() {
         right={
           <>
             <BoardSelect value={boardId} onChange={setBoardId} />
+            <a className="btn" href={`${STUDIO_URL}#/studio?install`} title="Install Possession's firmware on an ESP32 or ESP32-S3. Opens in Studio.">
+              Set up board
+            </a>
+            <button type="button" className="btn" onClick={() => void onShare()} disabled={!winner} title={winner ? "Copy a link that opens this, running, on anyone's computer" : "Reach a goal first, then share what Summon made"}>
+              <I.share size={16} /> Share
+            </button>
             <button type="button" className="btn btn--icon" onClick={() => setGuide(true)} title="Show the guide" aria-label="Show the guide">
               ?
             </button>
@@ -257,81 +291,120 @@ export function App() {
         }
       />
       <main className={styles.grid}>
-        <Splitter name="familiar-left" side="left" initial={330} label="Resize the left panel" />
-        <Splitter name="familiar-right" side="right" initial={360} label="Resize the right panel" />
+        <Splitter name="familiar-left" side="left" initial={346} label="Resize the left panel" />
+        <Splitter name="familiar-right" side="right" initial={376} label="Resize the right panel" />
         <aside className={styles.left}>
           <h2 className={styles.h2}>What's the goal?</h2>
-          <textarea className="textarea" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} aria-label="Goal" data-guide="goal" />
-          <div className={styles.actions}>
-            <button type="button" className="btn btn--primary btn--lg" onClick={onStart} disabled={busy || !goal.trim()} data-guide="start">
-              <I.play size={18} /> {busy ? "Testing…" : "Start"}
-            </button>
-            {busy && (
-              <button type="button" className="btn btn--lg" onClick={() => stop.current?.abort()}>
-                Stop
-              </button>
-            )}
-          </div>
-
-          <div className={styles.examples}>
-            {suggestions(spec)
-              .filter((s) => !/stop|possessed|SOS/.test(s))
-              .slice(0, 4)
-              .map((s) => (
-                <button key={s} type="button" className={styles.example} aria-pressed={goal === s} onClick={() => setGoal(s)}>
-                  {s}
-                </button>
-              ))}
-          </div>
-
-          <details className={styles.more}>
-            <summary>
-              How it knows it worked
-            </summary>
-            <ul className={styles.checks}>
-              {parsed.lines.map((l) => (
-                <li key={l.text}>
-                  <I.check size={16} /> {describeLine(l)}
-                </li>
-              ))}
-              {parsed.errors.map((e) => (
-                <li key={e} className={styles.bad}>
-                  <I.cross size={16} /> {e}
-                </li>
-              ))}
-            </ul>
-            <details className={styles.edit}>
-              <summary>Edit checks</summary>
-              <textarea
-                className={`textarea ${styles.mono}`}
-                value={check}
-                spellCheck={false}
-                rows={4}
-                onChange={(e) => {
-                  setCheck(e.target.value);
-                  setEdited(true);
-                }}
-              />
-              {edited && (
-                <button type="button" className="btn" onClick={() => setEdited(false)}>
-                  Use the suggested checks
+          <form
+            className="ask"
+            data-guide="goal"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!busy && goal.trim()) onStart();
+            }}
+          >
+            <textarea
+              value={goal}
+              rows={3}
+              onChange={(e) => setGoal(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Say what you want to happen, like “glow when my hand is near”"
+              aria-label="Goal"
+            />
+            <div className="ask__foot">
+              {busy && (
+                <button type="button" className="btn" onClick={() => stop.current?.abort()}>
+                  Stop
                 </button>
               )}
-            </details>
-          </details>
+              <button type="submit" className="btn btn--primary" disabled={busy || !goal.trim()} data-guide="start">
+                {busy ? "Testing…" : "Start"}
+              </button>
+            </div>
+          </form>
+
+          <div className="segment" role="group" aria-label="Show">
+            <button type="button" aria-pressed={leftTab === "goals"} onClick={() => setLeftTab("goals")}>
+              Goals
+            </button>
+            <button type="button" aria-pressed={leftTab === "checks"} onClick={() => setLeftTab("checks")}>
+              Checks
+            </button>
+          </div>
+          {leftTab === "goals" ? (
+            <div className={styles.goals}>
+              {GOALS.filter((g) => !g.needs || g.needs in pins).map((g) => (
+                <button key={g.name} type="button" className="plaque" aria-pressed={goal === g.goal} title={`“${g.goal}”`} onClick={() => setGoal(g.goal)}>
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <p className={styles.empty}>It keeps trying until the chip passes all of these.</p>
+              <ul className={styles.checks}>
+                {parsed.lines.map((l) => (
+                  <li key={l.text}>
+                    <I.check size={16} /> {describeLine(l)}
+                  </li>
+                ))}
+                {parsed.errors.map((e) => (
+                  <li key={e} className={styles.bad}>
+                    <I.cross size={16} /> {e}
+                  </li>
+                ))}
+              </ul>
+              <details className={styles.edit}>
+                <summary>Edit checks</summary>
+                <textarea
+                  className={`textarea ${styles.mono}`}
+                  value={check}
+                  spellCheck={false}
+                  rows={4}
+                  onChange={(e) => {
+                    setCheck(e.target.value);
+                    setEdited(true);
+                  }}
+                />
+                {edited && (
+                  <button type="button" className="btn" onClick={() => setEdited(false)}>
+                    Use the suggested checks
+                  </button>
+                )}
+              </details>
+            </>
+          )}
         </aside>
 
         <section className={styles.stage} data-guide="stage">
-          <Bench spec={spec} source={source} parts={shownParts} onReady={setApi} showHand={"pad" in pins} possessed={!!run.testing && !isDemo} />
+          <Bench spec={spec} source={source} parts={shownParts} onReady={setApi} onHand={runner.setHand} showHand={"pad" in pins} possessed={!!run.testing && !isDemo} />
+          {!busy && !run.done && (
+            <div className={styles.status}>
+              <strong>Press Start, then watch</strong>
+              <span>Summon writes the code and tests it on a chip. Then you get a turn.</span>
+            </div>
+          )}
+          {hint && (
+            <div className={styles.status} role="status">
+              <strong>Your turn</strong>
+              <span>{hint}</span>
+            </div>
+          )}
           {run.testing && run.cue && (
             <div className={styles.status} role="status">
               <strong>{CUES[run.cue][isDemo ? 1 : 0]}</strong>
+              {isDemo && <span>Summon is testing it by itself</span>}
               {!isDemo && run.cue === "touch" && pins.pad !== undefined && <span>It's the wire on {pinName(spec, pins.pad)}</span>}
             </div>
           )}
           {run.testing && <Readings live={run.live} button={/\bbutton\b/.test(run.testing.draft.spell)} pad={/\bpad\b/.test(run.testing.draft.spell)} />}
           <div className={styles.toolbar}>
-            <Toolbar api={api} />
+            <Toolbar api={api}>{hint && <TryButtons runner={runner} pad={uses("pad")} button={uses("button") ? pins.button : undefined} />}</Toolbar>
           </div>
         </section>
 

@@ -1,7 +1,7 @@
 // The Studio, as a visual builder: drag parts and behaviours onto the board, tune them on the
 // right, and it runs in the simulator immediately. Upload sends it to a real board.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BOARDS,
   COLOUR_NAMES,
@@ -23,12 +23,16 @@ import {
   pinName,
   pinTable,
   ward,
+  withPad,
   type BlockChoice,
   type BoardId,
+  type BoardSpec,
   type Cap,
   type LinkEntry,
   type Manifest,
   type PartId,
+  type SharedSpell,
+  type WardReport,
 } from "@possession/core";
 import {
   Bench,
@@ -36,7 +40,6 @@ import {
   ChooseChip,
   CodeWindow,
   Console,
-  HoldButton,
   I,
   Safety,
   Splitter,
@@ -44,6 +47,8 @@ import {
   guideSeen,
   Toolbar,
   ToolButton,
+  TryButtons,
+  tryHint,
   TopBar,
   useBuzzerSound,
   useGhostRunner,
@@ -58,7 +63,7 @@ import styles from "./Studio.module.css";
 
 const remote = httpSpirit();
 type LinkState = "none" | "connecting" | "uploading" | "live" | "error";
-type Custom = { spell: string; title: string; from: "code" | "ai" | "shared" };
+type Custom = { spell: string; title: string; from: "code" | "ai" | "shared"; pad?: SharedSpell["pad"] };
 
 const PART_NAME: Record<PartId, string> = { led: "LED", buzzer: "Buzzer", servo: "Servo motor", pad: "Touch pad", button: "Push button", onboard: "Onboard light" };
 
@@ -69,13 +74,44 @@ const toSlider = (f: number) => Math.round(50 - 25 * Math.log2(f));
 const GUIDE: GuideStep[] = [
   { target: "ask", title: "Say what it should do", body: "Type it in your own words, like “glow when my hand is near”, and press Make it. It writes the code and runs it straight away." },
   { target: "pick", title: "Or pick one", body: "Behaviours are ready made. Parts are what's on the board: a behaviour adds the parts it needs, and you can add more yourself." },
-  { target: "stage", title: "This is a practice board", body: "A working 3D copy of a real one. Drag to look around. With a touch pad on it, hold the hand button to test it." },
+  { target: "stage", title: "This is a practice board", body: "A working 3D copy of a real one. Drag to look around. Your cursor is the hand: move it to the touch pad and see what happens." },
   { target: "settings", title: "Adjust it here", body: "Change the speed, colour or light. The safety check reads every change before it runs, and the Code tab shows the code." },
   { target: "upload", title: "Send it to a real chip", body: "Plug in an ESP32 and press Upload. No board? Pick the demo chip to watch the upload anyway." },
 ];
 
-/** `wish` is what someone typed on the landing page: Studio opens with it already made. */
-export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
+/** The parts a program needs added to the board. */
+function partsFor(spec: BoardSpec, report: WardReport): PartId[] {
+  const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
+  return report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && id !== "onboard" && !builtIn(spec).includes(id));
+}
+
+/** A titled box with a full screen toggle. `foot` shows only in full screen. */
+function FullScreen({ title, className, foot, children }: { title: string; className: string; foot?: ReactNode; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const onChange = () => setFull(document.fullscreenElement === ref.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const label = full ? `Exit full screen` : `${title} full screen`;
+  return (
+    <section ref={ref} className={styles.full}>
+      <div className={styles.fullHead}>
+        <h3>{title}</h3>
+        <button type="button" className="btn btn--ghost btn--icon" onClick={() => void (full ? document.exitFullscreen() : ref.current?.requestFullscreen())} title={label} aria-label={label}>
+          {full ? <I.shrink size={18} /> : <I.expand size={18} />}
+        </button>
+      </div>
+      <div className={`${styles.fullBody} ${className}`}>{children}</div>
+      {full && foot}
+    </section>
+  );
+}
+
+/** `wish` is what someone typed on the landing page: Studio opens with it already made.
+    `install` opens Set up board, for Summon's button. */
+export function Studio({ shared, wish, install }: { shared?: string; wish?: string; install?: boolean }) {
   const [boardId, setBoardId] = useState<BoardId>(() => (localStorage.getItem("possession.board") as BoardId) || "esp32-s3");
   const spec = BOARDS[boardId];
   const pins = partPins(spec);
@@ -94,25 +130,21 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
   const [api, setApi] = useState<BenchApi | null>(null);
   const [dropLabel, setDropLabel] = useState<string | null>(null);
   const [overCanvas, setOverCanvas] = useState(false);
-  const [handDown, setHandDown] = useState(false);
-  const [buttonDown, setButtonDown] = useState(false);
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(true);
   const [spirit, setSpirit] = useState<{ online: boolean }>({ online: false });
   const [link, setLink] = useState<LinkState>("none");
   const [chipLog, setChipLog] = useState<LinkEntry[]>([]);
   const [toast, setToast] = useState<string>();
   const linkRef = useRef<SerialLink | null>(null);
-  const [setup, setSetup] = useState<{ open: boolean; reason?: string }>({ open: false });
+  const [setup, setSetup] = useState<{ open: boolean; reason?: string }>({ open: !!install });
   const possessionRef = useRef<Possession | null>(null);
-  const handTarget = useRef(0);
   const [demo, setDemo] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [leftTab, setLeftTab] = useState<"behaviours" | "parts">("behaviours");
-  const [guide, setGuide] = useState(() => !guideSeen("studio"));
-  const codeDlg = useRef<HTMLDialogElement>(null);
+  const [guide, setGuide] = useState(() => !guideSeen("studio") && !install);
 
 
-  useBuzzerSound(runner.source, pins.buzzer, sound);
+  useBuzzerSound(runner.source, pins.buzzer, sound && running && parts.includes("buzzer"));
   const say = useCallback((m: string) => {
     setToast(m);
     window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 4000);
@@ -128,31 +160,23 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    if (!shared) return;
-    const s = decodeShare(shared);
-    if (!s) return;
-    if (s.board in BOARDS) setBoardId(s.board);
-    setCustom({ spell: s.spell, title: s.title, from: "shared" });
-  }, [shared]);
 
   // Board change: keep only parts the new board has.
   useEffect(() => {
     setParts((p) => p.filter((id) => id in partPins(spec)));
     setSelected(null);
   }, [spec]);
-
-  // Ease the simulated hand toward the pad while "Hold hand over pad" is pressed.
+  // After the one above, so a shared program keeps its parts.
   useEffect(() => {
-    let raf = 0;
-    const tick = () => {
-      const b = runner.ghost.board;
-      if (!b.script) b.hand += (handTarget.current - b.hand) * 0.09;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [runner]);
+    if (!shared) return;
+    const s = decodeShare(shared);
+    if (!s) return;
+    if (s.board in BOARDS) {
+      setBoardId(s.board);
+      setParts(partsFor(BOARDS[s.board], ward(s.spell, BOARDS[s.board])));
+    }
+    setCustom({ spell: s.spell, title: s.title, from: "shared", pad: s.pad });
+  }, [shared]);
 
   // What's on the bench is what the spell may use.
   const onBench = useMemo(() => new Set<PartId>([...parts, ...builtIn(spec)]), [parts, spec]);
@@ -185,11 +209,11 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
       return;
     }
     const granted = report.manifest;
-    runner.reset(spec, undefined, (pin: number, cap: Cap, word: string, at) => {
+    runner.reset(withPad(spec, custom?.pad), undefined, (pin: number, cap: Cap, word: string, at) => {
       if (!(granted[pin] ?? []).includes(cap)) throw new ForthError("pin", `\`${word}\` tried to ${capVerb(cap)} ${pinName(spec, pin)}, which wasn't allowed`, at);
     });
     runner.load(spell);
-  }, [spell, report, running, spec, runner]);
+  }, [spell, report, running, spec, runner, custom?.pad]);
 
 
   const needsFor = (b: Behaviour, light: "led" | "onboard") =>
@@ -234,9 +258,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
     try {
       if (online) {
         const out = await conjure(text, spec, { mode: "online", remote });
-        const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
-        const need = out.report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && id !== "onboard" && !builtIn(spec).includes(id));
-        setParts((p) => [...new Set([...p, ...need])]);
+        setParts((p) => [...new Set([...p, ...partsFor(spec, out.report)])]);
         setCustom({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
       } else {
         if (!understood(text)) return setLost(true);
@@ -379,7 +401,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
   };
 
   const onShare = async () => {
-    const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: custom?.title ?? behaviour(block.intent)?.name ?? "Spell", spell })}`;
+    const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: custom?.title ?? behaviour(block.intent)?.name ?? "Spell", spell, pad: custom?.pad })}`;
     try {
       await navigator.clipboard.writeText(url);
       say("Link copied.");
@@ -400,6 +422,9 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
     ...snap.errors.slice(-5).map((t) => ({ kind: "err" as const, text: t })),
     ...chipLog.slice(-80).map((e) => ({ kind: e.dir, text: e.text })),
   ];
+  /** Whether the program waits for this part. */
+  const reads = (id: PartId) => report.requested.some((r) => r.pin === pins[id]);
+  const hint = running && report.ok ? (link === "live" && !demo ? undefined : tryHint(reads("pad"), reads("button"))) : undefined;
   const lightOptions = "onboard" in pins;
   const sel = selected ? spec.parts.find((p) => p.id === selected) : undefined;
 
@@ -431,8 +456,8 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
             >
               Set up board
             </button>
-            <button type="button" className="btn btn--icon" onClick={() => void onShare()} title="Copy a link" aria-label="Copy a link">
-              <I.share size={18} />
+            <button type="button" className="btn" onClick={() => void onShare()} title="Copy a link that opens this, running, on anyone's computer">
+              <I.share size={16} /> Share
             </button>
             <button type="button" className="btn btn--icon" onClick={() => setGuide(true)} title="Show the guide" aria-label="Show the guide">
               ?
@@ -463,13 +488,13 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
       />
 
       <main className={styles.grid}>
-        <Splitter name="studio-left" side="left" initial={290} label="Resize the left panel" />
-        <Splitter name="studio-right" side="right" initial={340} label="Resize the right panel" />
+        <Splitter name="studio-left" side="left" initial={306} label="Resize the left panel" />
+        <Splitter name="studio-right" side="right" initial={356} label="Resize the right panel" />
         {/* ── Add panel ─────────────────────────────────────────── */}
         <aside className={styles.left}>
           <h2 className={styles.h2}>What should it do?</h2>
           <form
-            className={styles.ask}
+            className="ask"
             data-guide="ask"
             onSubmit={(e) => {
               e.preventDefault();
@@ -477,7 +502,6 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
             }}
           >
             <textarea
-              className={styles.promptInput}
               value={prompt}
               rows={3}
               onChange={(e) => {
@@ -493,7 +517,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
               placeholder="Type it in your own words, like “breathe like it's alive”"
               aria-label="Describe what it should do"
             />
-            <div className={styles.askFoot}>
+            <div className="ask__foot">
               <button type="submit" className="btn btn--primary" disabled={generating}>
                 {generating ? "Working…" : "Make it"}
               </button>
@@ -505,7 +529,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
             </p>
           )}
           <div className={styles.pickHead} data-guide="pick">
-            <div className={styles.segment} role="group" aria-label="Show">
+            <div className="segment" role="group" aria-label="Show">
               <button type="button" aria-pressed={leftTab === "behaviours"} onClick={() => setLeftTab("behaviours")}>
                 Behaviours
               </button>
@@ -523,7 +547,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
                   <button
                     key={b.intent}
                     type="button"
-                    className={styles.bCard}
+                    className="plaque"
                     aria-pressed={on}
                     disabled={!!why}
                     title={why ? `${why}.` : `${b.about} Click, or drag onto the board.`}
@@ -535,7 +559,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
                     onDragEnd={() => setDropLabel(null)}
                     onClick={() => applyBehaviour(b)}
                   >
-                    <span className={styles.bName}>{b.name}</span>
+                    {b.name}
                   </button>
                 );
               })}
@@ -551,7 +575,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
                   <button
                     key={p.id}
                     type="button"
-                    className={`${styles.partCard} ${added ? styles.added : ""}`}
+                    className={`plaque ${styles.partCard} ${added ? styles.added : ""}`}
                     aria-pressed={selected === p.id}
                     disabled={!!why}
                     title={why ?? (inBoard ? "Built into this board" : "Drag onto the board, or click")}
@@ -563,7 +587,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
                     onDragEnd={() => setDropLabel(null)}
                     onClick={() => (added ? setSelected(p.id) : addPart(p.id))}
                   >
-                    <span className={styles.partName}>{p.name}</span>
+                    <span>{p.name}</span>
                     <span className={styles.partState}>{why ? "Not on this board" : inBoard ? "Built in" : added ? "On the board" : "Add"}</span>
                   </button>
                 );
@@ -584,13 +608,14 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
           onDragLeave={() => setOverCanvas(false)}
           onDrop={onDrop}
         >
-          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} possessed={link === "live" && !demo} showHand={onBench.has("pad")} editable />
+          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} onHand={runner.setHand} possessed={link === "live" && !demo} showHand={onBench.has("pad")} editable />
 
 
           <div className={styles.status}>
             <span className={`${styles.dot} ${running && report.ok ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
             {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? (demo ? "Running on the demo chip (simulated)" : `Running on your ${spec.short}`) : "Running on the practice board"}
           </div>
+          {hint && <p className={styles.hint}>{hint}</p>}
 
           {dropLabel && (
             <div className={styles.dropHint}>
@@ -601,28 +626,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
 
           <div className={styles.toolbar}>
             <Toolbar api={api}>
-              {onBench.has("pad") && (
-                <HoldButton
-                  label="Hold hand over pad"
-                  icon={<I.hand size={18} />}
-                  active={handDown}
-                  onHold={(d) => {
-                    handTarget.current = d ? 1 : 0;
-                    setHandDown(d);
-                  }}
-                />
-              )}
-              {pins.button !== undefined && onBench.has("button") && (
-                <HoldButton
-                  label="Press button"
-                  icon={<I.press size={18} />}
-                  active={buttonDown}
-                  onHold={(d) => {
-                    runner.source.setHeld(pins.button, d);
-                    setButtonDown(d);
-                  }}
-                />
-              )}
+              <TryButtons runner={runner} pad={reads("pad")} button={reads("button") ? pins.button : undefined} />
               {onBench.has("buzzer") && <ToolButton label={sound ? "Sound on" : "Sound off"} onClick={() => setSound((s) => !s)} icon={<I.buzzer size={18} />} />}
             </Toolbar>
           </div>
@@ -630,7 +634,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
 
         {/* ── Settings ─────────────────────────────────────────── */}
         <aside className={styles.right} data-guide="settings">
-          <div className={styles.segment} role="tablist">
+          <div className="segment" role="tablist">
             <button type="button" role="tab" aria-selected={tab === "settings"} onClick={() => setTab("settings")}>
               Settings
             </button>
@@ -721,24 +725,18 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
 
           {tab === "code" && (
             <section className={styles.codeTab}>
-              <div className={styles.codeHead}>
-                <button type="button" className="btn" onClick={() => codeDlg.current?.showModal()}>
-                  Open large
-                </button>
-              </div>
-              <div className={styles.code}>
+              <FullScreen title="Forth code" className={styles.code} foot={<Safety report={report} reason={reason} compact />}>
                 <CodeWindow
                   value={spell}
-                  onChange={(v) => setCustom({ spell: v, title: "Your code", from: "code" })}
+                  onChange={(v) => setCustom((c) => ({ spell: v, title: "Your code", from: "code", pad: c?.pad }))}
                   marks={report.firstFailure?.at ? [{ span: report.firstFailure.at, kind: "error", title: report.firstFailure.detail }] : []}
                   label="Forth code"
                   minRows={8}
                 />
-              </div>
-              <h3 className={styles.h3}>Output</h3>
-              <div className={styles.output}>
+              </FullScreen>
+              <FullScreen title="Output" className={styles.output}>
                 <Console lines={output} empty="Anything the board prints shows up here." />
-              </div>
+              </FullScreen>
             </section>
           )}
 
@@ -747,22 +745,6 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
           </div>
         </aside>
       </main>
-      <dialog ref={codeDlg} className={styles.codeDialog} aria-labelledby="code-title" onClick={(e) => e.target === e.currentTarget && codeDlg.current?.close()}>
-        <div className={styles.codeDialogHead}>
-          <h2 id="code-title">The code your board runs</h2>
-          <button type="button" className="btn btn--ghost btn--icon" onClick={() => codeDlg.current?.close()} aria-label="Close">
-            <I.cross size={18} />
-          </button>
-        </div>
-        <Safety report={report} reason={reason} compact />
-        <CodeWindow
-          value={spell}
-          onChange={(v) => setCustom({ spell: v, title: "Your code", from: "code" })}
-          marks={report.firstFailure?.at ? [{ span: report.firstFailure.at, kind: "error", title: report.firstFailure.detail }] : []}
-          label="Forth code, large"
-          minRows={16}
-        />
-      </dialog>
       <ChooseChip
         open={choosing}
         onClose={() => setChoosing(false)}

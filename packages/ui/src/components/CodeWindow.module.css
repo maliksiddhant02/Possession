@@ -51,13 +51,14 @@
   display: block;
   width: 100%;
   height: calc(var(--rows) * var(--lh) + 24px);
+  min-height: 100%;
   resize: none;
   border: 0;
   outline: 0;
   background: transparent;
   color: transparent;
   caret-color: var(--ink);
-  overflow: hidden;
+  overflow: auto hidden;
 }
 .input::selection {
   background: rgba(199, 44, 65, 0.35);

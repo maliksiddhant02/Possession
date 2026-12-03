@@ -113,10 +113,6 @@ export function Landing() {
 
       <div className={styles.nav}>
         <TopBar
-          apps={[
-            { href: "#/studio", label: "Studio", about: "You describe it, it writes the code" },
-            { href: FAMILIAR_URL, label: "Summon", about: "You set a goal, it tests until it works" },
-          ]}
           left={
             <div className={styles.links}>
               <nav aria-label="Sections">
@@ -126,9 +122,14 @@ export function Landing() {
                 <a href="#boards">Boards</a>
                 <a href={REPO_URL}>GitHub</a>
               </nav>
-              <a className="btn btn--primary" href="#/studio">
-                Open Studio
-              </a>
+              <div className={styles.open}>
+                <a className="btn" href={FAMILIAR_URL}>
+                  <span>Open </span>Summon
+                </a>
+                <a className="btn btn--primary" href="#/studio">
+                  <span>Open </span>Studio
+                </a>
+              </div>
             </div>
           }
         />
@@ -220,6 +221,7 @@ export function Landing() {
             <li>press the button</li>
             <li>hear the buzzer</li>
           </ul>
+          <p className={styles.body}>Made something good? Press Share in Studio and send the link. It opens on their 3D board, already running, with no account and no chip.</p>
         </Section>
 
         <Section i={REAL}>

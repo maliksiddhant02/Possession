@@ -6,7 +6,7 @@ const Landing = lazy(() => import("./Landing.tsx").then((m) => ({ default: m.Lan
 
 export function App() {
   const { path, query } = useHashRoute();
-  if (path.startsWith("/studio")) return <Studio shared={query.get("s") ?? undefined} wish={query.get("wish") ?? undefined} />;
+  if (path.startsWith("/studio")) return <Studio shared={query.get("s") ?? undefined} wish={query.get("wish") ?? undefined} install={query.has("install")} />;
   return (
     <Suspense fallback={null}>
       <Landing />

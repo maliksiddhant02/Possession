@@ -54,9 +54,10 @@ So we made this for students, teachers and people who tinker at home. You don't 
 ## Try it in two minutes
 
 1. Open [Studio](https://possession-studio.vercel.app/#/studio), type "a scared heartbeat" and press **Make it**.
-2. Pick **Glow when near**, then hold down the hand button under the board.
+2. Pick **Glow when near**, then move your cursor to the touch pad. Your cursor is the hand.
 3. Press **Upload to board** and choose **Demo chip**. It gets the same lines a real chip would.
-4. Open [Summon](https://possession-familiar.vercel.app), press **Start** and choose **Demo chip**. We set its touch pad up to read differently than expected, so the first try misses. The second one works.
+4. Press **Share** and send someone the link. It opens on their 3D board, already running, with no account and no chip.
+5. Open [Summon](https://possession-familiar.vercel.app), press **Start** and choose **Demo chip**. We set its touch pad up to read differently than expected, so the first try misses. The second one works.
 
 Got an ESP32? Plug it in, open Studio in Chrome or Edge, and press **Set up board** once. There's more in [the hardware guide](docs/hardware.md).
 

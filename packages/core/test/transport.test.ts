@@ -3,7 +3,9 @@ import fc from "fast-check";
 import { toWire } from "../src/transport/wire.ts";
 import { Possession, WardRefusal, type LineSender } from "../src/transport/possess.ts";
 import { ward } from "../src/ward/ward.ts";
-import { BOARDS } from "../src/boards/boards.ts";
+import { BOARDS, partPins } from "../src/boards/boards.ts";
+import { withPad } from "../src/familiar/familiar.ts";
+import { Ghost } from "../src/ghost/runtime.ts";
 import { preludeFor, PRELUDE_MARK } from "../src/boards/prelude.ts";
 import { encodeShare, decodeShare } from "../src/share.ts";
 import { offlineConjure } from "../src/spirits/offline.ts";
@@ -89,6 +91,21 @@ describe("share links", () => {
         return back?.spell === spell && back.title === title;
       }),
     );
+  });
+
+  it("carries the pad a program was tuned to, so it still works on the 3D copy", () => {
+    const board = BOARDS["esp32-s3"];
+    const pad = { idle: 54_000, touched: 168_000 }; // what Summon measured on a demo chip
+    const tuned = decodeShare(encodeShare({ board: board.id, title: "t", spell: ": w pad touch@ 111000 > if 255 else 0 then led pwm! 20 ms ; ' w haunt", pad }))!;
+    const lit = (spec: typeof board) => {
+      const g = new Ghost(spec);
+      g.board.hand = 1;
+      g.load(tuned.spell);
+      g.advance(500);
+      return g.board.brightness(partPins(board).led);
+    };
+    expect(lit(board)).toBe(0);
+    expect(lit(withPad(board, tuned.pad))).toBe(255);
   });
 });
 

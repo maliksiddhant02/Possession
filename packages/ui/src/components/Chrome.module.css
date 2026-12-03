@@ -5,7 +5,7 @@
   align-items: center;
   gap: 0 20px;
   min-height: 60px;
-  padding: 0 18px;
+  padding: 0 24px;
   background: var(--mask-lo);
   border-bottom: 1px solid var(--line);
 }
