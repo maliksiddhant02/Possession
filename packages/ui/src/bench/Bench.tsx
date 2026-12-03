@@ -59,7 +59,7 @@ export function Bench(props: BenchProps) {
     <div className={`bench ${props.className ?? ""}`}>
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [center + 30, 215, 245], fov: 27, near: 5, far: 2000 }}
+        camera={{ position: [center + 30, 215, 245], fov: 27, near: 5, far: 3000 }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
         onPointerMissed={() => props.onSelect?.(null)}
       >
@@ -83,7 +83,7 @@ export function Bench(props: BenchProps) {
           enableDamping
           dampingFactor={0.08}
           minDistance={110}
-          maxDistance={900}
+          maxDistance={1600}
           maxPolarAngle={1.35}
           autoRotate={props.autoRotate}
           autoRotateSpeed={0.35}
@@ -278,7 +278,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 /** Frames the bench for the canvas shape, and moves the camera smoothly when the toolbar asks. */
 function CameraRig({ center, width, onReady }: { center: number; width: number; onReady?: (api: BenchApi) => void }) {
-  const { camera, size, controls } = useThree();
+  const { camera, size, controls, scene } = useThree();
   const goal = useRef<THREE.Vector3 | null>(null);
   const home = useMemo(() => {
     const cam = camera as THREE.PerspectiveCamera;
@@ -294,7 +294,13 @@ function CameraRig({ center, width, onReady }: { center: number; width: number; 
     camera.position.copy(home.pos);
     ctl?.target.set(center, 2, 0);
     ctl?.update();
-  }, [home, camera, ctl, center]);
+    // A tall, narrow panel puts the camera far back: keep the fog behind the board, not over it.
+    const fog = scene.fog as THREE.Fog | null;
+    if (fog) {
+      fog.near = Math.max(420, home.d);
+      fog.far = fog.near + 530;
+    }
+  }, [home, camera, ctl, center, scene]);
 
   useEffect(() => {
     onReady?.({
@@ -309,7 +315,7 @@ function CameraRig({ center, width, onReady }: { center: number; width: number; 
       zoom: (f) => {
         const t = ctl?.target ?? new THREE.Vector3(center, 2, 0);
         const dir = camera.position.clone().sub(t);
-        const len = clamp(dir.length() * f, 110, 900);
+        const len = clamp(dir.length() * f, 110, 1600);
         goal.current = t.clone().add(dir.setLength(len));
       },
     });

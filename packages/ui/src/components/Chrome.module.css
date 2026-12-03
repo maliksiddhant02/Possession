@@ -1,8 +1,10 @@
+/* One 60px row; the tools drop to a second row only when they don't fit. */
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
-  height: 60px;
+  gap: 0 20px;
+  min-height: 60px;
   padding: 0 18px;
   background: var(--mask-lo);
   border-bottom: 1px solid var(--line);
@@ -25,6 +27,7 @@
   display: flex;
   align-self: stretch;
   gap: 4px;
+  min-height: 59px;
 }
 .app,
 .appOn {
@@ -49,8 +52,10 @@
 .right {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  padding: 10px 0;
 }
 .boardSelect select {
   width: auto;
@@ -102,24 +107,16 @@
   width: 100%;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 520px) {
   .topbar {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 10px 14px;
-    gap: 10px;
-  }
-  .apps {
-    min-height: 40px;
+    gap: 0 10px;
+    padding: 0 14px;
   }
   .right {
     width: 100%;
-    margin-left: 0;
-    flex-wrap: wrap;
   }
   .boardSelect {
-    flex: 1 1 100%;
-    min-width: 0;
+    flex: 1 1 200px;
   }
   .boardSelect select {
     width: 100%;

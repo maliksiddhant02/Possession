@@ -152,4 +152,11 @@ export class Possession {
     const m = /(-?\d+)\s*$/.exec(r.out.trim());
     return r.ok && m ? Number(m[1]) : undefined;
   }
+
+  /** Read several numbers in one go, e.g. `["led pwm@", "pad touch@"]` → [128, 31402]. */
+  async readAll(exprs: string[]): Promise<number[] | undefined> {
+    const r = await this.link.send(exprs.map((e) => `${e} .`).join(" "), 1000);
+    const got = (r.out.match(/-?\d+/g) ?? []).slice(-exprs.length).map(Number);
+    return r.ok && got.length === exprs.length ? got : undefined;
+  }
 }

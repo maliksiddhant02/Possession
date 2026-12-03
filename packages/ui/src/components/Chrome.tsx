@@ -61,7 +61,7 @@ export function TopBar({ apps, left, right, home }: { apps?: AppLink[]; left?: R
         </nav>
       )}
       {left}
-      <div className={styles.right}>{right}</div>
+      {right && <div className={styles.right}>{right}</div>}
     </header>
   );
 }

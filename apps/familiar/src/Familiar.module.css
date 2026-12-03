@@ -132,19 +132,6 @@
   font-family: var(--mono);
   font-size: 13.5px;
 }
-.toggle {
-  min-height: 44px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 15px;
-  cursor: pointer;
-}
-.toggle input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--accent);
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -163,10 +150,17 @@
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
-  font-size: 15px;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
   text-align: center;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
+}
+.status strong {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
 }
 .chart {
   position: absolute;
@@ -182,6 +176,7 @@
   gap: 18px;
   margin-top: 6px;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .legend span {
@@ -257,8 +252,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 4px 0 16px;
-  border-bottom: 1px solid var(--line);
+  padding: 4px 0 6px;
 }
 .win strong {
   font-family: var(--display);

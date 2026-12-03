@@ -2,10 +2,6 @@
 // habits, reads modifiers ("faster", "scared", "on the onboard LED", "in red") and swaps parts the
 // board doesn't have. Every spell it writes declares its stack effects and rests in every loop,
 // so the Ward can prove it before it runs. (A property test checks that for every habit × board.)
-//
-// `naive: true` makes it write like a textbook that only knows the classic ESP32: touch readings
-// fall when touched, around 70 → 12. On an S3 that's wrong, which is exactly what the Familiar
-// discovers from the ghost board's trace and fixes by calibrating.
 
 import type { BoardSpec, PartId } from "../boards/types.ts";
 import { partPins } from "../boards/boards.ts";
@@ -28,7 +24,6 @@ export interface Calibration {
 
 export interface OfflineContext {
   board: BoardSpec;
-  naive?: boolean;
   calibration?: Calibration;
   /** Overrides from a revision (e.g. speed). */
   tweak?: { speed?: number };
@@ -310,9 +305,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       const cmp = cal.touched > cal.idle ? ">" : "<";
       const calNote = ctx.calibration
         ? `calibrated from what the pad really read (${cal.idle} idle → ${cal.touched} touched)`
-        : ctx.naive
-          ? `assuming textbook touch readings (${cal.idle} idle → ${cal.touched} touched)`
-          : `${board.short} touch reads ${cal.idle} idle → ${cal.touched} touched`;
+        : `${board.short} touch reads ${cal.idle} idle → ${cal.touched} touched`;
       if (intent.id === "touch-glow") {
         const span = cal.touched - cal.idle || 1;
         spell =
@@ -344,7 +337,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
 /** What the spirit believes a touch looks like on this board. */
 function touchNumbers(board: BoardSpec, ctx: OfflineContext): Calibration {
   if (ctx.calibration) return ctx.calibration;
-  if (ctx.naive || !board.touch) return { idle: 70, touched: 12 };
+  if (!board.touch) return { idle: 70, touched: 12 };
   return { idle: board.touch.idle, touched: Math.round(board.touch.idle + (board.touch.touched - board.touch.idle) * 0.85) };
 }
 

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { easing } from "maath";
 import { BOARD_ORDER, BOARDS, composeSpell, offlineConjure, standardScript, ward, type BlockChoice, type BoardSpec, type PartId } from "@possession/core";
-import { Bench, benchLayout, I, Logo, useGhostRunner, type PlanchetteState } from "@possession/ui";
+import { Bench, benchLayout, TopBar, useGhostRunner, type PlanchetteState } from "@possession/ui";
 import { FAMILIAR_URL, REPO_URL } from "./links.ts";
 import { scroll, trackScroll, within } from "./scroll.ts";
 import styles from "./Landing.module.css";
@@ -114,24 +114,28 @@ export function Landing() {
       </div>
       <div ref={scrim} className={styles.scrim} aria-hidden />
 
-      <header className={styles.nav}>
-        <Logo />
-        <nav className={styles.links} aria-label="Sections">
-          <a href="#why">Why it's different</a>
-          <a href="#spell">How it works</a>
-          <a href="#ward">Safety</a>
-          <a href="#boards">Boards</a>
-          <a href={REPO_URL}>GitHub</a>
-        </nav>
-        <div className={styles.ctas}>
-          <a className={`btn ${styles.navAlt}`} href={FAMILIAR_URL}>
-            Open Summon
-          </a>
-          <a className="btn btn--primary" href="#/studio">
-            Open Studio
-          </a>
-        </div>
-      </header>
+      <div className={styles.nav}>
+        <TopBar
+          apps={[
+            { href: "#/studio", label: "Studio", about: "You describe it, it writes the code" },
+            { href: FAMILIAR_URL, label: "Summon", about: "You set a goal, it tests until it works" },
+          ]}
+          left={
+            <div className={styles.links}>
+              <nav aria-label="Sections">
+                <a href="#why">Why it's different</a>
+                <a href="#spell">How it works</a>
+                <a href="#ward">Safety</a>
+                <a href="#boards">Boards</a>
+                <a href={REPO_URL}>GitHub</a>
+              </nav>
+              <a className="btn btn--primary" href="#/studio">
+                Open Studio
+              </a>
+            </div>
+          }
+        />
+      </div>
 
       <main>
         <Section i={HERO} className={styles.hero}>
@@ -236,8 +240,8 @@ export function Landing() {
           <p className={styles.body}>That's a job for Summon, our second app. It:</p>
           <ol className={styles.list}>
             <li>writes a program</li>
-            <li>moves a hand toward the touch pad</li>
-            <li>measures the light</li>
+            <li>runs it on your chip, or a demo one</li>
+            <li>reads the touch pad and the light back</li>
             <li>fixes the code, and tries again until it works</li>
           </ol>
           <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>

@@ -11,6 +11,7 @@ export { Bench, type BenchApi, type BenchProps, type PlanchetteState } from "./b
 export { layout as benchLayout } from "./bench/layout.ts";
 export { ghostSource, type BenchSource } from "./bench/source.ts";
 export { CodeWindow, highlight, type CodeMark } from "./components/CodeWindow.tsx";
+export { ChooseChip } from "./components/ChooseChip.tsx";
 export { Safety } from "./components/Safety.tsx";
 export { Splitter } from "./components/Splitter.tsx";
 export { Guide, guideSeen, type GuideStep } from "./components/Guide.tsx";

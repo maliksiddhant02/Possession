@@ -99,15 +99,13 @@ export function spearman(a: number[], b: number[]): number {
   return da === 0 || db === 0 ? 0 : num / Math.sqrt(da * db);
 }
 
-/** Samples allowed for the spell to react (a loop with `20 ms` lags one sample at 50 ms). */
-const LAG = 2;
-
-export function evaluate(lines: CheckLine[], trace: Trace): CheckResult {
+/** `lag` is how many samples the spell gets to react (a loop with `20 ms` lags one sample at 50 ms). */
+export function evaluate(lines: CheckLine[], trace: Trace, lag = 2): CheckResult {
   const results = lines.map((line): LineResult => {
     const s = (sig: Signal) => trace.series[sig] ?? [];
     switch (line.kind) {
       case "tracks": {
-        const a = s(line.sig).slice(LAG);
+        const a = s(line.sig).slice(lag);
         const b = s(line.other).slice(0, a.length);
         const rho = spearman(a, b);
         const target = line.inverse ? -rho : rho;
@@ -129,7 +127,7 @@ export function evaluate(lines: CheckLine[], trace: Trace): CheckResult {
         for (let i = 0; i < c.length; i++) {
           if (!cmp(c[i], cop, cn)) continue;
           hits++;
-          const window = e.slice(i, i + LAG + 1);
+          const window = e.slice(i, i + lag + 1);
           if (window.some((v) => cmp(v, eop, en))) good++;
           else worst = e[i];
         }

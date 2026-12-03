@@ -14,6 +14,7 @@ import {
   composeSpell,
   conjure,
   decodeShare,
+  demoChip,
   encodeShare,
   httpSpirit,
   offlineConjure,
@@ -32,6 +33,7 @@ import {
 import {
   Bench,
   BoardSelect,
+  ChooseChip,
   CodeWindow,
   Console,
   HoldButton,
@@ -51,8 +53,6 @@ import {
 } from "@possession/ui";
 import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour } from "./blocks.ts";
 import { SetupBoard } from "./SetupBoard.tsx";
-import setupStyles from "./SetupBoard.module.css";
-import { demoChip } from "./demoChip.ts";
 import { FAMILIAR_URL } from "./links.ts";
 import styles from "./Studio.module.css";
 
@@ -106,15 +106,8 @@ export function Studio({ shared }: { shared?: string }) {
   const [choosing, setChoosing] = useState(false);
   const [leftTab, setLeftTab] = useState<"behaviours" | "parts">("behaviours");
   const [guide, setGuide] = useState(() => !guideSeen("studio"));
-  const chooseDlg = useRef<HTMLDialogElement>(null);
   const codeDlg = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    const d = chooseDlg.current;
-    if (!d) return;
-    if (choosing && !d.open) d.showModal();
-    if (!choosing && d.open) d.close();
-  }, [choosing]);
 
   useBuzzerSound(runner.source, pins.buzzer, sound);
   const say = useCallback((m: string) => {
@@ -274,7 +267,7 @@ export function Studio({ shared }: { shared?: string }) {
 
   const uploadDemo = async () => {
     setDemo(true);
-    possessionRef.current = new Possession(demoChip((e) => setChipLog((log) => [...log.slice(-300), e])), spec);
+    possessionRef.current = new Possession(demoChip(spec, (e) => setChipLog((log) => [...log.slice(-300), e])), spec);
     setLink("uploading");
     const res = await possessionRef.current.cast(spell, report);
     if (!res.ok) {
@@ -751,39 +744,15 @@ export function Studio({ shared }: { shared?: string }) {
           minRows={16}
         />
       </dialog>
-      <dialog ref={chooseDlg} className={setupStyles.dialog} onClose={() => setChoosing(false)} aria-labelledby="upload-title">
-        <h2 id="upload-title">Send it to a chip</h2>
-        <div className={styles.behaviours}>
-          <button
-            type="button"
-            className={styles.bCard}
-            disabled={!SerialLink.supported()}
-            onClick={() => {
-              setChoosing(false);
-              void uploadReal();
-            }}
-          >
-            <span className={styles.bName}>My board</span>
-            <span className={styles.bAbout}>{SerialLink.supported() ? "An ESP32 plugged in by USB. First time with this board? Use Set up board first." : "Needs Chrome or Edge on a computer."}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.bCard}
-            onClick={() => {
-              setChoosing(false);
-              void uploadDemo();
-            }}
-          >
-            <span className={styles.bName}>Demo chip</span>
-            <span className={styles.bAbout}>No board? Watch the same upload go to a simulated chip. The 3D board shows what it does.</span>
-          </button>
-        </div>
-        <div className={setupStyles.actions}>
-          <button type="button" className="btn" onClick={() => setChoosing(false)}>
-            Cancel
-          </button>
-        </div>
-      </dialog>
+      <ChooseChip
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        onChoose={(which) => void (which === "real" ? uploadReal() : uploadDemo())}
+        title="Send it to a chip"
+        board={spec}
+        real="An ESP32 plugged in by USB. First time with this board? Use Set up board first."
+        demo="No board? Watch the same upload go to a simulated chip. The 3D board shows what it does."
+      />
       <Guide id="studio" steps={GUIDE} open={guide} onClose={() => setGuide(false)} />
       <SetupBoard open={setup.open} reason={setup.reason} board={boardId} onClose={() => setSetup({ open: false })} onInstalled={() => say("Firmware installed. Click Upload to board.")} />
       {toast && (

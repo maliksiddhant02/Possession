@@ -1,10 +1,10 @@
-// The Familiar: a closed loop. Goal → spell → Ward → ghost board (with a scripted hand) → sampled
-// trace → deterministic goal check → if it failed, revise using what the trace showed, up to four
-// times. Offline, revision is honest engineering rather than magic: it calibrates touch readings
+// The Familiar: a closed loop. Goal → spell → Ward → run it and measure (on a chip, see chip.ts, or
+// on the ghost board with a scripted hand) → deterministic goal check → if it failed, revise using
+// what was measured, up to four times. Offline, revision is honest engineering rather than magic: it calibrates touch readings
 // from the trace and adjusts timing. Online, the AI gets the trace and the failed lines.
 
 import type { BoardSpec } from "../boards/types.ts";
-import { partPins } from "../boards/boards.ts";
+import { partPins, pinName } from "../boards/boards.ts";
 import { Ghost } from "../ghost/runtime.ts";
 import { standardScript, type InputScript } from "../ghost/board.ts";
 import { ward, type WardReport } from "../ward/ward.ts";
@@ -31,14 +31,15 @@ export interface FamiliarOptions {
   sampleMs?: number;
   everyMs?: number;
   script?: InputScript;
-  /** Start like a textbook that only knows the classic ESP32 (the honest default for a fresh spirit). */
-  naive?: boolean;
+  /** Run the spell somewhere else and return what was measured, e.g. on a chip. Default: the ghost board. */
+  measure?: (spell: string, report: WardReport) => Promise<Trace>;
   /** Use an AI to write and revise instead of the offline spirit. */
   remote?: { first: (goal: string, board: BoardSpec) => Promise<SpellDraft>; revise: RemoteReviser };
 }
 
 export type FamiliarEvent =
   | { type: "check"; check: string }
+  | { type: "testing"; attempt: Attempt }
   | { type: "attempt"; attempt: Attempt }
   | { type: "done"; bound: boolean; attempts: Attempt[]; summary: string };
 
@@ -100,7 +101,7 @@ export function calibrate(trace: Trace): Calibration | undefined {
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
   const idle = median(far);
   const touched = median(near);
-  if (Math.abs(touched - idle) < 3) return undefined;
+  if (Math.abs(touched - idle) < Math.max(3, idle * 0.05)) return undefined;
   return { idle, touched };
 }
 
@@ -113,19 +114,20 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
   let calibration: Calibration | undefined;
   let speed = 1;
 
-  let draft: SpellDraft = opts.remote ? await opts.remote.first(goal, board) : offlineConjure(goal, { board, naive: opts.naive ?? true });
+  let draft: SpellDraft = opts.remote ? await opts.remote.first(goal, board) : offlineConjure(goal, { board });
 
   for (let n = 1; n <= max; n++) {
     const report = ward(draft.spell, board, { rehearsalMs: 2000 });
     const attempt: Attempt = { n, draft, report };
     attempts.push(attempt);
     if (report.ok) {
-      attempt.trace = sample(draft.spell, board, { ms: opts.sampleMs, every: opts.everyMs, script: opts.script });
-      attempt.verdict = parsed.errors.length ? { pass: false, lines: parsed.errors.map((e) => ({ text: e, pass: false, detail: "fix the check" })) } : evaluate(parsed.lines, attempt.trace);
+      yield { type: "testing", attempt };
+      attempt.trace = opts.measure ? await opts.measure(draft.spell, report) : sample(draft.spell, board, { ms: opts.sampleMs, every: opts.everyMs, script: opts.script });
+      attempt.verdict = parsed.errors.length ? { pass: false, lines: parsed.errors.map((e) => ({ text: e, pass: false, detail: "fix the check" })) } : evaluate(parsed.lines, attempt.trace, opts.measure ? 0 : undefined);
     }
     if (report.ok && attempt.verdict?.pass) {
       yield { type: "attempt", attempt };
-      yield { type: "done", bound: true, attempts, summary: `Bound on attempt ${n}: every check passed on the ghost ${board.short}.` };
+      yield { type: "done", bound: true, attempts, summary: `Bound on attempt ${n}: every check passed.` };
       return;
     }
 
@@ -145,12 +147,17 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
     const cal = attempt.trace ? calibrate(attempt.trace) : undefined;
     const usesPad = /\bpad touch@/.test(draft.spell);
     if (usesPad && cal && (!calibration || cal.idle !== calibration.idle)) {
-      const rising = cal.touched > cal.idle;
-      const believed = draft.params.idle !== undefined ? `${draft.params.idle} → ${draft.params.touched}` : "?";
+      const n = (v: unknown) => Number(v).toLocaleString("en");
       lessons.push(
-        `On this board the touch reading goes ${rising ? "up" : "down"} when touched (${cal.idle} → ${cal.touched}), not ${believed} as assumed. Adjusted the numbers.`,
+        `This touch pad reads ${n(cal.idle)} with no hand and ${n(cal.touched)} when touched. The code expected ${n(draft.params.idle)} and ${n(draft.params.touched)}, so it now uses your pad's numbers.`,
       );
       calibration = cal;
+    }
+    // Nothing moved because the pad never felt a hand: no amount of rewriting fixes that.
+    if (usesPad && attempt.trace && !cal && partPins(board).pad !== undefined) {
+      attempt.lesson = `The touch reading never changed, so it can't tell when the pad is touched. Check the wire on ${pinName(board, partPins(board).pad)}, then try again.`;
+      yield { type: "attempt", attempt };
+      break;
     }
     const tooFew = attempt.verdict?.lines.some((l) => !l.pass && /changes/.test(l.text));
     if (tooFew) {
@@ -165,7 +172,7 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
     }
     attempt.lesson = lessons.join(" ");
     yield { type: "attempt", attempt };
-    draft = offlineConjure(goal, { board, naive: !calibration && (opts.naive ?? true), calibration, tweak: { speed } });
+    draft = offlineConjure(goal, { board, calibration, tweak: { speed } });
   }
   const last = attempts[attempts.length - 1];
   yield {

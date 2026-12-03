@@ -65,6 +65,8 @@ const boot = await p.read("button pressed?");
 ok(boot === 0 || boot === -1, "BOOT button reads (0 = up, -1 = held)", String(boot));
 const duty = await p.read("led pwm@");
 ok(typeof duty === "number", "pwm@ shadow reads back", String(duty));
+const both = await p.readAll(["led pwm@", "pad touch@"]);
+ok(both?.length === 2, "Summon reads the light and the pad in one line", JSON.stringify(both));
 
 // Errors come back as errors, and the board survives them.
 const bad = await link.send("frobnicate");

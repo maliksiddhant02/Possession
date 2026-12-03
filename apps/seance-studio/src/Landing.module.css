@@ -40,37 +40,39 @@
   opacity: calc(1 - var(--side));
 }
 
+/* The same header as Studio and Summon, kept in sight, with the page's own links on the right. */
 .nav {
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  height: 64px;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--line);
-  background: rgba(18, 4, 10, 0.9);
 }
 .links {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   margin-left: auto;
-  font-size: 15px;
 }
-.links a:not(:global(.btn)) {
+.links nav {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+}
+.links nav a {
   color: var(--ink-2);
   transition: color var(--t);
 }
-.links a:not(:global(.btn)):hover {
+.links nav a:hover {
   color: var(--ink);
 }
-/* The two app buttons sit together, set apart from the section links. */
-.ctas {
-  display: flex;
-  gap: 10px;
-  margin-left: 12px;
+@media (max-width: 1000px) {
+  .links nav {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .links {
+    display: none;
+  }
 }
 
 main,
@@ -99,7 +101,7 @@ main,
   margin-left: auto;
 }
 .hero {
-  min-height: calc(100svh - 64px);
+  min-height: calc(100svh - 60px);
   padding-top: 4vh;
   padding-bottom: 4vh;
 }
@@ -432,10 +434,6 @@ ol.list li::before {
 
 /* Narrow screens: the board on top, the copy below it. */
 @media (max-width: 760px) {
-  .links a:not(:global(.btn)),
-  .navAlt {
-    display: none;
-  }
   .scrim::before {
     opacity: 1;
     background: linear-gradient(0deg, rgba(18, 4, 10, 0.97) 0%, rgba(18, 4, 10, 0.92) 55%, rgba(18, 4, 10, 0) 82%);
@@ -466,7 +464,7 @@ ol.list li::before {
   }
   .hero .copy {
     justify-content: flex-end;
-    min-height: calc(100svh - 64px);
+    min-height: calc(100svh - 60px);
     padding-top: 0;
     padding-bottom: 6svh;
   }
