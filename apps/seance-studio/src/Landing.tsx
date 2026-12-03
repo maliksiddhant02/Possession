@@ -1,8 +1,8 @@
 // The landing page is one scroll story over one fixed 3D scene. Native scroll is read without React
 // (scroll.ts); each [data-cam] section owns a camera keyframe. The camera holds while you read and
-// moves in the last part of each section, critically damped, so a wheel step never jerks it.
+// swings round the board between sections, critically damped, so a wheel step never jerks it.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { easing } from "maath";
@@ -22,7 +22,7 @@ const PICKS: Pick[] = [
 ];
 
 const BLOCKED = [
-  { title: "Blink forever, with no pause", why: "It never stops to breathe, so the board would freeze.", spell: ": spin ( -- ) led toggle ;\n' spin haunt\n", board: "esp32-s3" as const },
+  { title: "Blink forever, with no pause", why: "It never pauses, so the chip would freeze.", spell: ": spin ( -- ) led toggle ;\n' spin haunt\n", board: "esp32-s3" as const },
   { title: "Dim a pin that can't dim", why: "Pin 13 on an Arduino Uno can only be on or off.", spell: ": dim ( -- ) 128 onboard pwm! 100 ms ;\n' dim haunt\n", board: "uno" as const },
   { title: "Sneak onto another pin", why: "It tried to use a pin it never asked for.", spell: ": sneak ( -- ) 9 3 - on 100 ms ;\n' sneak haunt\n", board: "esp32-s3" as const },
 ];
@@ -32,6 +32,8 @@ const REAL_CLIP: string | null = null;
 
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
 const HERO = 0, WHY = 1, SPELL = 2, WARD = 3, PRACTICE = 4, REAL = 5, BOARDS_AT = 6, GOAL = 7;
+/** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
+const RIGHT = new Set([WHY, SPELL, REAL, GOAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
 const TYPE_MS = 28;
 
@@ -54,6 +56,8 @@ export function Landing() {
   codeRef.current = code;
   const spelled = useRef<HTMLElement>(null);
   const shown = useRef(0);
+  const asked = useRef(0);
+  const scrim = useRef<HTMLDivElement>(null);
 
   // The board always runs the current wish, with a hand drifting over the pad now and then.
   useEffect(() => {
@@ -82,7 +86,10 @@ export function Landing() {
 
   const planchette = useMemo(
     () => (): PlanchetteState => {
-      if (scroll.f >= WARD && scroll.f < PRACTICE) return { char: " ", verdict: within(WARD) > 0.25 ? "no" : null };
+      if (scroll.f >= WARD && scroll.f < PRACTICE) {
+        // Each bad idea you pick lifts the planchette, which comes back down on NO.
+        return { char: " ", verdict: within(WARD) > 0.25 && performance.now() - asked.current > 350 ? "no" : null };
+      }
       if (scroll.f >= SPELL && scroll.f < WARD) {
         const c = codeRef.current;
         if (shown.current >= c.length) return { char: " ", verdict: "yes" };
@@ -102,10 +109,10 @@ export function Landing() {
     <div className={styles.page}>
       <div className={styles.stage} aria-hidden>
         <Bench spec={spec} source={runner.source} parts={[...new Set<PartId>([...cast.parts, "pad"])]} showHand controls={false} planchette={planchette}>
-          <ScrollRig spec={spec} />
+          <ScrollRig spec={spec} scrim={scrim} />
         </Bench>
       </div>
-      <div className={styles.scrim} aria-hidden />
+      <div ref={scrim} className={styles.scrim} aria-hidden />
 
       <header className={styles.nav}>
         <Logo />
@@ -154,14 +161,20 @@ export function Landing() {
 
         <Section i={WHY} id="why">
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
-          <p className={styles.body}>A chatbot gives you code, then leaves you to install the Arduino tools, compile, flash the chip and wait 30 to 90 seconds every time you change a word. If the code is wrong, you find out when the chip freezes.</p>
-          <p className={styles.body}>Possession checks the code against your exact board, tries it on a 3D copy so you see what will happen, then sends it to the running chip in under a second. No compiling, no flashing, no waiting.</p>
+          <p className={styles.body}>A chatbot gives you code. Then, every time you change a word, you:</p>
+          <ul className={styles.list}>
+            <li>copy it into the Arduino tools</li>
+            <li>compile it and flash the chip</li>
+            <li>wait 30 to 90 seconds</li>
+            <li>find out if it freezes</li>
+          </ul>
+          <p className={styles.body}>With Possession you just change the word. The new code is checked, tried on a 3D copy and running on the chip in under a second.</p>
         </Section>
 
         <Section i={SPELL} id="spell">
           <h2 className={styles.display2}>First, it writes the code</h2>
           <p className={styles.said}>“{cast.wish}”</p>
-          <p className={styles.body}>Your words become a short program in Forth, a language small enough for the chip to run the moment it arrives. Nothing to compile or install. The planchette spells it out letter by letter, like at a séance.</p>
+          <p className={styles.body}>Your words become a short program in Forth, a language small enough for the chip to run the moment it arrives. The planchette spells it out, like at a séance.</p>
           <pre className={styles.code}>
             <code ref={spelled} />
             <span className={styles.caret} aria-hidden />
@@ -171,18 +184,29 @@ export function Landing() {
 
         <Section i={WARD} id="ward">
           <h2 className={styles.display2}>A safety check stops bad code</h2>
-          <p className={styles.body}>We call it the Ward. It reads every program before your chip does, and anything that could freeze the chip or use the wrong pin is blocked, with the reason in plain words. Pick a bad idea to see it caught.</p>
-          <WardDemo />
+          <p className={styles.body}>We call it the Ward. It reads every program before your chip does, and refuses anything that could freeze the chip or use the wrong pin. Try to get one of these past it.</p>
+          <WardDemo onAsk={() => (asked.current = performance.now())} />
         </Section>
 
         <Section i={PRACTICE}>
           <h2 className={styles.display2}>It tries it on a 3D copy</h2>
-          <p className={styles.body}>The board on this page is that practice board: a working 3D copy of a real one. Every program runs here first, so you see what will happen before your chip does it. That light is running the code you just watched being spelled.</p>
+          <p className={styles.body}>That's the board on this page, running the code you just watched being spelled. Before your chip gets anything, you can:</p>
+          <ul className={styles.list}>
+            <li>watch the lights and motor move</li>
+            <li>hold a hand over the touch pad</li>
+            <li>press the button</li>
+            <li>hear the buzzer</li>
+          </ul>
         </Section>
 
         <Section i={REAL}>
           <h2 className={styles.display2}>Then your real chip does it</h2>
-          <p className={styles.body}>Plug an ESP32 into USB in Chrome or Edge. Press Set up board once, then Upload, and it runs in under a second, updating as you change your words. Keep on board, and it runs with no computer at all.</p>
+          <ol className={styles.list}>
+            <li>Plug an ESP32 into USB, in Chrome or Edge.</li>
+            <li>Press Set up board. You only do this once.</li>
+            <li>Press Upload. It runs in under a second, and updates as you change your words.</li>
+            <li>Press Keep on board, and it runs with no computer at all.</li>
+          </ol>
           <RealClip />
         </Section>
 
@@ -209,7 +233,13 @@ export function Landing() {
         <Section i={GOAL}>
           <h2 className={styles.display2}>Or give it a goal</h2>
           <p className={styles.said}>“glow brighter the closer my hand gets”</p>
-          <p className={styles.body}>That's Summon, our second app. It writes a program, tests it by moving a hand toward the touch pad, measures the light, and keeps fixing the code until it works. The rings over the pad are that hand.</p>
+          <p className={styles.body}>That's a job for Summon, our second app. It:</p>
+          <ol className={styles.list}>
+            <li>writes a program</li>
+            <li>moves a hand toward the touch pad</li>
+            <li>measures the light</li>
+            <li>fixes the code, and tries again until it works</li>
+          </ol>
           <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
             Try Summon
           </a>
@@ -248,7 +278,7 @@ function Section({ i, id, className, children }: { i: number; id?: string; class
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${className ?? ""}`}>
+    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${RIGHT.has(i) ? styles.right : ""} ${className ?? ""}`}>
       <div className={styles.copy}>{children}</div>
     </section>
   );
@@ -276,28 +306,34 @@ function Wish({ onWish }: { onWish: (text: string) => void }) {
   );
 }
 
-function WardDemo() {
+/** Pick a bad idea: the planchette goes to NO, the idea is crossed out, and the board says why. */
+function WardDemo({ onAsk }: { onAsk: () => void }) {
   const [i, setI] = useState(0);
   const b = BLOCKED[i];
-  const report = useMemo(() => ward(b.spell, BOARDS[b.board]), [b]);
+  const blocked = useMemo(() => !ward(b.spell, BOARDS[b.board]).ok, [b]);
   return (
     <>
       <div className={styles.bad} role="group" aria-label="Bad ideas">
         {BLOCKED.map((x, k) => (
-          <button key={x.title} type="button" aria-pressed={k === i} onClick={() => setI(k)}>
+          <button
+            key={x.title}
+            type="button"
+            aria-pressed={k === i}
+            className={k === i && blocked ? styles.struck : undefined}
+            onClick={() => {
+              setI(k);
+              onAsk();
+            }}
+          >
             {x.title}
           </button>
         ))}
       </div>
-      <div className={styles.receipt} aria-live="polite">
-        <pre>
-          <code>{b.spell.trim()}</code>
-        </pre>
-        <div className={styles.stamp} key={i}>
-          <strong>{report.ok ? "Allowed" : "Blocked"}</strong>
-          <span>{b.why}</span>
-        </div>
-      </div>
+      <p className={styles.refusal} aria-live="polite">
+        <span key={i}>
+          <strong>{blocked ? "No." : "Yes."}</strong> {b.why}
+        </span>
+      </p>
     </>
   );
 }
@@ -326,65 +362,79 @@ function Footprint({ spec }: { spec: BoardSpec }) {
 
 // ── the camera ────────────────────────────────────────────────────────────────
 
-type Key = { pos: [number, number, number]; look: [number, number, number]; light: string; glow: number };
+/** What the camera looks at (mm) and where it stands: degrees round from the front (minus is the left
+ *  side), degrees up, and how far back. */
+type Key = { at: [number, number, number]; round: number; up: number; far: number; light: string; glow: number };
 
-/** One keyframe per section, in mm around the bench. `c` is the bench centre, `p` the touch pad. */
+const WARM = "#f6e6c8";
+
+/** One keyframe per section. `c` is the bench centre, `p` the touch pad. */
 function keys(c: number, p: [number, number]): Key[] {
   return [
-    { pos: [c + 30, 250, 300], look: [c - 75, 0, -15], light: "#f6e6c8", glow: 0 }, // hero: whole board, right of the copy
-    { pos: [c + 120, 120, 170], look: [c - 100, 4, 0], light: "#f6e6c8", glow: 0 }, // why: low and close on the chip and its USB lead
-    { pos: [c - 10, 150, 150], look: [c - 70, 0, -60], light: "#f6e6c8", glow: 0 }, // spell: over the alphabet
-    { pos: [c + 10, 300, 70], look: [c - 50, 0, -100], light: "#ff6a55", glow: 1.4 }, // ward: down onto YES / NO, red
-    { pos: [c + 130, 75, 120], look: [c - 75, 6, 0], light: "#f6e6c8", glow: 0 }, // practice: low along the breadboard
-    { pos: [c - 150, 85, 130], look: [c - 95, 6, -5], light: "#bcd6ff", glow: 0.6 }, // real: the chip and its USB cable
-    { pos: [c + 10, 480, 220], look: [c - 115, 0, 0], light: "#f6e6c8", glow: 0 }, // boards: high and wide
-    { pos: [p[0] + 70, 70, p[1] + 100], look: [p[0] - 60, 2, p[1]], light: "#f6e6c8", glow: 0 }, // goal: the pad and its rings
+    { at: [c, 0, -10], round: 16, up: 37, far: 410, light: WARM, glow: 0 }, // hero: the whole board
+    { at: [c - 12, 6, 0], round: -42, up: 30, far: 275, light: WARM, glow: 0 }, // why: the chip, from the left
+    { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
+    { at: [c + 62, 0, -120], round: 18, up: 58, far: 260, light: "#ff6a55", glow: 1.4 }, // ward: down onto NO, red
+    { at: [c + 5, 8, 0], round: 52, up: 22, far: 250, light: WARM, glow: 0 }, // practice: low along the breadboard
+    { at: [c - 28, 8, 0], round: -54, up: 28, far: 265, light: "#bcd6ff", glow: 0.6 }, // real: the chip and its USB cable
+    { at: [c, 0, 0], round: 8, up: 62, far: 560, light: WARM, glow: 0 }, // boards: high and wide
+    { at: [p[0], 8, p[1]], round: -34, up: 30, far: 235, light: WARM, glow: 0 }, // goal: the pad and its rings
   ];
 }
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
-/** Hold for the first half of a section, then move. */
-const hold = (t: number) => smooth(Math.min(1, Math.max(0, (t - 0.5) / 0.5)));
+/** Hold while a section is being read, and move in the gap before the next. 0 and 1 are the middles of the two sections. */
+const hold = (t: number) => smooth(Math.min(1, Math.max(0, (t - 0.2) / 0.6)));
+const RAD = Math.PI / 180;
 
-function ScrollRig({ spec }: { spec: BoardSpec }) {
+function ScrollRig({ spec, scrim }: { spec: BoardSpec; scrim: RefObject<HTMLDivElement | null> }) {
   const L = useMemo(() => benchLayout(spec), [spec]);
   const centre = (L.bounds.minX + L.bounds.maxX) / 2;
   const pad = L.parts.pad ?? [0, 0, 0];
   const K = useMemo(() => keys(centre, [pad[0], pad[2]]), [centre, pad]);
   // `?snap` in the URL jumps straight to each keyframe, for tuning shots and recording the video.
   const reduce = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches || location.search.includes("snap"), []);
-  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), pos: new THREE.Vector3(), look: new THREE.Vector3(), ca: new THREE.Color(), cb: new THREE.Color() }), []);
-  const look = useRef<THREE.Vector3 | null>(null);
+  const tint = useMemo(() => ({ a: new THREE.Color(), b: new THREE.Color() }), []);
+  // The camera's own numbers, eased one by one, so moving between sections swings it round the board.
+  const now = useRef<Record<"x" | "y" | "z" | "round" | "up" | "far" | "side", number> | null>(null);
   const light = useRef<THREE.PointLight>(null);
 
   useEffect(() => trackScroll(), []);
 
   useFrame(({ camera, size }, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30);
-    const i = Math.max(0, Math.min(Math.floor(scroll.f), K.length - 2));
-    const t = reduce ? Math.round(Math.min(1, scroll.f - i)) : hold(Math.min(1, scroll.f - i));
+    const at = Math.min(K.length - 1, Math.max(0, scroll.f - 0.5));
+    const i = Math.min(Math.floor(at), K.length - 2);
+    const t = reduce ? Math.round(at - i) : hold(at - i);
     const k0 = K[i];
     const k1 = K[i + 1];
-    tmp.pos.lerpVectors(tmp.a.fromArray(k0.pos), tmp.b.fromArray(k1.pos), t);
-    tmp.look.lerpVectors(tmp.a.fromArray(k0.look), tmp.b.fromArray(k1.look), t);
-    // Narrow screens: the copy sits below the board, not beside it, so undo the sideways offset,
-    // pull back to fit the width, and raise the subject into the top half.
-    if (size.width < 760) {
-      tmp.look.x += 70;
-      tmp.look.z += 45;
-      tmp.pos.sub(tmp.look).multiplyScalar(1.9).add(tmp.look);
-    }
-    if (!look.current) {
-      look.current = tmp.look.clone();
-      camera.position.copy(tmp.pos);
-    }
-    const st = reduce ? 0.001 : 0.5;
-    easing.damp3(camera.position, tmp.pos, st, dt);
-    easing.damp3(look.current, tmp.look, st, dt);
-    camera.lookAt(look.current);
+    const mix = (a: number, b: number) => a + (b - a) * t;
+    const goal = {
+      x: mix(k0.at[0], k1.at[0]),
+      y: mix(k0.at[1], k1.at[1]),
+      z: mix(k0.at[2], k1.at[2]),
+      round: mix(k0.round, k1.round),
+      up: mix(k0.up, k1.up),
+      far: mix(k0.far, k1.far),
+      side: mix(RIGHT.has(i) ? -1 : 1, RIGHT.has(i + 1) ? -1 : 1),
+    };
+    const n = (now.current ??= { ...goal });
+    for (const key of Object.keys(goal) as (keyof typeof goal)[]) easing.damp(n, key, goal[key], reduce ? 0.001 : 0.45, dt);
+
+    // Narrow screens put the copy below the board, so stand further back and raise the board instead.
+    const narrow = size.width < 760;
+    const far = n.far * (narrow ? 1.5 : 1);
+    const flat = Math.cos(n.up * RAD) * far;
+    camera.position.set(n.x + Math.sin(n.round * RAD) * flat, n.y + Math.sin(n.up * RAD) * far, n.z + Math.cos(n.round * RAD) * flat);
+    camera.lookAt(n.x, n.y, n.z);
+    // Slide the picture, not the camera, to clear the copy: the board stays what we're looking at.
+    const { width: w, height: h } = size;
+    (camera as THREE.PerspectiveCamera).setViewOffset(w, h, narrow ? 0 : -n.side * w * 0.21, narrow ? h * 0.24 : 0, w, h);
+    scrim.current?.style.setProperty("--side", n.side.toFixed(3));
+
     const l = light.current;
     if (l) {
-      easing.dampC(l.color, tmp.ca.set(k0.light).lerp(tmp.cb.set(k1.light), t), 0.4, dt);
+      easing.dampC(l.color, tint.a.set(k0.light).lerp(tint.b.set(k1.light), t), 0.4, dt);
       l.intensity += (k0.glow + (k1.glow - k0.glow) * t - l.intensity) * Math.min(1, dt * 4);
     }
   });

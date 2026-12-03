@@ -1,8 +1,7 @@
 // One clear answer, "Safe to run" or "Blocked", with the reason. The six checks are there for
-// anyone who opens the details.
+// anyone who asks why.
 
 import type { WardReport } from "@possession/core";
-import { I } from "./Icons.tsx";
 import styles from "./Safety.module.css";
 
 const PLAIN: Record<string, string> = {
@@ -16,32 +15,31 @@ const PLAIN: Record<string, string> = {
 
 export function Safety({ report, compact, reason }: { report?: WardReport; compact?: boolean; reason?: string }) {
   if (!report) return null;
-  const fail = report.firstFailure;
+  const verdict = <span className={styles.title}>{report.ok ? "Safe to run" : "Blocked"}</span>;
   return (
-    <div className={`${styles.card} ${report.ok ? styles.ok : styles.bad}`}>
-      <div className={styles.head}>
-        <span className={styles.icon}>{report.ok ? <I.check size={18} /> : <I.cross size={18} />}</span>
-        <div>
-          <div className={styles.title}>{report.ok ? "Safe to run" : "Blocked"}</div>
-          {!report.ok && <div className={styles.reason}>{reason ?? fail?.detail}</div>}
-        </div>
-      </div>
-      {!compact && (
-        <details className={styles.details}>
-          <summary>What was checked</summary>
+    <div className={`${styles.safety} ${report.ok ? styles.ok : styles.blocked}`}>
+      {compact ? (
+        verdict
+      ) : (
+        <details>
+          <summary>
+            {verdict}
+            <span className={styles.why}>Why?</span>
+          </summary>
           <ul>
             {(["words", "caps", "pins", "stack", "loops", "rehearsal"] as const).map((id) => {
               const c = report.checks.find((x) => x.id === id);
               return (
-                <li key={id} className={!c ? styles.skip : c.ok ? styles.pass : styles.no}>
-                  <span>{!c ? <I.minus size={14} /> : c.ok ? <I.check size={14} /> : <I.cross size={14} />}</span>
+                <li key={id} className={!c ? styles.skip : c.ok ? undefined : styles.no}>
                   {PLAIN[id]}
+                  {!c ? " (not checked)" : c.ok ? "" : " (failed)"}
                 </li>
               );
             })}
           </ul>
         </details>
       )}
+      {!report.ok && <p className={styles.reason}>{reason ?? report.firstFailure?.detail}</p>}
     </div>
   );
 }

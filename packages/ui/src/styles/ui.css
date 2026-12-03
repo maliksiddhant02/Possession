@@ -124,9 +124,27 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+/* A planchette you slide along a line. */
 .range {
+  appearance: none;
   width: 100%;
-  accent-color: var(--accent);
+  height: 40px;
+  margin: 0;
+  background: linear-gradient(var(--line-2), var(--line-2)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f4e3e3' d='M16 2.5c5.2 6.2 12.5 12.6 12.5 19.2A7.8 7.8 0 0 1 16 27.9a7.8 7.8 0 0 1-12.5-6.2C3.5 15.1 10.8 8.7 16 2.5Z'/%3E%3Ccircle cx='16' cy='17.8' r='4.3' fill='%231a0810'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.range::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f4e3e3' d='M16 2.5c5.2 6.2 12.5 12.6 12.5 19.2A7.8 7.8 0 0 1 16 27.9a7.8 7.8 0 0 1-12.5-6.2C3.5 15.1 10.8 8.7 16 2.5Z'/%3E%3Ccircle cx='16' cy='17.8' r='4.3' fill='%231a0810'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .status {
@@ -141,31 +159,6 @@
 }
 .status--bad {
   color: var(--bad);
-}
-
-.tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-}
-.tab {
-  flex: 1;
-  height: 38px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  background: transparent;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--t), border-color var(--t);
-}
-.tab:hover {
-  color: var(--ink);
-}
-.tab[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
 }
 
 .toast {
@@ -193,8 +186,7 @@
 
 /* Touch screens: every control at least 44px to hit. */
 @media (pointer: coarse) {
-  .btn,
-  .tab {
+  .btn {
     min-height: 44px;
   }
   .btn--icon {

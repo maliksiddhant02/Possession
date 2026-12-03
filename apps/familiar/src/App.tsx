@@ -218,7 +218,7 @@ export function App() {
               .filter((s) => !/stop|possessed|SOS/.test(s))
               .slice(0, 4)
               .map((s) => (
-                <button key={s} type="button" className={styles.example} onClick={() => setGoal(s)}>
+                <button key={s} type="button" className={styles.example} aria-pressed={goal === s} onClick={() => setGoal(s)}>
                   {s}
                 </button>
               ))}

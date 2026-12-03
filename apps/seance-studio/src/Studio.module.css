@@ -27,108 +27,73 @@
   line-height: 1.1;
   color: var(--ink);
 }
-/* Parts and behaviours are printed lists, not boxes: rules between rows, the name in the
-   board's own type, and the chosen row marked by the planchette's lens. */
+/* Parts and behaviours are plain lists in the board's own type. The chosen one is a bone plaque, like
+   YES and NO on the board. */
+.behaviours,
 .partGrid {
   display: flex;
   flex-direction: column;
+  margin: 8px -10px 0;
+}
+.bCard,
+.partCard {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  color: var(--ink-2);
+  cursor: grab;
+  transition: color var(--t), background var(--t);
+}
+.bCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 .partCard {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
-  padding: 10px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: transparent;
-  text-align: left;
-  cursor: grab;
-  transition: color var(--t);
-}
-.partCard:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-.partCard:hover:not(:disabled) .partName {
-  color: var(--ink);
 }
 .added {
   cursor: pointer;
 }
+.bCard:disabled,
+.partCard:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.bCard:hover:not(:disabled),
+.partCard:hover:not(:disabled) {
+  background: rgba(244, 227, 227, 0.07);
+  color: var(--ink);
+}
+.bCard[aria-pressed="true"],
+.partCard[aria-pressed="true"],
+.bCard[aria-pressed="true"]:hover:not(:disabled),
+.partCard[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--velvet);
+}
+.bName,
 .partName {
   font-family: var(--display);
   font-size: 21px;
   line-height: 1.15;
-  color: var(--ink-2);
-}
-.partState {
-  font-size: 13px;
-  color: var(--accent-text);
-}
-.added .partState {
-  color: var(--muted);
-}
-
-.behaviours {
-  display: flex;
-  flex-direction: column;
-}
-.bCard {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 11px 0 11px 28px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: transparent;
-  text-align: left;
-  cursor: grab;
-}
-.bCard:last-child {
-  border-bottom: 1px solid var(--line);
-}
-/* The planchette's lens: an empty ring on hover, the crimson eye on the chosen row. */
-.bCard::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 17px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  transition: border-color var(--t), background var(--t);
-}
-.bCard:hover:not(:disabled)::before {
-  border-color: var(--line-2);
-}
-.bCard:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-.bOn::before,
-.bOn:hover:not(:disabled)::before {
-  border-color: var(--ink);
-  background: radial-gradient(circle, var(--accent) 0 3px, transparent 3.5px);
-}
-.bName {
-  font-family: var(--display);
-  font-size: 21px;
-  line-height: 1.15;
-  color: var(--ink-2);
-  transition: color var(--t);
-}
-.bCard:hover:not(:disabled) .bName,
-.bOn .bName {
-  color: var(--ink);
 }
 .bAbout {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
-  color: var(--muted);
+}
+.partState {
+  font-size: 14px;
+}
+.partCard:not(.added, :disabled) .partState {
+  color: var(--accent-text);
 }
 
 .stage {
@@ -261,19 +226,19 @@
 }
 .section h3 {
   flex: 1;
-  font-size: 18px;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.05;
 }
 .sectionHead {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--ink-2);
-}
-.sectionHead h3 {
-  color: var(--ink);
 }
 .text {
-  font-size: 14px;
+  margin-top: -6px;
+  font-size: 16px;
   color: var(--ink-2);
 }
 .segment {
@@ -297,16 +262,53 @@
 .segment button:hover {
   color: var(--ink);
 }
-.segment button[aria-pressed="true"] {
+.segment button[aria-pressed="true"],
+.segment button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--ink);
 }
-.ends {
+/* One of a few: the chosen one is a plaque, as in the lists. */
+.choice {
   display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px -10px 0;
+}
+.choice button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  font-family: var(--display);
+  font-size: 20px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color var(--t), background var(--t);
+}
+.choice button:hover {
+  color: var(--ink);
+}
+.choice button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--velvet);
+}
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--display);
+  font-size: 20px;
+  color: var(--ink-2);
+}
+/* The safety verdict stays in sight at the foot of the panel. */
+.verdict {
+  position: sticky;
+  bottom: -16px;
+  margin: auto -16px -16px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
 }
 .swatches {
   display: flex;

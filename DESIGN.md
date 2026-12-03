@@ -133,7 +133,7 @@ components:
 
 A spirit board printed in pale bone on near-black velvet, lit by one crimson. The 3D board is velvet-black with bone lettering, faint traces and crimson via dots; YES and NO are pale plaques and the planchette's lens is crimson. The system refuses the grey SaaS hero, the feature-card grid and numbered steps. The story (wish, planchette spells the code, the Ward checks it, the bench runs it, a real chip obeys) is told by one 3D board that the page scrolls over, not by a list of boxes. The circuit-board idea survives only as faint traces and via dots; it is no longer a gold-pad PCB.
 
-Density is calm and tool-like. The landing is a scroll story over one fixed, full-viewport 3D canvas; the copy sits in a left column behind a fixed scrim gradient and each section moves the camera. The Studio and Summon apps are three-column workbenches in the same material. Everything is dark, flat and printed; depth comes from tonal layers of velvet, not from lifted cards.
+Density is calm and tool-like. The landing is a scroll story over one fixed, full-viewport 3D canvas; the copy sits on the left or right behind a scrim gradient, and the camera swings round the board to the other side. The Studio and Summon apps are three-column workbenches in the same material. Everything is dark, flat and printed; depth comes from tonal layers of velvet, not from lifted cards.
 
 **Key Characteristics:**
 - 60 / 30 / 10: velvet ground, bone ink, crimson as the one action colour.
@@ -147,7 +147,7 @@ Density is calm and tool-like. The landing is a scroll story over one fixed, ful
 Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), bone carries every word (30), crimson is rare and always actionable (10).
 
 ### Primary
-- **Crimson** (#c72c41): the action colour. Primary buttons, focus ring, caret, selected tab and pick underlines, the selection dot, the logo's eye, the planchette lens. Hover lifts to #db4257. Text on crimson is pale bone (#f4e3e3, 4.6:1). Crimson as small text on velvet uses the lighter **Crimson Text** (#ea6b7e): the italic "said" line, the select chevron, transmitted console lines.
+- **Crimson** (#c72c41): the action colour. Primary buttons, focus ring, caret, selected tab and pick underlines, the selection dot, the planchette lens. Hover lifts to #db4257. Text on crimson is pale bone (#f4e3e3, 4.6:1). Crimson as small text on velvet uses the lighter **Crimson Text** (#ea6b7e): the italic "said" line, the select chevron, transmitted console lines.
 
 ### Neutral
 - **Velvet** (#12040a): page ground and the stage behind the 3D bench. Deeper (#0b0206) for inputs, console and top bar; lit (#26101a) for gradient highlights.
@@ -193,7 +193,7 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 
 ## Layout
 
-The landing gutter is fluid (clamp(20px, 5vw, 72px)). It is a 64px sticky nav over seven `[data-cam]` sections (hero 130vh, the rest 140vh), each owning a camera keyframe. There is no tall spelling section. The copy column is max 500px on the left, sticky while the camera holds, behind a fixed scrim (velvet at 94% on the left edge fading to clear at 56%). Under 760px the copy scrolls normally under the board, the scrim turns vertical (strongest at the bottom), and the camera centres the board and pulls back.
+The landing gutter is fluid (clamp(20px, 5vw, 72px)). It is a 64px sticky nav over seven `[data-cam]` sections (hero 130vh, the rest 140vh), each owning a camera keyframe. There is no tall spelling section. The copy column is max 500px, on the left or the right (`RIGHT` in Landing.tsx), behind a scrim on the same side (velvet at 94% at the edge fading to clear at 56%). Under 760px the copy scrolls normally under the board, the scrim turns vertical (strongest at the bottom), and the camera centres the board and pulls back.
 
 Studio is a fixed three-column grid (290px, flexible, 340px) under a 60px top bar that wraps under 900px. The left column is one flow: the "What should it do?" typing box, then "Or pick one" behaviours, then "Parts on the board" folded in a `<details>`. There is no first-run hint card. Summon follows the same shape: the goal, Start directly under it, "Or try one" examples, then the checks and the "show each attempt" switch folded into "How it knows it worked". Spacing rhythm is 6 / 8 / 12 / 16 / 24px. Touch targets are 38px in apps with a 44px minimum on `pointer: coarse` (buttons, tabs, icon buttons) and 44px always on the landing wish field and picks; the Summon checkbox is 22px inside a 44px row.
 
@@ -212,7 +212,7 @@ Flat and tonal. Depth is layered velvet tones (deep, ground, panel, raised) and 
 
 ## Shapes
 
-Small, board-like corners: 4px on buttons and selects; 6px on panels and the drop overlay. Lists, verdicts, receipts, picks and the written lines carry no radius or border; only the selection ring and status dots are round. Receipts carry a pin-1 dot. The logo `Mark` is a bone planchette, point up, with the lens cut out and a crimson eye in it (32 box, shown at 22px). The favicon is the same planchette on a #12040a rounded square with a larger eye.
+Small, board-like corners: 4px on buttons and selects; 6px on panels and the drop overlay. Lists, verdicts, receipts, picks and the written lines carry no radius or border; only status dots are round; the chosen plaque has 4px corners. Receipts carry a pin-1 dot. The logo `Mark` is a bone planchette, point up, with the lens cut out (32 box, shown at 28px). The favicon is the same planchette on a #12040a rounded square with a larger eye.
 
 ## Components
 
@@ -223,13 +223,19 @@ Small, board-like corners: 4px on buttons and selects; 6px on panels and the dro
 - **Focus:** 2px crimson outline, 2px offset. 44px minimum on coarse pointers.
 
 ### Picks and rows
-Choices are printed, not chipped. In the apps, behaviours and parts are rows (11px vertical padding, `--line` rule above, 28px left for the lens); behaviour names are IM Fell 21px, Summon examples are IM Fell, and attempts are rows under a rule. Segment controls are underlined text options (2px crimson underline when chosen). On the landing, picks are plain 15px/600 words, 44px tall, with a crimson underline when chosen; the Ward bad ideas are 48px rows with the lens in orange.
+Choices are printed in IM Fell with no rules between them. The chosen one is a **plaque**: bone fill, velvet text, 4px corners, like YES and NO on the board. It marks behaviours, parts, the light choice, Summon's examples and the landing picks. Tabs (Behaviours / Parts, Settings / Code) are underlined in crimson instead, so a tab never looks like a choice. Hover tints a row 7% bone.
+
+### Lists
+Landing lists point with a small planchette. Steps that happen in order are numbered in IM Fell, in crimson text. Sections use a list when they name several things, not a paragraph.
+
+### Slider
+A bone planchette on a thin line, with the two ends named beside it (Slow, Fast).
 
 ### Inputs / Fields
 Selects keep the deep-velvet fill, 26% bone border and 4px corners; placeholders use muted bone; focus is a crimson border plus soft crimson halo; the chevron is crimson text. Inputs that ask "what should it do" (the landing wish, the Studio prompt) are written lines: underline only (`--line-2`, bone on focus), IM Fell text, with the action pad beside them.
 
 ### Verdict
-The single status element: a printed word in IM Fell 26px (green "Safe to run" or orange "Blocked") with a small icon and a reason line, above a 1px rule, then expandable checks. No tinted box. A block recoils it once (translateX, 420ms). Summon's win/lose result is the same at 28px; the landing Ward stamp is 30px.
+The single status element: a printed word in IM Fell 24px (green "Safe to run" or orange "Blocked") at the foot of Studio's right panel, always in sight, with the reason when it's blocked. "Why?" opens the checks as plain lines, with no ticks. No tinted box. A block recoils it once (translateX, 420ms). Summon's win/lose result is the same at 28px.
 
 ### Status text
 State is shown as coloured words (muted, green, orange) with no pill or background; a 9px dot may precede them.
@@ -241,7 +247,7 @@ Secondary controls (Parts on the board, How it knows it worked, Edit checks, Sho
 Top bar on deep velvet, 60px, bottom hairline; the wordmark links home (the TopBar `home` prop; Summon passes the Studio URL). App switcher tabs are muted with a crimson underline when active. Landing nav is sticky, 64px, translucent velvet.
 
 ### The Scroll Story (landing)
-One fixed 3D canvas and seven `[data-cam]` sections in order: hero, spell, ward, practice, real board, boards, goal. Each owns a camera keyframe (position, look-at, light colour, glow). Progress is a float section index read by scroll.ts at the viewport middle. The camera holds for the first half of a section, then eases to the next keyframe (smoothstep), critically damped (maath `easing.damp3`, 0.5s). Light colour is per section and turns orange on the Ward. A `?snap` URL switch snaps the camera for tuning and recording; reduced motion does the same. A video slot (`REAL_CLIP`, currently empty and showing a dev-only placeholder) is reserved for real ESP32 footage.
+One fixed 3D canvas and seven `[data-cam]` sections in order: hero, spell, ward, practice, real board, boards, goal. Each owns a camera keyframe: what it looks at, how far round, up and back it stands, light colour and glow. Progress is a float section index read by scroll.ts at the viewport middle. The camera holds while a section is read and orbits to the next keyframe in the gap between them, critically damped (maath `easing.damp`, 0.45s). It visits both sides of the board. Light colour is per section and turns orange on the Ward. A `?snap` URL switch snaps the camera for tuning and recording; reduced motion does the same. A video slot (`REAL_CLIP`, currently empty and showing a dev-only placeholder) is reserved for real ESP32 footage.
 
 ### Printed-in headings
 Each section prints on first reach: the heading wipes in left to right (clip-path inset, 1100ms), then the rest of the copy settles in (opacity, 700ms, 350ms delay). It happens once.
@@ -252,8 +258,8 @@ A 3D planchette with a crimson lens. The spelling does not scrub with scroll: re
 ### Proximity rings
 On the practice board the ghost hand is replaced by three thin bone rings over the touch pad. They descend and tighten as the simulated hand gets nearer, and fade out when it leaves.
 
-### The Receipt
-Mono header and code between two 26% bone rules, with a pin-1 dot. Below it, after a hairline, an orange "Blocked" stamp in IM Fell 30px settles in.
+### The refusal (landing Ward section)
+Three bad ideas in IM Fell italic. Picking one lifts the planchette, which comes back down on NO; then an orange ink stroke crosses the idea out and the board answers "No." with the reason.
 
 ## Do's and Don'ts
 
@@ -261,7 +267,7 @@ Mono header and code between two 26% bone rules, with a pin-1 dot. Below it, aft
 - **Do** use crimson (#c72c41) only for pressable and selected things; use #ea6b7e when crimson must be small text.
 - **Do** write one vocabulary: "practice board", "Blocked" for Ward stops, "Stopped" only when the user pauses.
 - **Do** print the Safety verdict as a word above a rule; other state is coloured words.
-- **Do** divide lists with 1px rules and mark selection with the lens ring.
+- **Do** mark the chosen thing with a bone plaque. No rings, dots or ruled rows.
 - **Do** use the motion grammar: camera shots between sections, planchette glide and recoil, print-in headings, 160ms eased state changes (cubic-bezier(0.16, 1, 0.3, 1)).
 - **Do** honour reduced motion: durations collapse to 0.001ms (base.css) and the landing camera snaps.
 - **Do** keep IM Fell for display, panel questions and the board texture, Mona Sans for UI, mono for code and pin names.

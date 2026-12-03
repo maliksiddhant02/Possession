@@ -1,67 +1,48 @@
 /* The verdict is printed, like YES and NO on the board: a word in the board's type, no box. */
-.card {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.bad {
+.blocked {
   animation: recoil 420ms var(--ease);
 }
-.head {
+.safety summary {
   display: flex;
-  gap: 10px;
   align-items: baseline;
+  justify-content: space-between;
+  min-height: 32px;
+  list-style: none;
+  cursor: pointer;
 }
-.icon {
-  display: inline-flex;
-  flex: none;
-  transform: translateY(2px);
-}
-.ok .icon,
-.ok .title {
-  color: var(--ok);
-}
-.bad .icon,
-.bad .title {
-  color: var(--bad);
+.safety summary::-webkit-details-marker {
+  display: none;
 }
 .title {
   font-family: var(--display);
-  font-size: 26px;
-  line-height: 1.05;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--ok);
+}
+.blocked .title {
+  color: var(--bad);
+}
+.why {
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+summary:hover .why {
+  color: var(--ink);
 }
 .reason {
   margin-top: 4px;
   font-size: 15px;
-  color: var(--ink-2);
+  color: var(--ink);
 }
-.details {
-  margin-top: 12px;
-  font-size: 14px;
-}
-.details summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.details ul {
-  margin: 10px 0 0;
+.safety ul {
+  margin: 8px 0 4px;
   padding: 0;
   list-style: none;
-}
-.details li {
-  display: flex;
-  gap: 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-}
-.details li span {
-  display: inline-flex;
-  flex: none;
-  width: 16px;
-  margin-top: 3px;
-}
-.pass span {
-  color: var(--ok);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink-2);
 }
 .no {
   color: var(--bad);

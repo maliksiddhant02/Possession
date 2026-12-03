@@ -49,7 +49,7 @@ import {
   type ConsoleLine,
   type GuideStep,
 } from "@possession/ui";
-import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour, type IconName } from "./blocks.ts";
+import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour } from "./blocks.ts";
 import { SetupBoard } from "./SetupBoard.tsx";
 import setupStyles from "./SetupBoard.module.css";
 import { demoChip } from "./demoChip.ts";
@@ -73,11 +73,6 @@ const GUIDE: GuideStep[] = [
   { target: "settings", title: "Adjust it here", body: "Change the speed, colour or light. The safety check reads every change before it runs, and the Code tab shows the code." },
   { target: "upload", title: "Send it to a real chip", body: "Plug in an ESP32 and press Upload. No board? Pick the demo chip to watch the upload anyway." },
 ];
-
-function Icon({ name, size }: { name: IconName; size?: number }) {
-  const C = I[name as keyof typeof I] ?? I.blink;
-  return <C size={size} />;
-}
 
 export function Studio({ shared }: { shared?: string }) {
   const [boardId, setBoardId] = useState<BoardId>(() => (localStorage.getItem("possession.board") as BoardId) || "esp32-s3");
@@ -516,7 +511,8 @@ export function Studio({ shared }: { shared?: string }) {
                   <button
                     key={b.intent}
                     type="button"
-                    className={`${styles.bCard} ${on ? styles.bOn : ""}`}
+                    className={styles.bCard}
+                    aria-pressed={on}
                     disabled={!!why}
                     title={why ? `${why}.` : `${b.about} Click, or drag onto the board.`}
                     draggable={!why}
@@ -544,6 +540,7 @@ export function Studio({ shared }: { shared?: string }) {
                     key={p.id}
                     type="button"
                     className={`${styles.partCard} ${added ? styles.added : ""}`}
+                    aria-pressed={selected === p.id}
                     disabled={!!why}
                     title={why ?? (inBoard ? "Built into this board" : "Drag onto the board, or click")}
                     draggable={!why && !added}
@@ -621,23 +618,20 @@ export function Studio({ shared }: { shared?: string }) {
 
         {/* ── Settings ─────────────────────────────────────────── */}
         <aside className={styles.right} data-guide="settings">
-          <div className="tabs" role="tablist">
-            <button type="button" role="tab" className="tab" aria-selected={tab === "settings"} onClick={() => setTab("settings")}>
+          <div className={styles.segment} role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "settings"} onClick={() => setTab("settings")}>
               Settings
             </button>
-            <button type="button" role="tab" className="tab" aria-selected={tab === "code"} onClick={() => setTab("code")}>
+            <button type="button" role="tab" aria-selected={tab === "code"} onClick={() => setTab("code")}>
               Code
             </button>
           </div>
-
-          <Safety report={report} reason={reason} />
 
           {tab === "settings" && (
             <>
               {sel && (
                 <section className={styles.section}>
                   <div className={styles.sectionHead}>
-                    <Icon name={(PARTS.find((p) => p.id === sel.id)?.icon ?? "onboard") as IconName} />
                     <h3>{PART_NAME[sel.id]}</h3>
                     <button type="button" className="btn btn--ghost btn--icon" onClick={() => setSelected(null)} aria-label="Close">
                       <I.cross size={16} />
@@ -672,34 +666,25 @@ export function Studio({ shared }: { shared?: string }) {
               ) : (
                 current && (
                   <section className={styles.section}>
-                    <div className={styles.sectionHead}>
-                      <Icon name={current.icon} />
-                      <h3>{current.name}</h3>
-                    </div>
+                    <h3>{current.name}</h3>
                     <p className={styles.text}>{current.about}</p>
 
                     {current.needs.includes("light") && lightOptions && (
-                      <div className="field">
-                        Light
-                        <div className={styles.segment}>
+                      <div className={styles.choice} role="group" aria-label="Light">
                           {(["led", "onboard"] as const).map((l) => (
                             <button key={l} type="button" aria-pressed={block.light === l} onClick={() => setBlock((b) => ({ ...b, light: l }))}>
                               {l === "led" ? "LED" : "Onboard light"}
                             </button>
                           ))}
-                        </div>
                       </div>
                     )}
 
                     {current.speed && (
-                      <label className="field">
-                        Speed
-                        <input className="range" type="range" min={0} max={100} value={toSlider(block.speed ?? 1)} onChange={(e) => setBlock((b) => ({ ...b, speed: toFactor(Number(e.target.value)) }))} />
-                        <span className={styles.ends}>
-                          <span>Slow</span>
-                          <span>Fast</span>
-                        </span>
-                      </label>
+                      <div className={styles.speed}>
+                        <span>Slow</span>
+                        <input className="range" type="range" aria-label="Speed" min={0} max={100} value={toSlider(block.speed ?? 1)} onChange={(e) => setBlock((b) => ({ ...b, speed: toFactor(Number(e.target.value)) }))} />
+                        <span>Fast</span>
+                      </div>
                     )}
 
                     {current.word && (
@@ -710,14 +695,11 @@ export function Studio({ shared }: { shared?: string }) {
                     )}
 
                     {current.colour && (
-                      <div className="field">
-                        Colour
-                        <div className={styles.swatches}>
+                        <div className={styles.swatches} role="group" aria-label="Colour">
                           {Object.entries(COLOURS).map(([name, hex]) => (
                             <button key={name} type="button" className={styles.swatch} style={{ background: hex }} aria-label={name} aria-pressed={block.colour === name} onClick={() => setBlock((b) => ({ ...b, colour: name }))} />
                           ))}
                         </div>
-                      </div>
                     )}
                   </section>
                 )
@@ -747,6 +729,10 @@ export function Studio({ shared }: { shared?: string }) {
               </div>
             </section>
           )}
+
+          <div className={styles.verdict}>
+            <Safety report={report} reason={reason} />
+          </div>
         </aside>
       </main>
       <dialog ref={codeDlg} className={styles.codeDialog} aria-labelledby="code-title" onClick={(e) => e.target === e.currentTarget && codeDlg.current?.close()}>

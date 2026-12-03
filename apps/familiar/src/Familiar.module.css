@@ -54,13 +54,13 @@
 .examples {
   display: flex;
   flex-direction: column;
-  margin-top: 20px;
+  margin: 14px -10px 0;
 }
 .example {
   min-height: 44px;
-  padding: 8px 0;
+  padding: 8px 10px;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-radius: var(--r);
   background: transparent;
   text-align: left;
   font-family: var(--display);
@@ -69,10 +69,15 @@
   line-height: 1.25;
   color: var(--ink-2);
   cursor: pointer;
-  transition: color var(--t);
+  transition: color var(--t), background var(--t);
 }
 .example:hover {
+  background: rgba(244, 227, 227, 0.07);
   color: var(--ink);
+}
+.example[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--velvet);
 }
 .checks,
 .results {

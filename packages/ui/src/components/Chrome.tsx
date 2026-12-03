@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { BOARD_ORDER, BOARDS, type BoardId } from "@possession/core";
 import styles from "./Chrome.module.css";
 
-/** The planchette, point up, with a crimson eye in its lens. */
+/** The planchette, point up, with its lens cut out. */
 export function Mark({ size = 22 }: { size?: number }) {
   return (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
@@ -13,7 +13,6 @@ export function Mark({ size = 22 }: { size?: number }) {
         fill="var(--ink)"
         d="M16 2.5c5.2 6.2 12.5 12.6 12.5 19.2A7.8 7.8 0 0 1 16 27.9a7.8 7.8 0 0 1-12.5-6.2C3.5 15.1 10.8 8.7 16 2.5Zm0 11a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
       />
-      <circle cx="16" cy="17.8" r="2.1" fill="var(--accent)" />
     </svg>
   );
 }
