@@ -353,21 +353,15 @@ ol.list li::before {
   animation: settle 400ms linear 950ms both;
 }
 
+.proof .copy {
+  max-width: min(860px, 100%);
+}
 .clip {
   width: 100%;
+  height: auto;
   border: 1px solid var(--line-2);
   border-radius: var(--r-lg);
 }
-.clipSlot {
-  width: 100%;
-  padding: 40px 20px;
-  border: 1px dashed var(--line-2);
-  border-radius: var(--r-lg);
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-
 .boardRow {
   display: flex;
   flex-wrap: wrap;

@@ -27,11 +27,8 @@ const BLOCKED = [
   { title: "Sneak onto another pin", why: "It tried to use a pin it never asked for.", spell: ": sneak ( -- ) 9 3 - on 100 ms ;\n' sneak haunt\n", board: "esp32-s3" as const },
 ];
 
-/** Set this to a video URL once there's footage of a real ESP32 obeying. */
-const REAL_CLIP: string | null = null;
-
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
-const HERO = 0, WHY = 1, SPELL = 2, WARD = 3, PRACTICE = 4, REAL = 5, BOARDS_AT = 6, GOAL = 7;
+const HERO = 0, PROOF = 1, WHY = 2, SPELL = 3, WARD = 4, PRACTICE = 5, REAL = 6, BOARDS_AT = 7, GOAL = 8;
 /** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
 const RIGHT = new Set([WHY, SPELL, REAL, GOAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
@@ -162,6 +159,23 @@ export function Landing() {
           </p>
         </Section>
 
+        <Section i={PROOF} className={styles.proof}>
+          <h2 className={styles.display2}>Yes, it really works</h2>
+          <video
+            className={styles.clip}
+            src="real-board.mp4"
+            width={1280}
+            height={640}
+            autoPlay={!matchMedia("(prefers-reduced-motion: reduce)").matches}
+            controls
+            muted
+            loop
+            playsInline
+            aria-label="Studio next to a real ESP32. Picking Candle, then Blink, changes the light on the real board."
+          />
+          <p className={styles.body}>Our own ESP32, filmed in one take. Pick a behaviour in Studio on the left, and the real light on the right does it.</p>
+        </Section>
+
         <Section i={WHY} id="why">
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
           <p className={styles.body}>A chatbot gives you code. Then, every time you change a word, you:</p>
@@ -210,7 +224,6 @@ export function Landing() {
             <li>Press Upload. It runs in under a second, and updates as you change your words.</li>
             <li>Press Keep on board, and it runs with no computer at all.</li>
           </ol>
-          <RealClip />
         </Section>
 
         <Section i={BOARDS_AT} id="boards">
@@ -341,12 +354,6 @@ function WardDemo({ onAsk }: { onAsk: () => void }) {
   );
 }
 
-function RealClip() {
-  if (REAL_CLIP) return <video className={styles.clip} src={REAL_CLIP} autoPlay muted loop playsInline aria-label="A real ESP32 running a program from Possession" />;
-  if (!import.meta.env.DEV) return null;
-  return <div className={styles.clipSlot}>Dev only: a 6–10 s clip of the real ESP32 obeying goes here. Set REAL_CLIP in Landing.tsx.</div>;
-}
-
 /** A board's outline at true relative size, in its own PCB colour, with its header pins. */
 function Footprint({ spec }: { spec: BoardSpec }) {
   const { w, h, rowSpacing, pcb, silk } = spec.dims;
@@ -375,6 +382,7 @@ const WARM = "#f6e6c8";
 function keys(c: number, p: [number, number]): Key[] {
   return [
     { at: [c, 0, -10], round: 16, up: 37, far: 410, light: WARM, glow: 0 }, // hero: the whole board
+    { at: [c - 58, 0, 0], round: 16, up: 40, far: 600, light: WARM, glow: 0 }, // proof: stands back while the real one plays
     { at: [c - 12, 6, 0], round: -42, up: 30, far: 275, light: WARM, glow: 0 }, // why: the chip, from the left
     { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
     { at: [c + 62, 0, -120], round: 18, up: 58, far: 260, light: "#ff6a55", glow: 1.4 }, // ward: down onto NO, red
