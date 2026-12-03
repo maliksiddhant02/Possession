@@ -70,12 +70,7 @@ The Ouija board isn't just for Halloween, by the way. On the landing page, the p
 
 ## Which boards work
 
-| Board | On the 3D board | On the real chip |
-|---|---|---|
-| ESP32-S3 | Yes | Yes |
-| ESP32 | Yes | Yes |
-| Raspberry Pi Pico | Yes | Not yet |
-| Arduino Uno | Yes | Not yet |
+The ESP32-S3 and the ESP32 work, both on the 3D board and on a real chip.
 
 ## What it can't do yet
 
