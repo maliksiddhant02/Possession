@@ -177,6 +177,11 @@ def main():
     for i in range(10): put(x, blip(330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i] / 12), .16, .3), i * .045)
     save('letters', x, 1.3, 0.6)
 
+    # the chatbot's wall of code scrolling past
+    d = 4 * B; x = np.zeros(int(d * SR))
+    for i in range(46): put(x, blip(900 + 500 * rng.random(), .03, .6), i * d / 46, .6)
+    save('spew', x + .25 * band(noise(d), 1500, 6000), 1.4, 0.6)
+
     # the music winding down like a tape when the light does nothing (track beat 4, at the track's own level)
     d = 1.5 * B; t = T(d); m = rec('music')[int(4 * B * SR):]
     write('tapestop', np.interp(np.cumsum((1 - t / d) ** 1.3), np.arange(len(m)), m) * np.minimum(1, (d - t) / .25))

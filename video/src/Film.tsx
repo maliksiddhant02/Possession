@@ -627,7 +627,7 @@ export const AD: Shot[] = [
   { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 112, the bridge
   { name: "real board", beats: 8, el: <RealBoard />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.7], [2.24, "clack"], [3, "switch"], [3, "yes", 0.8], [7, "whoosh", 0.7]] }, // 119
   { name: "kiro", beats: 8, el: <Kiro />, sfx: [[0, "slam", 0.8], ...[0, 1, 2].flatMap((n): Sfx[] => [[1.6 + n * 1.2, "type2", 1.2], [1.6 + n * 1.2, "whip", 0.5], ...(n < 2 ? [[2 + n * 1.2, "touch", 0.8] as Sfx] : [])]), [4.4, "boom", 0.7], [5, "lub"], [6, "lub"], [7, "lub"]] }, // 127
-  { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [5, "whoosh", 0.8], [6, "whoosh", 0.9]] }, // 135
+  { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [3.9, "spew", 1.2]] }, // 135
   { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 143
   { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 155
   { name: "gives heart", beats: 4, el: <GivesHeart />, sfx: [[0, "boom", 0.9], ...every(4, "lub")] }, // 159, the music's ending
