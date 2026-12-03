@@ -28,9 +28,9 @@ const BLOCKED = [
 ];
 
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
-const HERO = 0, DEMO = 1, PROOF = 2, MAKE = 3, WHY = 4, SPELL = 5, WARD = 6, PRACTICE = 7, REAL = 8, SHARE = 9, BOARDS_AT = 10, GOAL = 11;
+const HERO = 0, DEMO = 1, PROOF = 2, MAKE = 3, BUILD = 4, GOAL = 5, SHARE = 6, WHY = 7, SPELL = 8, WARD = 9, REAL = 10, BOARDS_AT = 11;
 /** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
-const RIGHT = new Set([WHY, SPELL, REAL, GOAL]);
+const RIGHT = new Set([MAKE, GOAL, WHY, SPELL, REAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
 const TYPE_MS = 28;
 
@@ -83,7 +83,7 @@ export function Landing() {
 
   const planchette = useMemo(
     () => (): PlanchetteState => {
-      if (scroll.f >= WARD && scroll.f < PRACTICE) {
+      if (scroll.f >= WARD && scroll.f < REAL) {
         // Each bad idea you pick lifts the planchette, which comes back down on NO.
         return { char: " ", verdict: within(WARD) > 0.25 && performance.now() - asked.current > 350 ? "no" : null };
       }
@@ -192,6 +192,37 @@ export function Landing() {
           </a>
         </Section>
 
+        <Section i={BUILD} clip="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together.">
+          <h2 className={styles.display2}>Build it on a 3D board</h2>
+          <p className={styles.body}>The board on screen runs the same code a real chip would, so you can try anything without one:</p>
+          <ul className={styles.list}>
+            <li>drag on a light, buzzer, motor or touch pad</li>
+            <li>run several behaviours together</li>
+            <li>touch the pad and press the button</li>
+            <li>hear the buzzer</li>
+          </ul>
+        </Section>
+
+        <Section i={GOAL} clip="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works.">
+          <h2 className={styles.display2}>Or give it a goal</h2>
+          <p className={styles.said}>“glow brighter the closer my hand gets”</p>
+          <p className={styles.body}>That's a job for Summon, our second app. It:</p>
+          <ol className={styles.list}>
+            <li>writes a program</li>
+            <li>runs it on your chip, or a demo one</li>
+            <li>reads the touch pad and the light back</li>
+            <li>fixes the code, and tries again until it works</li>
+          </ol>
+          <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
+            Try Summon
+          </a>
+        </Section>
+
+        <Section i={SHARE} clip="share" shows="Studio. Someone presses Share. The link opens on another screen with the same board already running.">
+          <h2 className={styles.display2}>Send it to a friend</h2>
+          <p className={styles.body}>Press Share, and you get a link. It opens on their 3D board, already running, with no account and no chip. They can change it and send it back.</p>
+        </Section>
+
         <Section i={WHY} id="why">
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
           <p className={styles.body}>A chatbot gives you code. Then, every time you change a word, you:</p>
@@ -201,7 +232,7 @@ export function Landing() {
             <li>wait 30 to 90 seconds</li>
             <li>find out if it freezes</li>
           </ul>
-          <p className={styles.body}>With Possession you just change the word. The new code is checked, tried on a 3D copy and running on the chip in under a second.</p>
+          <p className={styles.body}>With Possession you just change the word. The new code is checked, tried on the 3D board and running on the chip in under a second.</p>
         </Section>
 
         <Section i={SPELL} id="spell">
@@ -221,19 +252,9 @@ export function Landing() {
           <WardDemo onAsk={() => (asked.current = performance.now())} />
         </Section>
 
-        <Section i={PRACTICE} clip="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together.">
-          <h2 className={styles.display2}>It tries it on a 3D copy</h2>
-          <p className={styles.body}>Before your chip gets anything, it runs on a 3D board. There, you can:</p>
-          <ul className={styles.list}>
-            <li>drag on a light, buzzer, motor or touch pad</li>
-            <li>run several behaviours together</li>
-            <li>touch the pad and press the button</li>
-            <li>hear the buzzer</li>
-          </ul>
-        </Section>
-
         <Section i={REAL}>
           <h2 className={styles.display2}>Then your real chip does it</h2>
+          <p className={styles.body}>By now your code has passed the safety check and run on the 3D board. To run it for real:</p>
           <ol className={styles.list}>
             <li>Plug an ESP32 into USB, in Chrome or Edge.</li>
             <li>Press Set up board, and pick your chip when the browser asks. You only do this once.</li>
@@ -242,14 +263,9 @@ export function Landing() {
           </ol>
         </Section>
 
-        <Section i={SHARE} clip="share" shows="Studio. Someone presses Share. The link opens on another screen with the same board already running.">
-          <h2 className={styles.display2}>Send it to a friend</h2>
-          <p className={styles.body}>Press Share, and you get a link. It opens on their 3D board, already running, with no account and no chip. They can change it and send it back.</p>
-        </Section>
-
         <Section i={BOARDS_AT} id="boards">
           <h2 className={styles.display2}>Works with the boards you have</h2>
-          <p className={styles.body}>Shown to scale. Both ESP32s run your code for real. The Pico and the Uno work on the 3D copy for now.</p>
+          <p className={styles.body}>Shown to scale. Both ESP32s run your code for real. The Pico and the Uno work on the 3D board for now.</p>
           <div className={styles.boardRow}>
             {BOARD_ORDER.map((id) => {
               const b = BOARDS[id];
@@ -259,27 +275,12 @@ export function Landing() {
                   <Footprint spec={b} />
                   <figcaption>
                     <strong>{b.name}</strong>
-                    <span className={real ? styles.real : styles.sim}>{real ? "3D copy and real chip" : "3D copy only"}</span>
+                    <span className={real ? styles.real : styles.sim}>{real ? "3D board and real chip" : "3D board only"}</span>
                   </figcaption>
                 </figure>
               );
             })}
           </div>
-        </Section>
-
-        <Section i={GOAL} clip="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works.">
-          <h2 className={styles.display2}>Or give it a goal</h2>
-          <p className={styles.said}>“glow brighter the closer my hand gets”</p>
-          <p className={styles.body}>That's a job for Summon, our second app. It:</p>
-          <ol className={styles.list}>
-            <li>writes a program</li>
-            <li>runs it on your chip, or a demo one</li>
-            <li>reads the touch pad and the light back</li>
-            <li>fixes the code, and tries again until it works</li>
-          </ol>
-          <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
-            Try Summon
-          </a>
         </Section>
       </main>
 
@@ -424,14 +425,14 @@ function keys(c: number): Key[] {
     { at: [c - 58, 0, 0], round: -10, up: 46, far: 640, light: WARM, glow: 0 }, // demo: stands back while the film plays
     { at: [c - 58, 0, 0], round: 16, up: 40, far: 600, light: WARM, glow: 0 }, // proof: stands back while the real one plays
     { at: [c - 40, 0, 0], round: -8, up: 50, far: 620, light: WARM, glow: 0 }, // make: stands back for its clip
+    { at: [c - 40, 0, 0], round: 24, up: 46, far: 620, light: WARM, glow: 0 }, // build: stands back for its clip
+    { at: [c + 40, 0, 0], round: -20, up: 46, far: 620, light: WARM, glow: 0 }, // goal: stands back for its clip
+    { at: [c - 40, 0, 0], round: 14, up: 48, far: 620, light: WARM, glow: 0 }, // share: stands back for its clip
     { at: [c - 12, 6, 0], round: -42, up: 30, far: 275, light: WARM, glow: 0 }, // why: the chip, from the left
     { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
     { at: [c + 62, 0, -120], round: 18, up: 58, far: 260, light: "#ff6a55", glow: 1.4 }, // ward: down onto NO, red
-    { at: [c - 40, 0, 0], round: 24, up: 46, far: 620, light: WARM, glow: 0 }, // practice: stands back for its clip
     { at: [c - 28, 8, 0], round: -54, up: 28, far: 265, light: "#bcd6ff", glow: 0.6 }, // real: the chip and its USB cable
-    { at: [c - 40, 0, 0], round: 14, up: 48, far: 620, light: WARM, glow: 0 }, // share: stands back for its clip
     { at: [c, 0, 0], round: 8, up: 62, far: 560, light: WARM, glow: 0 }, // boards: high and wide
-    { at: [c + 40, 0, 0], round: -20, up: 46, far: 620, light: WARM, glow: 0 }, // goal: stands back for its clip
   ];
 }
 
