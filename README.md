@@ -1,112 +1,102 @@
 # Possession
 
-**Speak, and the hardware obeys.** Possession turns plain English into Forth, proves it safe on a ghost board, then runs it live on a real microcontroller. No compile. No flash. Nothing reaches silicon until the Ward says yes.
+![The Possession board: an ESP32 on a Ouija board, with its light glowing red](docs/thumbnail-youtube.png)
 
-Kiroween 2026 · **Skeleton Crew**: one template (`packages/core`), two very different apps built on it (`apps/seance-studio`, `apps/familiar`).
+**Type what you want a light, motor or buzzer to do, and a real chip does it in under a second.**
 
-**Live:** [possession-studio.vercel.app](https://possession-studio.vercel.app) (landing + Studio) · [possession-familiar.vercel.app](https://possession-familiar.vercel.app) (Summon). No login, no hardware needed.
+You write "a heartbeat, but scared". Possession turns it into a small program, checks it, tries it on a 3D copy of your board, then runs it on the real one. You don't need to know any code.
 
----
+**Try it now, no chip and no login:** [open Studio](https://possession-studio.vercel.app/#/studio) or [open Summon](https://possession-familiar.vercel.app). The demo video is near the top of [the landing page](https://possession-studio.vercel.app).
 
-## Judges, 60 seconds
+## Two apps, two folders
 
-Open the live links above, or run it locally:
+This is our **Skeleton Crew** entry for Kiroween 2026: one template with two apps built on it.
 
-```sh
-npm ci && npm run dev            # Séance Studio → http://localhost:5173
-npm run dev:familiar             # Summon      → http://localhost:5174
+```
+apps/
+  seance-studio/   App 1: Studio (and the landing page)
+  familiar/        App 2: Summon (it used to be called Familiar)
+packages/
+  core/            the template: both apps are built on this
+  ui/              the 3D board and the controls they share
+  mcp/             lets an AI agent use the same chip
 ```
 
-1. **Studio** (`#/studio`): it opens running *Breathe*. Click **Glow when near** in the left panel (or drag it onto the board). A touch pad appears, wired up. Hold **Hold hand over pad** in the toolbar and the LED brightens as the hand comes down.
-2. Drag any part around the breadboard; the wire follows. Click it, then **Remove from board**. The safety check on the right says *Blocked: Add the LED to the board first.*
-3. Type “a scared heartbeat” in the box at the top left and press **Make it**.
-4. **Summon**: press **Start** and pick **Demo chip** (or your own ESP32). It runs the code on the chip and reads the touch pad and light back. Real pads all read differently, so the demo chip's pad is set up to be off: attempt 1 misses, then Summon learns that pad's numbers and attempt 2 works.
-5. **Real hardware**: [`docs/hardware.md`](docs/hardware.md). In Chrome or Edge, press **Set up board** once to install the firmware, then **Upload to board**. No board? **Upload to board** offers a demo upload to a simulated chip.
+**Studio does what you tell it.** Say "beep when I touch it" and it makes that. Then you can change the speed, swap parts or edit the code.
 
-## Why
+**Summon works towards a goal.** Say "glow brighter the closer my hand gets". It writes a program, runs it on the chip, reads the touch pad and the light back, and fixes the code if it got it wrong. You get to watch it learn.
 
-Getting code onto a microcontroller means editing, compiling and flashing again, 30–90 s per change. AI makes that loop *worse*: every confident wrong guess costs another flash, and some freeze the board. And AI agents are starting to act in the physical world without a safe, live, checkable way to touch hardware.
+## The problem
 
-Possession is that way:
+Making gadgets is fun. Changing one number, then waiting 30 to 90 seconds to find out if it worked, isn't.
 
-- **The spirit** turns intent into Forth. Forth (1970) is small, interactive and redefinable while running, so the chip never reboots.
-- **The Ward** proves the spell before it runs.
-- **The ghost board** rehearses it in simulated time.
-- **Possession** casts it over WebSerial. It only accepts the Ward's report for that exact text, on that exact board.
+That wait puts beginners off. Asking a chatbot for the code doesn't help much either, because you still have to install the tools and load the code yourself, and if it's wrong, your chip can freeze.
 
-**For** makers, students and teachers (no kit needed: the ghost board is the whole experience) and embedded developers prototyping. **Also for** AI agents: `possession-mcp` gives Kiro hands on a real chip under the same rules.
+So we made this for students, teachers and people who tinker at home. You don't have to own a chip to start, since the 3D board works by itself.
 
-## Two apps, one template
+## Try it in two minutes
 
-| | Séance Studio (App 1) | Summon (App 2) |
+1. Open [Studio](https://possession-studio.vercel.app/#/studio), type "a scared heartbeat" and press **Make it**.
+2. Pick **Glow when near**, then hold down the hand button under the board.
+3. Press **Upload to board** and choose **Demo chip**. It gets the same lines a real chip would.
+4. Open [Summon](https://possession-familiar.vercel.app), press **Start** and choose **Demo chip**. We set its touch pad up to read differently than expected, so the first try misses. The second one works.
+
+Got an ESP32? Plug it in, open Studio in Chrome or Edge, and press **Set up board** once. There's more in [the hardware guide](docs/hardware.md).
+
+## How it works
+
+The trick is **Forth**, a language from 1970. It's small enough to live on the chip and change while it's running, so there's nothing to compile and the chip never restarts. We haven't seen anyone else put it behind plain English.
+
+Before any code reaches your chip, it has to get past the **Ward**, our safety check. It runs <!--claim:checks-->6<!--/claim--> checks, and it'll refuse code that never pauses (which freezes the chip), or that uses a pin you didn't allow. Then the 3D board runs the program first, as a rehearsal.
+
+The Ouija board isn't just for Halloween, by the way. On the landing page, the planchette spells out the code letter by letter, then slides to YES or NO when the Ward decides.
+
+## Which boards work
+
+| Board | On the 3D board | On the real chip |
 |---|---|---|
-| You give it | an instruction: "a heartbeat, but scared" | a **goal**: "glow brighter the closer my hand gets" |
-| It does | conjure → Ward → ghost → possess | conjure → Ward → run on a chip (yours or a simulated one) → read it back → **deterministic check** → revise (≤ 4) |
-| Shows off | the Ouija rail, live redefinition, pin permissions, the Grimoire | closed-loop learning from a trace, honest failure |
+| ESP32-S3 | Yes | Yes |
+| ESP32 | Yes | Yes |
+| Raspberry Pi Pico | Yes | Not yet |
+| Arduino Uno | Yes | Not yet |
 
-Both use `@possession/core` (the template, zero runtime dependencies) and `@possession/ui` (the bench).
+## What it can't do yet
 
-## The Ward: <!--claim:checks-->6<!--/claim--> checks
+- The live sites don't have an AI key, so they know <!--claim:habits-->17<!--/claim--> kinds of request. Add a key and the AI can write new programs.
+- Summon can only read the light, the touch pad and the button.
+- We've run Studio on a real ESP32-S3. So far, Summon has only been tested on the demo chip.
 
-| Check | Refuses, for example |
-|---|---|
-| Every word is known | `pad` on a Pico ("no touch pad here; try `button`") |
-| Pins can do what's asked | dimming D13 on an Uno (no PWM there), driving input-only GPIO34 |
-| Only granted pins | a pin the person revoked |
-| Stack effects add up | `: twice ( n -- n ) dup + dup ;` (it really leaves two) |
-| Every loop rests | `: spin ( -- ) led toggle ; ' spin haunt` (would freeze the chip) |
-| Ghost rehearsal | `9 3 - on` (a computed pin the spell never declared) |
+## Built with Kiro
 
-## Boards: <!--claim:boards-->4<!--/claim-->
+Everything in Possession was built with [Kiro](https://kiro.dev) for Kiroween 2026. That covers the code, the specs, the steering and the chat that produced them. Siddhant worked on the hardware and core, Peter on the UI, the AI and the film.
 
-| Board | Status | Quirk the ghost models |
-|---|---|---|
-| ESP32-S3-DevKitC-1 | possessable (ESP32forth) | touch readings **rise** when touched; RGB LED on GPIO48/38 |
-| ESP32 DevKit V1 | possessable (ESP32forth) | touch readings **fall**; GPIO34–39 input only |
-| Raspberry Pi Pico | ghost only (zeptoforth prelude to come) | no capacitive touch |
-| Arduino Uno R3 | ghost only (FlashForth prelude to come) | PWM only on ~3 5 6 9 10 11 |
+[KIRO_JOURNEY.md](KIRO_JOURNEY.md) is our daily log. Each entry says what we built, which Kiro feature did the work, and what went wrong.
 
-Parts have names (`led`, `pad`, `button`, `buzzer`, `servo`, `onboard`), so one spell runs on any board. The vocabulary is <!--claim:words-->73<!--/claim--> words.
+Three parts of the repo come straight from Kiro:
 
-## Numbers (checked by `npm run check-claims`)
+- Steering, in `.kiro/steering/`. Four files tell Kiro what we're building and how the repo is laid out. They also hold the one rule it can't break: nothing reaches a real chip until it's been checked and rehearsed.
+- The MCP server, in `packages/mcp/` and registered in `.kiro/settings/mcp.json`. It has <!--claim:tools-->10<!--/claim--> tools, so Kiro can write to a real chip and read it back. It goes through the same safety check as everything else.
+- Property-based tests, in `packages/core/test/`. <!--claim:properties-->17<!--/claim--> tests throw hundreds of random cases at the code. One caught us writing a program that an Arduino Uno couldn't run.
 
-- <!--claim:tests-->73<!--/claim--> tests, including <!--claim:properties-->17<!--/claim--> fast-check properties. Among them:
-  - **Ward soundness:** an accepted spell never touches an ungranted pin.
-  - Stack-effect inference matches the VM.
-  - The offline spirit never writes a spell the Ward refuses. This property found a real bug: "be possessed on the onboard led" on an Uno.
-- <!--claim:habits-->17<!--/claim--> offline habits.
-- <!--claim:tools-->10<!--/claim--> MCP tools.
+## Run it yourself
 
-## Run it
+You need Node 24.
 
 ```sh
 npm ci
-npm run dev            # Studio + landing (5173)
-npm run dev:familiar   # Summon (5174)
-npm test               # unit + property tests
-npm run check-claims   # verify every number in this README
-npm run mcp            # possession-mcp over stdio
-cp .env.example .env   # optional: ANTHROPIC_API_KEY wakes the online spirit
+npm run dev            # Studio and the landing page, http://localhost:5173
+npm run dev:familiar   # Summon, http://localhost:5174
+npm test
 ```
 
-Architecture: [`docs/architecture.md`](docs/architecture.md). Hardware: [`docs/hardware.md`](docs/hardware.md).
-
-## Provenance
-
-Possession was built in Kiro by both of us (Sid on the core, hardware and first build of both apps; Peter on the UI, the redesigns and the film). Each day's work is logged in `KIRO_JOURNEY.md`. ESP32forth (Apache-2.0) is pre-existing firmware we flash, not part of this repo.
-
-| Kiro feature | What is in this repo | Where |
-|---|---|---|
-| Steering | Four files: product, tech, structure, ghost-first | `.kiro/steering/` |
-| MCP | `possession-mcp`, 10 tools, registered for Kiro. Tested on a real ESP32-S3 with `serial_open`, `cast`, `read pad touch@` and `banish` | `.kiro/settings/mcp.json`, `packages/mcp/` |
-| Property-based testing | 17 fast-check properties. One found a real bug: the offline spirit wrote "be possessed on the onboard led" on an Uno | `packages/core` tests |
-| Specs | Not committed yet. The build spec they come from is `docs/plan.md` §14 | `docs/plan.md` |
-| Hooks, custom agents, powers | Not in the repo yet | — |
+There are <!--claim:tests-->73<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. If you want to read the code, start with [the architecture notes](docs/architecture.md).
 
 ## Credits
 
-Music in the demo video: "Arcade" by [Flanzen](https://soundcloud.com/flanzen), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened for the film.
+Made by Siddhant Malik and Peter Ma.
 
-## License
+The chip runs [ESP32forth](https://esp32forth.appspot.com/ESP32forth.html) (Apache-2.0), which existed before this project. We added seven words to it.
 
-MIT, see [LICENSE](LICENSE).
+The music in the demo video is "Arcade" by [Flanzen](https://soundcloud.com/flanzen), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened for the film.
+
+MIT licence, see [LICENSE](LICENSE).

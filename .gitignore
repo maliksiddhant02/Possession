@@ -9,7 +9,7 @@ dist/
 # firmware build output (images for the web flasher are in apps/seance-studio/public/firmware)
 firmware/build/
 
-# local only: competitor research (removed from the public repo)
+# local notes
 research/
 
 *.tsbuildinfo
