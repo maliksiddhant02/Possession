@@ -141,7 +141,7 @@ export function Landing() {
             <br />
             A real chip does it.
           </h1>
-          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, and a $10 ESP32 chip runs it in under a second. Made for students, teachers and makers. No chip needed to try.</p>
+          <p className={styles.lede}>Describe what a light, buzzer or motor should do. Possession writes the code, and a real ESP32 chip runs it in under a second. Made for students, teachers and makers. No chip needed to try.</p>
           <Wish
             onWish={(text) => {
               location.hash = `#/studio?wish=${encodeURIComponent(text)}`;
