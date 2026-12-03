@@ -321,7 +321,7 @@ export function Studio({ shared, wish }: { shared?: string; wish?: string }) {
       }
       lastSent.current = `true|${spell}`;
       setLink("live");
-      say(`Running on your ${spec.short}. Changes you make now go straight to the board.`);
+      say(`Running on your ${spec.short}. Changes you make now go straight to the board. It forgets them when unplugged: press Keep on board to save it.`);
     } catch (e) {
       if (e instanceof NoReplyError) {
         linkRef.current = null;
