@@ -2,9 +2,9 @@
 // Shots are either the product's own 3D board on a set (Stage.tsx), type on a flat colour, or a close-up of the real app.
 // Script in words: video/SCRIPT.md.
 //
-// Music: "Arcade" by Flanzen (CC BY 3.0, credit in CREDITS.md), public/sfx/music.wav, with 8 beats of its bridge repeated: a hit on beat 10,
-// a build, drop at 42, the drums stop at 70, drop at 74, stop at 102, a quiet bridge from 106, the ending drop at 146 and the
-// last hit at 154. Jokes go where the drums stop; "can't I just ask a chatbot?" is the bridge.
+// Music: "Arcade" by Flanzen (CC BY 3.0, credit in CREDITS.md), public/sfx/music.wav, with 8 beats of its bridge repeated: a hit on beat 15,
+// a build, drop at 47, the drums stop at 75, drop at 79, stop at 107, a quiet bridge from 111, the ending drop at 151 and the
+// last hit at 159. Jokes go where the drums stop; "can't I just ask a chatbot?" is the bridge.
 import { Audio } from "@remotion/media";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AbsoluteFill, continueRender, delayRender, getStaticFiles, OffthreadVideo, Sequence, staticFile, useVideoConfig } from "remotion";
@@ -15,32 +15,32 @@ import { AT, CX, Led, PIXELS, spot, Stage, VIGNETTE } from "./Stage.tsx";
 const IT = { fontStyle: "italic" } as const;
 const [lx, , lz] = AT.led, [px, , pz] = AT.pad, [sx, , sz] = AT.servo, [bx, , bz] = AT.buzzer, [cx] = AT.chip;
 
-// ---------------------------------------------------------------- 0 to 10: the problem, in daylight
+// ---------------------------------------------------------------- 0 to 15: the problem, in daylight
 
 /** Somebody talks to a chip. It's a chip. */
 const Hook = () => {
   const b = useBeat();
   const fall = b < 0.9 ? 1 - (b / 0.9) ** 2 : Math.max(0, Math.sin((b - 0.9) * 5.5)) * 0.1 * Math.exp(-(b - 0.9) * 3);
   // the lights fail just before the hit
-  const dark = (b > 8.1 && b < 8.3) || (b > 8.7 && b < 8.82) || b > 9.1;
-  // a new angle for every line, closer each time
-  const cam = b < 2.5 ? path(b, [[0, { pos: [cx + 8, 92, 168], look: [cx, 30, 0], fov: 30 }], [2.5, { pos: [cx + 4, 86, 156], look: [cx, 29, 0], fov: 30 }]])
-    : b < 4 ? path(b, [[2.5, { pos: [cx - 58, 34, 66], look: [cx - 2, 20, 0], fov: 32, roll: 0.05 }], [4, { pos: [cx - 50, 32, 60], look: [cx - 2, 20, 0], fov: 32, roll: 0.05 }]])
-    : b < 6 ? path(b, [[4, { pos: [cx + 2, 150, 34], look: [cx, 12, -10], fov: 30, roll: -0.1 }], [6, { pos: [cx - 2, 138, 30], look: [cx, 12, -10], fov: 30, roll: -0.04 }]])
-    : path(b, [[6, { pos: [cx - 12, 60, 104], look: [cx, 20, 0], fov: 30 }], [10, { pos: [cx - 18, 46, 78], look: [cx, 16, 0], fov: 30 }]], out);
+  const dark = (b > 13.1 && b < 13.3) || (b > 13.7 && b < 13.82) || b > 14.1;
+  // the chip and the light it should turn on, then the light doing nothing, then the chip
+  const cam = b < 4 ? path(b, [[0, { pos: [-8, 100, 190], look: [-12, 36, 0], fov: 32 }], [4, { pos: [-12, 90, 172], look: [-12, 34, 0], fov: 32 }]])
+    : b < 8 ? path(b, [[4, { pos: [lx + 18, 31, lz + 70], look: [lx, 23, lz], fov: 32, roll: 0.05 }], [8, { pos: [lx + 9, 27, lz + 50], look: [lx, 22, lz], fov: 32, roll: 0.05 }]])
+    : b < 11 ? path(b, [[8, { pos: [cx + 2, 158, 28], look: [cx, 12, -16], fov: 30, roll: -0.1 }], [11, { pos: [cx - 2, 148, 24], look: [cx, 12, -16], fov: 30, roll: -0.04 }]])
+    : path(b, [[11, { pos: [-34, 78, 160], look: [-20, 30, 0], fov: 32 }], [15, { pos: [-40, 62, 136], look: [-20, 26, 0], fov: 32 }]], out);
   return (
     <>
-      <Stage bg={dark ? C.deep : C.paper} light={dark ? 0.05 : 1} table={false} breadboard={false} parts={[]}
-        lift={fall * 46} turn={[fall * 1.1, 0.18 + b * 0.02 + fall * 0.8, fall * 0.5]} cam={cam} />
-      <Slam at={1} off={2.5} size={230} font={FELL} y={0.2} color={C.ink} style={IT}>“blink”</Slam>
-      <Slam at={2.6} off={4} size={230} font={FELL} y={0.17} color={C.ink} style={IT}>“…please?”</Slam>
-      <Slam at={4.1} off={6} size={130} y={0.15} color={C.ink}>It doesn't speak English.</Slam>
-      <Slam at={6} size={160} y={0.19} color={dark ? C.rose : C.crimson}>So we possessed it.</Slam>
+      <Stage bg={dark ? C.deep : C.paper} light={dark ? 0.05 : 1} table={false}
+        lift={fall * 46} turn={[fall * 0.5, fall * 0.4, fall * 0.3]} cam={cam} />
+      <Slam at={1} off={4} size={230} font={FELL} y={0.18} color={C.ink} style={IT}>“turn on the light”</Slam>
+      <Slam at={5.6} off={8} size={230} font={FELL} y={0.17} color={C.ink} style={IT}>“…please?”</Slam>
+      <Slam at={8} off={11} size={130} y={0.15} color={C.ink}>It doesn't speak English.</Slam>
+      <Slam at={11} size={160} y={0.19} color={dark ? C.rose : C.crimson}>So we possessed it.</Slam>
     </>
   );
 };
 
-// ---------------------------------------------------------------- 10 to 42: the séance
+// ---------------------------------------------------------------- 15 to 47: the séance
 
 const Name = () => {
   const b = useBeat();
@@ -166,7 +166,7 @@ const Ritual = () => {
   );
 };
 
-// ---------------------------------------------------------------- 42 to 70: alive
+// ---------------------------------------------------------------- 47 to 75: alive
 
 const Alive = () => {
   const b = useBeat(), v = lub(b);
@@ -277,7 +277,7 @@ const StudioPanel = () => {
   );
 };
 
-// ---------------------------------------------------------------- 70 to 82: the drums stop. Somebody types something stupid.
+// ---------------------------------------------------------------- 75 to 87: the drums stop. Somebody types something stupid.
 
 const BadIdea = () => (
   <AbsoluteFill style={{ background: C.deep }}>
@@ -316,7 +316,7 @@ const Saved = () => {
   );
 };
 
-// ---------------------------------------------------------------- 82 to 114: Summon
+// ---------------------------------------------------------------- 87 to 119: Summon
 
 const Goal = () => (
   <AbsoluteFill style={{ background: C.paper }}>
@@ -325,15 +325,28 @@ const Goal = () => (
   </AbsoluteFill>
 );
 
-const padCam = (b: number, len: number) => path(b, [[0, { pos: [px + 10, 46, 110], look: [(lx + px) / 2 + 4, 34, -6], fov: 36 }], [len, { pos: [px - 26, 36, 96], look: [(lx + px) / 2 + 4, 32, -6], fov: 36 }]], inOut);
+const padCam = (b: number, len: number) => path(b, [[0, { pos: [px + 10, 46, 110], look: [(lx + px) / 2 - 9, 34, -6], fov: 36 }], [len, { pos: [px - 26, 36, 96], look: [(lx + px) / 2 - 9, 32, -6], fov: 36 }]], inOut);
 
+/** The whole test in two bars: does the light do what the hand does? */
+const Bars = ({ hand, light }: { hand: number; light: number }) => (
+  <div style={{ position: "absolute", left: 115, top: 232, display: "grid", gridTemplateColumns: "auto 400px", columnGap: 36, rowGap: 22, alignItems: "center", fontFamily: SANS, fontWeight: 700, fontSize: 56, letterSpacing: "-0.03em", color: C.bone }}>
+    {([["Your hand", hand, C.bone], ["The light", light, "#ff5a48"]] as const).map(([name, v, color]) => [
+      <span key={name}>{name}</span>,
+      <div key={`${name} bar`} style={{ height: 52, borderRadius: 26, background: "rgba(244,227,227,0.14)", overflow: "hidden" }}><div style={{ width: `${v * 100}%`, height: "100%", borderRadius: 26, background: color }} /></div>,
+    ])}
+  </div>
+);
+
+/** The hand comes down, then pokes the pad on every beat. The light doesn't care. */
 const Try1 = () => {
   const b = useBeat();
+  const hand = b < 3 ? k(b, 0.2, 2.6, inOut) : 1 - 0.3 * Math.sin(Math.PI * (b % 1));
   return (
     <>
-      <Stage bg={C.deep} light={0.4} parts={["led", "pad"]} hand={k(b, 0.2, 2.6, inOut)} led={0} cam={padCam(b, 4)} />
-      <Slam at={0} off={2.8} size={110} x={0.06} y={0.13} align="left">Try 1.</Slam>
-      <Slam at={3} size={110} x={0.06} y={0.13} align="left" color={C.orange}>Nothing.</Slam>
+      <Stage bg={C.deep} light={0.4} parts={["led", "pad"]} hand={hand} led={0} cam={padCam(b, 7)} />
+      <Slam at={0} off={2.9} size={110} x={0.06} y={0.13} align="left">Try 1.</Slam>
+      <Slam at={3} size={100} x={0.06} y={0.13} align="left" color={C.orange}>The light ignores it.</Slam>
+      <Bars hand={hand} light={0} />
     </>
   );
 };
@@ -344,24 +357,8 @@ const Missed = () => {
   return (
     <AbsoluteFill style={{ background: C.paper, perspective: 1700 }}>
       <Panel src="summon-run" from={8.6} crop={[0.875, 0.224, 2.42]} w={1170} h={775} style={{ left: 660, top: 150, transform: `translateX(${(1 - v) * 1300}px) rotateY(${-16 + b * 2.4}deg) rotateZ(${1.5 - b * 0.4}deg)` }} />
-      <Slam at={0.5} size={122} x={0.04} y={0.5} align="left" color={C.ink}>{"So it\nreads the\nsensor."}</Slam>
+      <Slam at={0.5} size={122} x={0.04} y={0.5} align="left" color={C.ink}>{"So it\nworks out\nwhy."}</Slam>
     </AbsoluteFill>
-  );
-};
-
-/** Poke, poke: the finger lands on the beat and what the chip feels jumps up. */
-const Poke = () => {
-  const b = useBeat(), on = Math.floor(b) % 2 === 0, u = b % 1;
-  const level = on ? lerp(0.12, 1, k(u, 0, 0.2)) : lerp(1, 0.12, k(u, 0.1, 0.5));
-  return (
-    <>
-      <Stage bg={on ? C.crimson : C.blood} table={false} parts={["led", "pad"]} hand={on ? 1 - 0.1 * kick(u, 0, 0.3) : Math.max(0.55, 1 - u * 1.2)} led={0}
-        cam={path(b, [[0, { pos: [px - 50, 46, 96], look: [px - 26, 31, -6], fov: 36, roll: 0.05 }], [3, { pos: [px - 32, 37, 80], look: [px - 24, 29, -6], fov: 36, roll: -0.03 }]], out, 0.2, on ? kick(u, 0, 0.4) : 0)} />
-      <Slam size={110} x={0.05} y={0.13} align="left">What the chip feels</Slam>
-      <div style={{ position: "absolute", left: 96, top: 230, width: 900, height: 120, borderRadius: 60, background: "rgba(11,2,6,0.45)", overflow: "hidden" }}>
-        <div style={{ width: `${level * 100}%`, height: "100%", borderRadius: 60, background: C.bone }} />
-      </div>
-    </>
   );
 };
 
@@ -401,7 +398,8 @@ const Try2 = () => {
   return (
     <>
       <Real name="hand">
-        <Stage bg={C.deep} light={0.4 - h * 0.28} parts={["led", "pad"]} hand={h} led={h ** 1.4} cam={path(b, [[0, { pos: [px - 34, 36, 96], look: [(lx + px) / 2 + 4, 33, -6], fov: 36 }], [7, { pos: [px + 4, 50, 118], look: [(lx + px) / 2 + 4, 31, -6], fov: 36 }]], inOut)} />
+        <Stage bg={C.deep} light={0.4 - h * 0.28} parts={["led", "pad"]} hand={h} led={h ** 1.4} cam={path(b, [[0, { pos: [px - 34, 36, 96], look: [(lx + px) / 2 - 9, 33, -6], fov: 36 }], [7, { pos: [px + 4, 50, 118], look: [(lx + px) / 2 - 9, 31, -6], fov: 36 }]], inOut)} />
+        <Bars hand={h} light={h ** 1.4} />
       </Real>
       <Slam at={0} off={4.2} size={92} x={0.06} y={0.13} align="left">Try 2: new code.</Slam>
       <Slam at={4.5} size={110} x={0.06} y={0.13} align="left" color={C.green}>Now it works.</Slam>
@@ -409,7 +407,7 @@ const Try2 = () => {
   );
 };
 
-// ---------------------------------------------------------------- 114 to 122: Kiro
+// ---------------------------------------------------------------- 119 to 127: Kiro
 
 // What Kiro does through the MCP server's tools (ward_check, ghost_run, cast). The first two answers are what they really return for this heartbeat.
 const CALLS = [["Checks it", "6 checks passed"], ["Rehearses it", "no faults"], ["Sends it", "alive"]];
@@ -429,7 +427,7 @@ const Kiro = () => {
   );
 };
 
-// ---------------------------------------------------------------- 122 to 146: "can't I just ask a chatbot?"
+// ---------------------------------------------------------------- 127 to 151: "can't I just ask a chatbot?"
 
 const SKETCH = `#include <Arduino.h>
 
@@ -608,38 +606,37 @@ const every = (n: number, file: string, vol = 1, from = 0): Sfx[] => Array.from(
 
 // The effects are built by scripts/make-sfx.py. The music ducks under the ones in LOUD.
 export const AD: Shot[] = [
-  { name: "hook", beats: 10, el: <Hook />, sfx: [[0, "fall", 0.8], [0.9, "clack"], [1.05, "pop", 0.8], [1.7, "crickets", 0.7], [2.5, "whip", 0.6], [2.6, "pop", 0.8], [3.15, "crickets", 0.8], [4, "whip", 0.6], [4.1, "thump"], [4.9, "whoosh", 0.6], [6, "slam", 0.9], [6.1, "suck"], [8.1, "flicker"], [8.7, "flicker"], [9.1, "powerdown"]] },
-  { name: "name", beats: 4, el: <Name />, sfx: [[0, "boom", 0.9], [0.2, "drone", 0.8], [3.2, "whoosh", 0.7]] }, // 10
-  { name: "wish", beats: 4, el: <Wish />, sfx: [[0, "thump", 0.8], ...keys(0.3, 26, 0.09), [2.9, "clack"], [3.4, "whoosh", 0.7]] }, // 14
-  { name: "spell", beats: 4, el: <Spell />, sfx: [...LETTER.map((t, n): Sfx => [t + HOP(n) * 0.25, "slide", 0.95]), [3.5, "whip", 0.8]] }, // 18
-  { name: "code", beats: 5, el: <Code />, sfx: [[0, "slam", 0.9], ...CODE.flatMap((_, n): Sfx[] => [[0.6 + n * 0.5, "whip", 0.45], [0.7 + n * 0.5, "type2"]]), [3.6, "count", 0.7]] }, // 22
-  { name: "checked", beats: 2, el: <Checked />, sfx: [[0, "scan", 0.8], [0, "thump", 0.8]] }, // 27
-  { name: "rehearsed", beats: 2, el: <Rehearsed />, sfx: [[0, "xray", 0.9], [0, "thump", 0.8]] }, // 29
-  { name: "sent", beats: 3, el: <Sent />, sfx: [[0, "zap"], [0, "thump", 0.8], [2.6, "switch"]] }, // 31
-  { name: "ritual", beats: 8, el: <Ritual />, sfx: [[0, "ring"], [4, "whoosh", 0.6]] }, // 34
-  { name: "alive", beats: 4, el: <Alive />, sfx: [[0, "boom", 0.9], ...every(4, "lub", 0.9)] }, // 42, the drop
-  { name: "real chip", beats: 4, el: <RealChip />, sfx: [[0, "whoosh", 0.8], [0.1, "slam", 0.9], [1.5, "whoosh"], [2.2, "whip", 0.8], ...every(3, "lub", 0.8, 1)] }, // 46
-  { name: "candle", beats: 4, el: <Candle />, sfx: [[0, "whip", 0.6], [0, "flame", 1.1]] }, // 50
-  { name: "wave", beats: 4, el: <Wave />, sfx: [[0, "whip", 0.6], [0, "servo", 0.9]] }, // 54
-  { name: "scream", beats: 4, el: <Scream />, sfx: [[0, "whip", 0.6], [0, "siren"]] }, // 58
-  { name: "studio", beats: 8, el: <StudioPanel />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.8], ...keys(0.5, 23, 0.115, 1), [3.2, "whip", 0.8], [CLICK, "clack"], [CLICK, "switch", 0.9], [CLICK + 0.4, "whoosh"], [CLICK + 1, "slam", 0.8], ...every(2, "lub", 1, 6)] }, // 62
-  { name: "bad idea", beats: 4, el: <BadIdea />, sfx: [...keys(0.3, 30, 0.06), [2.2, "thump", 0.6], [2, "suck", 0.8]] }, // 70, the drums stop
-  { name: "no", beats: 5, el: <No />, sfx: [[0, "boom", 0.65], [0, "no", 0.65], [2, "no", 0.8], [3, "slide", 0.8], [3.5, "slide", 0.7], [4, "drone", 0.5], [4.2, "whoosh", 0.8]] }, // 74, second drop
-  { name: "saved", beats: 2, el: <Saved />, sfx: [[0, "yes"], [0.7, "letters"]] }, // 79
-  { name: "goal", beats: 5, el: <Goal />, sfx: [[0, "thump", 0.8], ...keys(0.3, 38, 0.075), [3.4, "clack"], [4.2, "whoosh", 0.8]] }, // 82
-  { name: "try 1", beats: 4, el: <Try1 />, sfx: [[0, "theremin1"], [2.6, "touch", 0.9], [3, "fail"]] }, // 87
-  { name: "missed", beats: 5, el: <Missed />, sfx: [[0, "whoosh", 0.8], [0.5, "thump", 0.8], [1.5, "untouch"], [2.25, "untouch"], [3, "touch", 0.8], [4.4, "whoosh", 0.8]] }, // 90
-  { name: "poke", beats: 3, el: <Poke />, sfx: [0, 1, 2].map((n): Sfx => [n, n % 2 ? "untouch" : "touch"]) }, // 95
-  { name: "backwards", beats: 4, el: <Backwards />, sfx: [[0, "slam", 0.8], [0.5, "thump"], [1.7, "whoosh"], [2.5, "touch"], [2, "suck", 0.9]] }, // 98
-  { name: "oh", beats: 5, el: <Oh />, sfx: [[0, "pop"], [0, "thump", 0.8], ...keys(1.05, 23, 0.052, 1), [2.65, "type2", 1.2], [2.85, "clack"], [3, "suck", 0.7]] }, // 102, the drums stop again
-  { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 106, the bridge
-  { name: "kiro", beats: 8, el: <Kiro />, sfx: [[0, "slam", 0.8], ...[0, 1, 2].flatMap((n): Sfx[] => [[1.6 + n * 1.2, "type2", 1.2], [1.6 + n * 1.2, "whip", 0.5], ...(n < 2 ? [[2 + n * 1.2, "touch", 0.8] as Sfx] : [])]), [4.4, "boom", 0.7], [5, "lub"], [6, "lub"], [7, "lub"]] }, // 114
-  { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [5, "whoosh", 0.8], [6, "whoosh", 0.9]] }, // 122
-  { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 130
-  { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 142
-  { name: "gives heart", beats: 4, el: <GivesHeart />, sfx: [[0, "boom", 0.9], ...every(4, "lub")] }, // 146, the music's ending
-  { name: "good bye", beats: 4, el: <GoodBye />, sfx: [[0, "drone", 0.7], [0, "slide"], [0.6, "slide", 0.8], [1.3, "slide", 0.8], [2, "clack", 0.9], [2, "suck"]] }, // 150
-  { name: "end", beats: 6, el: <End />, sfx: [[0, "finale", 0.85], [0.7, "letters", 0.8], ...every(4, "lub", 0.6, 2)] }, // 154, the last hit
+  { name: "hook", beats: 15, el: <Hook />, sfx: [[0, "fall", 0.8], [0.9, "clack"], [1, "pop", 0.8], [4, "tapestop", 0.61], [4.9, "crickets", 0.55], [5.6, "pop"], [6.2, "crickets", 0.55], [7, "whoosh", 0.7], [8, "thump"], [8, "whip", 0.6], [9.9, "whoosh", 0.6], [11, "slam", 0.9], [11.1, "suck"], [13.1, "flicker"], [13.7, "flicker"], [14.1, "powerdown"]] },
+  { name: "name", beats: 4, el: <Name />, sfx: [[0, "boom", 0.9], [0.2, "drone", 0.8], [3.2, "whoosh", 0.7]] }, // 15
+  { name: "wish", beats: 4, el: <Wish />, sfx: [[0, "thump", 0.8], ...keys(0.3, 26, 0.09), [2.9, "clack"], [3.4, "whoosh", 0.7]] }, // 19
+  { name: "spell", beats: 4, el: <Spell />, sfx: [...LETTER.map((t, n): Sfx => [t + HOP(n) * 0.25, "slide", 0.95]), [3.5, "whip", 0.8]] }, // 23
+  { name: "code", beats: 5, el: <Code />, sfx: [[0, "slam", 0.9], ...CODE.flatMap((_, n): Sfx[] => [[0.6 + n * 0.5, "whip", 0.45], [0.7 + n * 0.5, "type2"]]), [3.6, "count", 0.7]] }, // 27
+  { name: "checked", beats: 2, el: <Checked />, sfx: [[0, "scan", 0.8], [0, "thump", 0.8]] }, // 32
+  { name: "rehearsed", beats: 2, el: <Rehearsed />, sfx: [[0, "xray", 0.9], [0, "thump", 0.8]] }, // 34
+  { name: "sent", beats: 3, el: <Sent />, sfx: [[0, "zap"], [0, "thump", 0.8], [2.6, "switch"]] }, // 36
+  { name: "ritual", beats: 8, el: <Ritual />, sfx: [[0, "ring"], [4, "whoosh", 0.6]] }, // 39
+  { name: "alive", beats: 4, el: <Alive />, sfx: [[0, "boom", 0.9], ...every(4, "lub", 0.9)] }, // 47, the drop
+  { name: "real chip", beats: 4, el: <RealChip />, sfx: [[0, "whoosh", 0.8], [0.1, "slam", 0.9], [1.5, "whoosh"], [2.2, "whip", 0.8], ...every(3, "lub", 0.8, 1)] }, // 51
+  { name: "candle", beats: 4, el: <Candle />, sfx: [[0, "whip", 0.6], [0, "flame", 1.1]] }, // 55
+  { name: "wave", beats: 4, el: <Wave />, sfx: [[0, "whip", 0.6], [0, "servo", 0.9]] }, // 59
+  { name: "scream", beats: 4, el: <Scream />, sfx: [[0, "whip", 0.6], [0, "siren"]] }, // 63
+  { name: "studio", beats: 8, el: <StudioPanel />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.8], ...keys(0.5, 23, 0.115, 1), [3.2, "whip", 0.8], [CLICK, "clack"], [CLICK, "switch", 0.9], [CLICK + 0.4, "whoosh"], [CLICK + 1, "slam", 0.8], ...every(2, "lub", 1, 6)] }, // 67
+  { name: "bad idea", beats: 4, el: <BadIdea />, sfx: [...keys(0.3, 30, 0.06), [2.2, "thump", 0.6], [2, "suck", 0.8]] }, // 75, the drums stop
+  { name: "no", beats: 5, el: <No />, sfx: [[0, "boom", 0.65], [0, "no", 0.65], [2, "no", 0.8], [3, "slide", 0.8], [3.5, "slide", 0.7], [4, "drone", 0.5], [4.2, "whoosh", 0.8]] }, // 79, second drop
+  { name: "saved", beats: 2, el: <Saved />, sfx: [[0, "yes"], [0.7, "letters"]] }, // 84
+  { name: "goal", beats: 5, el: <Goal />, sfx: [[0, "thump", 0.8], ...keys(0.3, 38, 0.075), [3.4, "clack"], [4.2, "whoosh", 0.8]] }, // 86
+  { name: "try 1", beats: 7, el: <Try1 />, sfx: [[0, "theremin1"], [2.6, "touch", 0.9], [3, "fail"], [4, "touch"], [5, "touch"], [6, "touch"]] }, // 91
+  { name: "missed", beats: 5, el: <Missed />, sfx: [[0, "whoosh", 0.8], [0.5, "thump", 0.8], [1.5, "untouch"], [2.25, "untouch"], [3, "touch", 0.8], [4.4, "whoosh", 0.8]] }, // 98
+  { name: "backwards", beats: 4, el: <Backwards />, sfx: [[0, "slam", 0.8], [0.5, "thump"], [1.7, "whoosh"], [2.5, "touch"], [2, "suck", 0.9]] }, // 103
+  { name: "oh", beats: 5, el: <Oh />, sfx: [[0, "pop"], [0, "thump", 0.8], ...keys(1.05, 23, 0.052, 1), [2.65, "type2", 1.2], [2.85, "clack"], [3, "suck", 0.7]] }, // 107, the drums stop again
+  { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 112, the bridge
+  { name: "kiro", beats: 8, el: <Kiro />, sfx: [[0, "slam", 0.8], ...[0, 1, 2].flatMap((n): Sfx[] => [[1.6 + n * 1.2, "type2", 1.2], [1.6 + n * 1.2, "whip", 0.5], ...(n < 2 ? [[2 + n * 1.2, "touch", 0.8] as Sfx] : [])]), [4.4, "boom", 0.7], [5, "lub"], [6, "lub"], [7, "lub"]] }, // 119
+  { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "tapestop2", 0.61], [0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [5, "whoosh", 0.8], [6, "whoosh", 0.9]] }, // 127
+  { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 135
+  { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 147
+  { name: "gives heart", beats: 4, el: <GivesHeart />, sfx: [[0, "boom", 0.9], ...every(4, "lub")] }, // 151, the music's ending
+  { name: "good bye", beats: 4, el: <GoodBye />, sfx: [[0, "drone", 0.7], [0, "slide"], [0.6, "slide", 0.8], [1.3, "slide", 0.8], [2, "clack", 0.9], [2, "suck"]] }, // 155
+  { name: "end", beats: 6, el: <End />, sfx: [[0, "finale", 0.85], [0.7, "letters", 0.8], ...every(4, "lub", 0.6, 2)] }, // 159, the last hit
 ];
 const LOUD = new Set(["boom", "finale", "no", "ring", "pile", "siren", "yes", "fail", "slam", "powerdown"]);
 const startOf = (i: number) => AD.slice(0, i).reduce((a, s) => a + s.beats, 0);
@@ -647,7 +644,7 @@ export const BEATS = startOf(AD.length);
 
 // The board's lettering is drawn onto a canvas once, so nothing renders until the fonts are in.
 const FONTS: [string, string, FontFaceDescriptors?][] = [["Mona Sans", "mona-sans-latin-standard-normal", { weight: "200 900", stretch: "75% 125%" }], ["IM Fell English", "im-fell-english-latin-400-normal"], ["IM Fell English", "im-fell-english-latin-400-italic", { style: "italic" }], ["Monaspace Neon", "monaspace-neon-latin-600-normal", { weight: "600" }]];
-const useFonts = () => {
+export const useFonts = () => {
   const [ready, set] = useState(false);
   const [h] = useState(() => delayRender("fonts"));
   useEffect(() => { void Promise.all(FONTS.map(([n, f, d]) => new FontFace(n, `url(${staticFile(`fonts/${f}.woff2`)})`, d).load().then((x) => document.fonts.add(x)))).then(() => { set(true); continueRender(h); }); }, [h]);
@@ -656,17 +653,18 @@ const useFonts = () => {
 
 /** The music, stepping back for the loud effects. */
 const DUCKS = AD.flatMap((s, i) => (s.sfx ?? []).filter(([, f]) => LOUD.has(f)).map(([at]) => startOf(i) + at));
-const SEAM = 126, BACK = 8; // the quiet bridge plays 8 beats twice, joined where it matches itself
+// The music in pieces: [film beat it starts, film beat it ends, beat of the track it starts on, fade in, fade out].
+// It winds down (the tapestop effects) when the light does nothing and when the chatbot question interrupts. The bridge is a
+// 16-beat phrase ending at 122: it comes back 6 beats early, so the next phrase lands on the pile.
+const MUSIC = [[0, 4.06, 0, 0, 0.06], [8, 127.06, 3, 0.4, 0.06], [129, Infinity, 116, 0.6, 0]];
 const Music = () => {
   const { fps } = useVideoConfig(), fr = (beat: number) => Math.round(beat * B * fps);
-  const vol = (b: number) => 0.39 * (1 - 0.5 * Math.max(0, ...DUCKS.map((d) => kick(b, d, 1.6))));
-  const join = SEAM - 0.12;
-  return (
-    <>
-      <Audio name="Music" src={staticFile("sfx/music.wav")} durationInFrames={fr(SEAM)} volume={(f) => { const b = f / fps / B; return vol(b) * (1 - k(b, join, SEAM, (t) => t)); }} />
-      <Audio name="Music, after the seam" src={staticFile("sfx/music.wav")} from={fr(join)} trimBefore={fr(join - BACK)} volume={(f) => { const b = join + f / fps / B; return vol(b) * k(b, join, SEAM, (t) => t); }} />
-    </>
-  );
+  const vol = (b: number) => 0.39 * (1 - 0.5 * Math.max(0, ...DUCKS.map((d) => (b < d ? k(b, d - 0.2, d) : kick(b, d, 1.6)))));
+  const line = (t: number) => t;
+  return MUSIC.map(([from, to, track, fadeIn, fadeOut]) => (
+    <Audio key={from} name="Music" src={staticFile("sfx/music.wav")} from={fr(from)} trimBefore={fr(track)} durationInFrames={to < Infinity ? fr(to) - fr(from) : undefined}
+      volume={(f) => { const b = from + f / fps / B; return vol(b) * (fadeIn ? k(b, from, from + fadeIn, line) : 1) * (fadeOut ? 1 - k(b, to - fadeOut, to, line) : 1); }} />
+  ));
 };
 
 /** A slow push in, so a held shot is never a still. */

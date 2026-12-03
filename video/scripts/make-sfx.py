@@ -57,7 +57,15 @@ def rec(name):
 def save(name, x, drive=1.5, peak=0.92, fade=0.02):
     """Normalise, then push into a soft clip: that's what makes it carry over the music."""
     x = np.tanh(x / (np.abs(x).max() + 1e-9) * drive) / np.tanh(drive) * peak
-    n = min(len(x), int(fade * SR)); x[-n:] *= np.linspace(1, 0, n)
+    end = x[-int(.04 * SR):]
+    if fade < .1 and np.sqrt((end ** 2).mean()) > .03:  # still loud: ring out over the cut instead of stopping on it
+        n = int(min(.6, len(x) / SR * .4) * SR); x = np.concatenate([x, x[::-1][:n] * np.linspace(1, 0, n) ** 2])
+    else:
+        n = min(len(x), int(fade * SR)); x[-n:] *= np.linspace(1, 0, n)
+    write(name, x)
+
+
+def write(name, x):
     w = wave.open(os.path.join(OUT, name + '.wav'), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((x * 32767).astype(np.int16).tobytes()); w.close()
 
@@ -168,6 +176,12 @@ def main():
     x = np.zeros(int(.7 * SR))
     for i in range(10): put(x, blip(330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i] / 12), .16, .3), i * .045)
     save('letters', x, 1.3, 0.6)
+
+    # the music winding down like a tape, at the track's own level: when the light does nothing, and when the chatbot interrupts
+    d = 1.5 * B; t = T(d)
+    for name, beat in (('tapestop', 4), ('tapestop2', 122)):
+        m = rec('music')[int(beat * B * SR):]
+        write(name, np.interp(np.cumsum((1 - t / d) ** 1.3), np.arange(len(m)), m) * np.minimum(1, (d - t) / .25))
     for f in sorted(os.listdir(OUT)): print(f, end=' ')
 
 
