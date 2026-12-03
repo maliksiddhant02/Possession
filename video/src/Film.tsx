@@ -34,7 +34,7 @@ const Hook = () => {
         lift={fall * 46} turn={[fall * 0.5, fall * 0.4, fall * 0.3]} cam={cam} />
       <Slam at={1} off={4} size={230} font={FELL} y={0.18} color={C.ink} style={IT}>“turn on the light”</Slam>
       <Slam at={5.6} off={8} size={230} font={FELL} y={0.17} color={C.ink} style={IT}>“…please?”</Slam>
-      <Slam at={8} off={11} size={130} y={0.15} color={C.ink}>It doesn't speak English.</Slam>
+      <Slam at={8} off={11} size={112} y={0.14} color={C.ink}>This chip doesn't speak English.</Slam>
       <Slam at={11} size={160} y={0.19} color={dark ? C.rose : C.crimson}>So we possessed it.</Slam>
     </>
   );
@@ -58,7 +58,7 @@ const Name = () => {
 
 const Wish = () => (
   <AbsoluteFill style={{ background: C.crimson }}>
-    <Slam at={0} size={84} y={0.15}>Say what you want.</Slam>
+    <Slam at={0} size={84} y={0.15}>Type what you want.</Slam>
     <Typed text={"“a heartbeat,\nbut scared”"} at={0.3} per={0.09} size={290} y={0.56} />
   </AbsoluteFill>
 );
@@ -103,11 +103,11 @@ const Checked = () => {
   const scan = lerp(-60, 60, k(b, 0, 2, inOut));
   return (
     <>
-      <Stage light={0.5} breadboard={false} table={false} bg={C.deep} parts={[]} cam={path(b, [[0, { pos: [cx - 10, 128, 4], look: [cx, 10, 0], fov: 30, roll: 0.1 }], [2, { pos: [cx + 8, 112, 4], look: [cx, 10, 0], fov: 30, roll: 0.02 }]], out)}>
+      <Stage light={0.5} breadboard={false} table={false} bg={C.deep} parts={[]} cam={path(b, [[0, { pos: [cx - 8, 140, 42], look: [cx, 10, -13], fov: 30, roll: 0.06 }], [2, { pos: [cx + 6, 128, 38], look: [cx, 10, -13], fov: 30, roll: 0 }]], out)}>
         <mesh position={[cx + scan * 0.7, 26, 0]}><boxGeometry args={[0.7, 0.5, 70]} /><meshBasicMaterial color={C.green} toneMapped={false} /></mesh>
         <pointLight position={[cx + scan * 0.7, 30, 0]} color={C.green} intensity={5000} distance={60} />
       </Stage>
-      <Slam size={230}>Checked.</Slam>
+      <Slam size={170} y={0.1}>Checks it.</Slam>
     </>
   );
 };
@@ -121,7 +121,7 @@ const Rehearsed = () => {
         <Stage light={0.8} table={false} bg="#000000" led={lub(b * 1.5)} cam={path(b, [[0, { pos: [70, 100, 220], look: [0, -14, 0], fov: 34 }], [2, { pos: [20, 90, 190], look: [0, -14, 0], fov: 34 }]], out)} />
       </AbsoluteFill>
       <AbsoluteFill style={{ background: C.crimson, mixBlendMode: "screen", opacity: 0.35 }} />
-      <Slam size={230} y={0.82} color={C.crimson}>Rehearsed.</Slam>
+      <Slam size={176} y={0.82} color={C.crimson}>Tests it on a 3D copy.</Slam>
     </AbsoluteFill>
   );
 };
@@ -134,7 +134,7 @@ const Sent = () => {
     <>
       <Stage light={0.5 - gone * 0.25} cable={c < 1 ? c : 0} bg={C.deep}
         cam={path(b, [[0, { pos: [-250, 34, 120], look: [-190, 2, 40], fov: 38, roll: -0.12 }], [2.6, { pos: [-128, 26, 52], look: [-84, 12, 0], fov: 36 }]], inOut)} />
-      <Slam size={230} off={2.6} y={0.3}>Sent.</Slam>
+      <Slam size={170} off={2.6} y={0.13}>Sends it to the chip.</Slam>
     </>
   );
 };
@@ -260,9 +260,9 @@ const StudioPanel = () => {
 
 const BadIdea = () => (
   <AbsoluteFill style={{ background: C.deep }}>
-    <Slam at={0} size={84} y={0.3} color={C.rose}>Then someone tries this.</Slam>
+    <Slam at={0} size={84} y={0.3} color={C.rose}>What if the code is bad?</Slam>
     <AbsoluteFill style={{ fontFamily: MONO, fontWeight: 600, fontSize: 88, letterSpacing: "-0.04em", color: C.bone, alignItems: "center", justifyContent: "center" }}><BadLine /></AbsoluteFill>
-    <Slam at={2.2} size={64} y={0.7} color="#c9b3b8">(blink forever. never stop. freeze the chip.)</Slam>
+    <Slam at={2.2} size={84} y={0.7} color="#c9b3b8">This would freeze the chip.</Slam>
   </AbsoluteFill>
 );
 const BadLine = () => {
@@ -279,7 +279,7 @@ const No = () => {
         cam={two ? path(b, [[2, { pos: [nx + 5, 88, nz + 52], look: [nx, 0, nz + 4], fov: 40, roll: 0.1 }], [5, { pos: [nx - 2, 104, nz + 58], look: [nx, 0, nz + 4], fov: 40, roll: 0.02 }]], out, 0.2, s * 4)
           : path(b, [[0, { pos: [nx - 3, 44, nz + 24], look: [nx, 0, nz + 3], fov: 36, roll: -0.12 }], [2, { pos: [nx + 2, 50, nz + 28], look: [nx, 0, nz + 3], fov: 36, roll: -0.06 }]], out, 0.2, s * 4)} />
       <AbsoluteFill style={{ background: "linear-gradient(transparent 68%, rgba(11,2,6,0.9) 90%)" }} />
-      <Slam size={92} y={0.9} at={2}>Every spell gets checked first.</Slam>
+      <Slam size={92} y={0.9} at={2}>All code gets checked first.</Slam>
       <Flash at={0} color={C.orange} strength={1} />
     </>
   );
@@ -290,7 +290,7 @@ const Saved = () => {
   return (
     <>
       <Stage bg={C.green} table={false} breadboard={false} parts={[]} turn={[0, b * 0.12, 0]} lift={4 + Math.sin(b * 1.6) * 2} cam={{ pos: [cx, 84, 150], look: [cx, 30, 0], fov: 30 }} />
-      <Slam size={150} y={0.2} color={C.ink}>Chip: completely fine.</Slam>
+      <Slam size={150} y={0.2} color={C.ink}>The chip is fine.</Slam>
     </>
   );
 };
@@ -306,6 +306,14 @@ const Goal = () => (
 
 const padCam = (b: number, len: number) => path(b, [[0, { pos: [px + 10, 46, 110], look: [(lx + px) / 2 - 9, 34, -6], fov: 36 }], [len, { pos: [px - 26, 36, 96], look: [(lx + px) / 2 - 9, 32, -6], fov: 36 }]], inOut);
 
+/** How bright the light is. It stays empty in try 1 and fills as the hand comes down in try 2. */
+const LightBar = ({ v }: { v: number }) => (
+  <div style={{ position: "absolute", left: 115, top: 236, display: "flex", alignItems: "center", gap: 32, fontFamily: SANS, fontWeight: 700, fontSize: 60, letterSpacing: "-0.03em", color: C.bone }}>
+    Light
+    <div style={{ width: 560, height: 60, borderRadius: 30, background: "rgba(244,227,227,0.16)", overflow: "hidden" }}><div style={{ width: `${v * 100}%`, height: "100%", background: "#ff5a48" }} /></div>
+  </div>
+);
+
 /** The hand comes down and waits. Nothing happens. */
 const Try1 = () => {
   const b = useBeat();
@@ -314,6 +322,7 @@ const Try1 = () => {
       <Stage bg={C.deep} light={0.4} parts={["led", "pad"]} hand={k(b, 0.2, 2.6, inOut)} led={0} cam={padCam(b, 6)} />
       <Slam at={0} off={2.9} size={110} x={0.06} y={0.13} align="left">Try 1.</Slam>
       <Slam at={3} size={100} x={0.06} y={0.13} align="left" color={C.orange}>The light stays off.</Slam>
+      <LightBar v={0} />
     </>
   );
 };
@@ -334,7 +343,7 @@ const Backwards = () => {
   const b = useBeat(), turn = k(b, 1.9, 2.7, inOut);
   return (
     <AbsoluteFill style={{ background: C.crimson, perspective: 1600 }}>
-      <Slam size={150} y={0.3}>It had the sensor</Slam>
+      <Slam size={150} y={0.3}>It read the sensor</Slam>
       <AbsoluteFill style={{ transform: `rotateY(${180 * (1 - turn) + b * 2 - 6}deg)` }}><Slam at={0.5} size={285} y={0.55}>backwards.</Slam></AbsoluteFill>
     </AbsoluteFill>
   );
@@ -365,6 +374,7 @@ const Try2 = () => {
   return (
     <>
         <Stage bg={C.deep} light={0.4 - h * 0.28} parts={["led", "pad"]} hand={h} led={h ** 1.4} cam={path(b, [[0, { pos: [px - 34, 36, 96], look: [(lx + px) / 2 - 9, 33, -6], fov: 36 }], [7, { pos: [px + 4, 50, 118], look: [(lx + px) / 2 - 9, 31, -6], fov: 36 }]], inOut)} />
+      <LightBar v={h ** 1.4} />
       <Slam at={0} off={4.2} size={92} x={0.06} y={0.13} align="left">Try 2: new code.</Slam>
       <Slam at={4.5} size={110} x={0.06} y={0.13} align="left" color={C.green}>Now it works.</Slam>
     </>
@@ -384,10 +394,10 @@ const RealBoard = () => {
   const b = useBeat(), v = k(b, 0, 0.9), on = kick(b, 3, 0.8);
   return (
     <AbsoluteFill style={{ background: C.velvet }}>
-      <Cut x={0} y={78} w={735} left={130} style={{ translate: `${(1 - v) * -900}px 0` }} />
+      <Cut x={0} y={335} w={540} left={130} style={{ translate: `${(1 - v) * -900}px 0` }} />
       <Cut x={415} y={1500} w={380} left={990} style={{ translate: `${(1 - v) * 900}px 0`, scale: String(1 + on * 0.03) }} />
-      <Slam at={0.4} off={2.9} size={120} y={0.9}>Pick one.</Slam>
-      <Slam at={3} size={120} y={0.9}>The real board does it.</Slam>
+      <Slam at={0.4} off={2.9} size={120} y={0.9}>Click “Candle”.</Slam>
+      <Slam at={3} size={120} y={0.9}>The real board lights up.</Slam>
     </AbsoluteFill>
   );
 };
@@ -395,13 +405,13 @@ const RealBoard = () => {
 // ---------------------------------------------------------------- 127 to 135: Kiro
 
 // What Kiro does through the MCP server's tools (ward_check, ghost_run, cast). The first two answers are what they really return for this heartbeat.
-const CALLS = [["Checks it", "6 checks passed"], ["Rehearses it", "no faults"], ["Sends it", "alive"]];
+const CALLS = [["Checks it", "6 checks passed"], ["Tests it", "no problems"], ["Sends it", "it works"]];
 const Kiro = () => {
   const b = useBeat(), at = (n: number) => 1.6 + n * 1.2, on = b >= at(2) + 0.4, v = on ? 0.25 + lub(b) * 0.75 : 0;
   return (
     <>
       <Stage bg={C.deep} light={on ? 0.06 : 0.2} led={v} cam={path(b, [[0, { pos: [lx - 16, 31, lz + 66], look: [lx - 15, 30, lz], fov: 34 }], [8, { pos: [lx - 11, 28, lz + 57], look: [lx - 12, 27.5, lz], fov: 34 }]], inOut, 0.2)} />
-      <Slam size={170} x={0.06} y={0.16} align="left">Kiro can run it too.</Slam>
+      <Slam size={170} x={0.06} y={0.16} align="left">Kiro can use it too.</Slam>
       {CALLS.map(([tool, says], n) => b < at(n) ? null : (
         <div key={tool} style={{ position: "absolute", left: 120, top: 270 + n * 106, display: "flex", alignItems: "baseline", gap: 44, whiteSpace: "pre", translate: `${(1 - k(b, at(n), at(n) + 0.5)) * -80}px 0` }}>
           <span style={{ fontFamily: SANS, fontWeight: 650, fontSize: 80, letterSpacing: "-0.035em", color: C.bone, width: 500 }}>{tool}</span>
@@ -474,7 +484,7 @@ const Chatbot = () => {
   );
 };
 
-const CHORES = ["Install the IDE", "Install the driver", "Pick your board", "Find the port", "Compile", "Fix the error", "Compile again", "Hold BOOT", "Flash it", "Unplug. Replug."];
+const CHORES = ["Install software", "Install a driver", "Pick your board", "Find the port", "Build the code", "Fix the error", "Build it again", "Hold a button", "Load it on", "Unplug. Replug."];
 const DROPS = [0, 1, 2, 3, 4, 5, 5.5, 6, 6.5, 7]; // in step with pile.wav
 const STILL = 9.6;
 const SLAB = { w: 78, h: 12.5, d: 26 };
