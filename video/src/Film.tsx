@@ -413,7 +413,7 @@ const RealBoard = () => {
 
 // ---------------------------------------------------------------- 129 to 135: Kiro
 
-// What's really in .kiro: the rules Kiro follows (ghost-first.md) and the MCP server's 10 tools. Keep it to things a judge can open and check.
+// How we used Kiro. .kiro/settings gives it the MCP server's 10 tools.
 const Fact = ({ at, file, says, y }: { at: number; file: string; says: string; y: number }) => {
   const b = useBeat();
   return b < at ? null : (
@@ -428,10 +428,9 @@ const Kiro = () => {
   return (
     <>
       <Stage bg={C.deep} light={on ? 0.06 : 0.2} led={v} cam={path(b, [[0, { pos: [lx - 16, 31, lz + 66], look: [lx - 15, 30, lz], fov: 34 }], [6, { pos: [lx - 11, 28, lz + 57], look: [lx - 12, 27.5, lz], fov: 34 }]], inOut, 0.2)} />
-      <Slam size={140} x={0.06} y={0.11} align="left">We gave Kiro rules.</Slam>
-      <Fact at={0.8} y={200} says="Always check the code first." file=".kiro/steering" />
-      <Slam at={3} size={140} x={0.06} y={0.385} align="left">And a real chip.</Slam>
-      <Fact at={3.8} y={498} says="10 tools to control it." file=".kiro/settings" />
+      <Slam size={190} x={0.06} y={0.14} align="left">Made with Kiro.</Slam>
+      <Slam at={3} size={120} x={0.06} y={0.35} align="left">It can run the chip too.</Slam>
+      <Fact at={3.8} y={455} says="Ten tools to control it." file=".kiro/settings" />
     </>
   );
 };
@@ -640,7 +639,7 @@ export const AD: Shot[] = [
   { name: "oh", beats: 5, el: <Oh />, sfx: [[0, "pop"], [0, "thump", 0.8], ...keys(1.05, 23, 0.052, 1), [2.65, "type2", 1.2], [2.85, "clack"], [3, "suck", 0.7]] }, // 107, the drums stop again
   { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 112, the bridge
   { name: "real board", beats: 10, el: <RealBoard />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.7], [0.9, "clack", 0.7], [5.24, "clack"], [5.3, "whip", 0.8], [6, "switch"], [6, "yes", 0.8], [9, "whoosh", 0.7]] }, // 119
-  { name: "kiro", beats: 6, el: <Kiro />, sfx: [[0, "slam", 0.8], [0.8, "type2", 1.2], [0.8, "whip", 0.5], [3, "boom", 0.7], [3.8, "type2", 1.2], [3.8, "whip", 0.5], [4, "lub"], [5, "lub"]] }, // 129
+  { name: "kiro", beats: 6, el: <Kiro />, sfx: [[0, "slam", 0.8], [3, "boom", 0.7], [3.8, "type2", 1.2], [3.8, "whip", 0.5], [4, "lub"], [5, "lub"]] }, // 129
   { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [3.9, "spew", 1.2]] }, // 135
   { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 143
   { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 155
