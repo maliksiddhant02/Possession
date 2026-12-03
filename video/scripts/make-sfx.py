@@ -177,11 +177,15 @@ def main():
     for i in range(10): put(x, blip(330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i] / 12), .16, .3), i * .045)
     save('letters', x, 1.3, 0.6)
 
-    # the music winding down like a tape, at the track's own level: when the light does nothing, and when the chatbot interrupts
-    d = 1.5 * B; t = T(d)
-    for name, beat in (('tapestop', 4), ('tapestop2', 122)):
-        m = rec('music')[int(beat * B * SR):]
-        write(name, np.interp(np.cumsum((1 - t / d) ** 1.3), np.arange(len(m)), m) * np.minimum(1, (d - t) / .25))
+    # the music winding down like a tape when the light does nothing (track beat 4, at the track's own level)
+    d = 1.5 * B; t = T(d); m = rec('music')[int(4 * B * SR):]
+    write('tapestop', np.interp(np.cumsum((1 - t / d) ** 1.3), np.arange(len(m)), m) * np.minimum(1, (d - t) / .25))
+
+    # the track with its bridge played twice. The bridge repeats every 16 beats (within 6 samples), so the join is the same music
+    w = wave.open(os.path.join(SFX, 'music.wav')); p = w.getparams(); m = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(float)
+    i = int(129.75 * B * SR); j = i - int(round(16 * B * SR)) + 6; n = int(.07 * SR); u = np.linspace(0, 1, n)[:, None]
+    m = np.concatenate([m[:i], m[i:i + n] * (1 - u) + m[j:j + n] * u, m[j + n:]])
+    w = wave.open(os.path.join(SFX, 'loop.wav'), 'wb'); w.setparams(p); w.writeframes(m.astype(np.int16).tobytes()); w.close()
     for f in sorted(os.listdir(OUT)): print(f, end=' ')
 
 

@@ -2,12 +2,12 @@
 // Shots are either the product's own 3D board on a set (Stage.tsx), type on a flat colour, or a close-up of the real app.
 // Script in words: video/SCRIPT.md.
 //
-// Music: "Arcade" by Flanzen (CC BY 3.0, credit in CREDITS.md), public/sfx/music.wav, with 8 beats of its bridge repeated: a hit on beat 15,
-// a build, drop at 47, the drums stop at 75, drop at 79, stop at 107, a quiet bridge from 111, the ending drop at 151 and the
-// last hit at 159. Jokes go where the drums stop; "can't I just ask a chatbot?" is the bridge.
+// Music: "Arcade" by Flanzen (CC BY 3.0, credit in CREDITS.md), public/sfx/music.wav, with 16 beats of its bridge repeated: a hit on beat 15,
+// a build, drop at 47, the drums stop at 75, drop at 79, stop at 107, a quiet bridge from 111, the ending drop at 159 and the
+// last hit at 167. Jokes go where the drums stop; "can't I just ask a chatbot?" is the bridge.
 import { Audio } from "@remotion/media";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { AbsoluteFill, continueRender, delayRender, getStaticFiles, OffthreadVideo, Sequence, staticFile, useVideoConfig } from "remotion";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { AbsoluteFill, continueRender, delayRender, OffthreadVideo, Sequence, staticFile, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { B, C, FELL, Flash, inOut, k, kick, lerp, lub, Mark, MONO, out, Panel, path, SANS, ShotLen, Slam, Typed, useBeat } from "./kit.tsx";
 import { AT, CX, Led, PIXELS, spot, Stage, VIGNETTE } from "./Stage.tsx";
@@ -179,29 +179,14 @@ const Alive = () => {
   );
 };
 
-/** Sid's footage (public/real/<name>.mp4) if it's there, otherwise the 3D version of the same moment. */
-const filmed = (name: string) => getStaticFiles().some((s) => s.name === `real/${name}.mp4`);
-const Real = ({ name, children }: { name: string; children: ReactNode }) =>
-  filmed(name) ? <OffthreadVideo src={staticFile(`real/${name}.mp4`)} muted style={{ width: 1920, height: 1080, objectFit: "cover" }} /> : children;
-
-const RealChip = () => {
-  const b = useBeat();
-  if (filmed("heartbeat")) return (
-    <>
-      <Real name="heartbeat">{null}</Real>
-      <AbsoluteFill style={{ background: "linear-gradient(transparent 62%, rgba(11,2,6,0.95) 88%)" }} />
-      <Slam size={170} y={0.86}>On a real chip.</Slam>
-    </>
-  );
-  return (
-    <AbsoluteFill style={{ background: C.crimson }}>
-      <Slam size={262} y={0.31} drift={0.012}>On a real chip.</Slam>
-      {/* the chip flies in front of the words and turns right round */}
-      <Stage bg="transparent" table={false} breadboard={false} parts={[]} lift={lerp(-34, 2, k(b, 0, 0.8)) + lub(b) * 2.5}
-        turn={[0.75 - b * 0.06, -0.6 + b * 0.22 + k(b, 1.2, 3.2, inOut) * Math.PI * 2, 0.1]} cam={{ pos: [cx, 44, 108 - b * 2], look: [cx, 28, 0], fov: 34 }} />
-    </AbsoluteFill>
-  );
-};
+/** The real board, steadied. Its heartbeat lands on the music's (scripts/real-clips.py). */
+const RealChip = () => (
+  <>
+    <OffthreadVideo src={staticFile("real/heartbeat.mp4")} muted style={{ width: 1920, height: 1080, filter: "contrast(1.12) saturate(1.15)" }} />
+    <AbsoluteFill style={{ background: "linear-gradient(transparent 55%, rgba(11,2,6,0.95) 84%)" }} />
+    <Slam size={190} y={0.85}>On a real chip.</Slam>
+  </>
+);
 
 const Ask = ({ children, color = C.bone }: { children: ReactNode; color?: string }) => <Slam size={150} font={FELL} y={0.15} color={color} style={{ fontStyle: "italic" }}>{children}</Slam>;
 
@@ -210,9 +195,7 @@ const Candle = () => {
   const v = 0.62 + Math.sin(b * 9.1) * 0.16 + Math.sin(b * 21.7) * 0.1 + Math.sin(b * 4.3) * 0.1;
   return (
     <>
-      <Real name="candle">
         <Stage bg={C.deep} light={0.06} led={v} ledColor="#ff9a3c" cam={path(b, [[0, { pos: [lx - 34, 16, 58], look: [lx, 19, lz], fov: 30 }], [4, { pos: [lx + 6, 18, 60], look: [lx, 19, lz], fov: 30 }]], out)} />
-      </Real>
       <Ask>“flicker like a candle”</Ask>
     </>
   );
@@ -222,9 +205,7 @@ const Wave = () => {
   const b = useBeat();
   return (
     <>
-      <Real name="wave">
         <Stage bg={C.crimson} table={false} parts={["servo", "led"]} servo={90 + 62 * Math.sin(b * Math.PI)} cam={path(b, [[0, { pos: [sx + 26, 78, 92], look: [sx + 5, 22, sz], fov: 34 }], [4, { pos: [sx - 8, 70, 88], look: [sx + 5, 22, sz], fov: 34 }]], out)} />
-      </Real>
       <Ask>“wave at me”</Ask>
     </>
   );
@@ -234,10 +215,8 @@ const Scream = () => {
   const b = useBeat(), hot = Math.floor(b * 2) % 2 === 0;
   return (
     <>
-      <Real name="scream">
         <Stage bg={hot ? C.blood : C.deep} table={false} parts={["buzzer", "led"]} led={hot ? 1 : 0} siren={b * B} light={hot ? 0.9 : 0.5}
           cam={path(b, [[0, { pos: [bx - 22, 66, 84], look: [bx, 14, bz], fov: 34, roll: -0.12 }], [4, { pos: [bx - 10, 48, 62], look: [bx, 14, bz], fov: 34, roll: 0.1 }]], out, 0.4, 0.8)} />
-      </Real>
       <AbsoluteFill style={{ background: "linear-gradient(rgba(11,2,6,0.9) 12%, transparent 42%)" }} />
       <AbsoluteFill style={{ transform: `translate(${Math.sin(b * 70) * 7}px, ${Math.sin(b * 83) * 6}px)` }}><Slam size={230} font={FELL} y={0.16} style={IT}>“now scream”</Slam></AbsoluteFill>
     </>
@@ -327,26 +306,14 @@ const Goal = () => (
 
 const padCam = (b: number, len: number) => path(b, [[0, { pos: [px + 10, 46, 110], look: [(lx + px) / 2 - 9, 34, -6], fov: 36 }], [len, { pos: [px - 26, 36, 96], look: [(lx + px) / 2 - 9, 32, -6], fov: 36 }]], inOut);
 
-/** The whole test in two bars: does the light do what the hand does? */
-const Bars = ({ hand, light }: { hand: number; light: number }) => (
-  <div style={{ position: "absolute", left: 115, top: 232, display: "grid", gridTemplateColumns: "auto 400px", columnGap: 36, rowGap: 22, alignItems: "center", fontFamily: SANS, fontWeight: 700, fontSize: 56, letterSpacing: "-0.03em", color: C.bone }}>
-    {([["Your hand", hand, C.bone], ["The light", light, "#ff5a48"]] as const).map(([name, v, color]) => [
-      <span key={name}>{name}</span>,
-      <div key={`${name} bar`} style={{ height: 52, borderRadius: 26, background: "rgba(244,227,227,0.14)", overflow: "hidden" }}><div style={{ width: `${v * 100}%`, height: "100%", borderRadius: 26, background: color }} /></div>,
-    ])}
-  </div>
-);
-
-/** The hand comes down, then pokes the pad on every beat. The light doesn't care. */
+/** The hand comes down and waits. Nothing happens. */
 const Try1 = () => {
   const b = useBeat();
-  const hand = b < 3 ? k(b, 0.2, 2.6, inOut) : 1 - 0.3 * Math.sin(Math.PI * (b % 1));
   return (
     <>
-      <Stage bg={C.deep} light={0.4} parts={["led", "pad"]} hand={hand} led={0} cam={padCam(b, 7)} />
+      <Stage bg={C.deep} light={0.4} parts={["led", "pad"]} hand={k(b, 0.2, 2.6, inOut)} led={0} cam={padCam(b, 6)} />
       <Slam at={0} off={2.9} size={110} x={0.06} y={0.13} align="left">Try 1.</Slam>
-      <Slam at={3} size={100} x={0.06} y={0.13} align="left" color={C.orange}>The light ignores it.</Slam>
-      <Bars hand={hand} light={0} />
+      <Slam at={3} size={100} x={0.06} y={0.13} align="left" color={C.orange}>The light stays off.</Slam>
     </>
   );
 };
@@ -397,17 +364,35 @@ const Try2 = () => {
   const h = k(b, 0.2, 5, inOut);
   return (
     <>
-      <Real name="hand">
         <Stage bg={C.deep} light={0.4 - h * 0.28} parts={["led", "pad"]} hand={h} led={h ** 1.4} cam={path(b, [[0, { pos: [px - 34, 36, 96], look: [(lx + px) / 2 - 9, 33, -6], fov: 36 }], [7, { pos: [px + 4, 50, 118], look: [(lx + px) / 2 - 9, 31, -6], fov: 36 }]], inOut)} />
-        <Bars hand={h} light={h ** 1.4} />
-      </Real>
       <Slam at={0} off={4.2} size={92} x={0.06} y={0.13} align="left">Try 2: new code.</Slam>
       <Slam at={4.5} size={110} x={0.06} y={0.13} align="left" color={C.green}>Now it works.</Slam>
     </>
   );
 };
 
-// ---------------------------------------------------------------- 119 to 127: Kiro
+// ---------------------------------------------------------------- 119 to 127: the real board
+
+/** A square of the upright phone video. x, y: its top left corner in the video, w: how much of it to show. */
+const Cut = ({ x, y, w, left, style }: { x: number; y: number; w: number; left: number; style?: CSSProperties }) => (
+  <div style={{ position: "absolute", left, top: 60, width: 800, height: 800, overflow: "hidden", borderRadius: 22, boxShadow: "0 60px 120px rgba(0,0,0,0.5)", ...style }}>
+    <OffthreadVideo src={staticFile("real/switching.mp4")} muted style={{ position: "absolute", width: (1080 * 800) / w, maxWidth: "none", left: (-x * 800) / w, top: (-y * 800) / w, filter: "contrast(1.1) saturate(1.1)" }} />
+  </div>
+);
+/** Studio on the left and the board on the right, cut from the same take: pick Candle and the real light comes on at beat 3. */
+const RealBoard = () => {
+  const b = useBeat(), v = k(b, 0, 0.9), on = kick(b, 3, 0.8);
+  return (
+    <AbsoluteFill style={{ background: C.velvet }}>
+      <Cut x={0} y={78} w={735} left={130} style={{ translate: `${(1 - v) * -900}px 0` }} />
+      <Cut x={415} y={1500} w={380} left={990} style={{ translate: `${(1 - v) * 900}px 0`, scale: String(1 + on * 0.03) }} />
+      <Slam at={0.4} off={2.9} size={120} y={0.9}>Pick one.</Slam>
+      <Slam at={3} size={120} y={0.9}>The real board does it.</Slam>
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------- 127 to 135: Kiro
 
 // What Kiro does through the MCP server's tools (ward_check, ghost_run, cast). The first two answers are what they really return for this heartbeat.
 const CALLS = [["Checks it", "6 checks passed"], ["Rehearses it", "no faults"], ["Sends it", "alive"]];
@@ -427,7 +412,7 @@ const Kiro = () => {
   );
 };
 
-// ---------------------------------------------------------------- 127 to 151: "can't I just ask a chatbot?"
+// ---------------------------------------------------------------- 135 to 159: "can't I just ask a chatbot?"
 
 const SKETCH = `#include <Arduino.h>
 
@@ -545,7 +530,7 @@ const GivesCode = () => {
   );
 };
 
-// ---------------------------------------------------------------- 146 to the end
+// ---------------------------------------------------------------- 159 to the end
 
 /** The answer: the same ring, beating. */
 const GivesHeart = () => {
@@ -616,7 +601,7 @@ export const AD: Shot[] = [
   { name: "sent", beats: 3, el: <Sent />, sfx: [[0, "zap"], [0, "thump", 0.8], [2.6, "switch"]] }, // 36
   { name: "ritual", beats: 8, el: <Ritual />, sfx: [[0, "ring"], [4, "whoosh", 0.6]] }, // 39
   { name: "alive", beats: 4, el: <Alive />, sfx: [[0, "boom", 0.9], ...every(4, "lub", 0.9)] }, // 47, the drop
-  { name: "real chip", beats: 4, el: <RealChip />, sfx: [[0, "whoosh", 0.8], [0.1, "slam", 0.9], [1.5, "whoosh"], [2.2, "whip", 0.8], ...every(3, "lub", 0.8, 1)] }, // 51
+  { name: "real chip", beats: 4, el: <RealChip />, sfx: [[0, "slam", 0.8], [0, "lub"], [2.03, "lub"]] }, // 51
   { name: "candle", beats: 4, el: <Candle />, sfx: [[0, "whip", 0.6], [0, "flame", 1.1]] }, // 55
   { name: "wave", beats: 4, el: <Wave />, sfx: [[0, "whip", 0.6], [0, "servo", 0.9]] }, // 59
   { name: "scream", beats: 4, el: <Scream />, sfx: [[0, "whip", 0.6], [0, "siren"]] }, // 63
@@ -625,18 +610,19 @@ export const AD: Shot[] = [
   { name: "no", beats: 5, el: <No />, sfx: [[0, "boom", 0.65], [0, "no", 0.65], [2, "no", 0.8], [3, "slide", 0.8], [3.5, "slide", 0.7], [4, "drone", 0.5], [4.2, "whoosh", 0.8]] }, // 79, second drop
   { name: "saved", beats: 2, el: <Saved />, sfx: [[0, "yes"], [0.7, "letters"]] }, // 84
   { name: "goal", beats: 5, el: <Goal />, sfx: [[0, "thump", 0.8], ...keys(0.3, 38, 0.075), [3.4, "clack"], [4.2, "whoosh", 0.8]] }, // 86
-  { name: "try 1", beats: 7, el: <Try1 />, sfx: [[0, "theremin1"], [2.6, "touch", 0.9], [3, "fail"], [4, "touch"], [5, "touch"], [6, "touch"]] }, // 91
-  { name: "missed", beats: 5, el: <Missed />, sfx: [[0, "whoosh", 0.8], [0.5, "thump", 0.8], [1.5, "untouch"], [2.25, "untouch"], [3, "touch", 0.8], [4.4, "whoosh", 0.8]] }, // 98
+  { name: "try 1", beats: 6, el: <Try1 />, sfx: [[0, "theremin1"], [2.6, "touch", 0.9], [3, "fail"]] }, // 91
+  { name: "missed", beats: 6, el: <Missed />, sfx: [[0, "whoosh", 0.8], [0.5, "thump", 0.8], [1.5, "untouch"], [2.25, "untouch"], [3, "touch", 0.8], [5.4, "whoosh", 0.8]] }, // 97
   { name: "backwards", beats: 4, el: <Backwards />, sfx: [[0, "slam", 0.8], [0.5, "thump"], [1.7, "whoosh"], [2.5, "touch"], [2, "suck", 0.9]] }, // 103
   { name: "oh", beats: 5, el: <Oh />, sfx: [[0, "pop"], [0, "thump", 0.8], ...keys(1.05, 23, 0.052, 1), [2.65, "type2", 1.2], [2.85, "clack"], [3, "suck", 0.7]] }, // 107, the drums stop again
   { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 112, the bridge
-  { name: "kiro", beats: 8, el: <Kiro />, sfx: [[0, "slam", 0.8], ...[0, 1, 2].flatMap((n): Sfx[] => [[1.6 + n * 1.2, "type2", 1.2], [1.6 + n * 1.2, "whip", 0.5], ...(n < 2 ? [[2 + n * 1.2, "touch", 0.8] as Sfx] : [])]), [4.4, "boom", 0.7], [5, "lub"], [6, "lub"], [7, "lub"]] }, // 119
-  { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "tapestop2", 0.61], [0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [5, "whoosh", 0.8], [6, "whoosh", 0.9]] }, // 127
-  { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 135
-  { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 147
-  { name: "gives heart", beats: 4, el: <GivesHeart />, sfx: [[0, "boom", 0.9], ...every(4, "lub")] }, // 151, the music's ending
-  { name: "good bye", beats: 4, el: <GoodBye />, sfx: [[0, "drone", 0.7], [0, "slide"], [0.6, "slide", 0.8], [1.3, "slide", 0.8], [2, "clack", 0.9], [2, "suck"]] }, // 155
-  { name: "end", beats: 6, el: <End />, sfx: [[0, "finale", 0.85], [0.7, "letters", 0.8], ...every(4, "lub", 0.6, 2)] }, // 159, the last hit
+  { name: "real board", beats: 8, el: <RealBoard />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.7], [2.24, "clack"], [3, "switch"], [3, "yes", 0.8], [7, "whoosh", 0.7]] }, // 119
+  { name: "kiro", beats: 8, el: <Kiro />, sfx: [[0, "slam", 0.8], ...[0, 1, 2].flatMap((n): Sfx[] => [[1.6 + n * 1.2, "type2", 1.2], [1.6 + n * 1.2, "whip", 0.5], ...(n < 2 ? [[2 + n * 1.2, "touch", 0.8] as Sfx] : [])]), [4.4, "boom", 0.7], [5, "lub"], [6, "lub"], [7, "lub"]] }, // 127
+  { name: "chatbot", beats: 8, el: <Chatbot />, sfx: [[0, "pop"], [0.05, "thump", 0.8], [1.1, "pop", 0.5], [2.4, "pop"], [2.45, "thump", 0.8], [3.8, "whoosh"], [5, "whoosh", 0.8], [6, "whoosh", 0.9]] }, // 135
+  { name: "pile", beats: 12, el: <Pile />, sfx: [[0, "whoosh"], [0.55, "clack", 0.7], [1, "pile"], [STILL, "whip", 0.6], [STILL + 0.1, "fail", 0.8], [STILL + 1.2, "crickets"]] }, // 143
+  { name: "gives code", beats: 4, el: <GivesCode />, sfx: [[0, "slam"], [0.2, "drone", 0.7], [2, "suck"]] }, // 155
+  { name: "gives heart", beats: 4, el: <GivesHeart />, sfx: [[0, "boom", 0.9], ...every(4, "lub")] }, // 159, the music's ending
+  { name: "good bye", beats: 4, el: <GoodBye />, sfx: [[0, "drone", 0.7], [0, "slide"], [0.6, "slide", 0.8], [1.3, "slide", 0.8], [2, "clack", 0.9], [2, "suck"]] }, // 163
+  { name: "end", beats: 6, el: <End />, sfx: [[0, "finale", 0.85], [0.7, "letters", 0.8], ...every(4, "lub", 0.6, 2)] }, // 167, the last hit
 ];
 const LOUD = new Set(["boom", "finale", "no", "ring", "pile", "siren", "yes", "fail", "slam", "powerdown"]);
 const startOf = (i: number) => AD.slice(0, i).reduce((a, s) => a + s.beats, 0);
@@ -654,15 +640,14 @@ export const useFonts = () => {
 /** The music, stepping back for the loud effects. */
 const DUCKS = AD.flatMap((s, i) => (s.sfx ?? []).filter(([, f]) => LOUD.has(f)).map(([at]) => startOf(i) + at));
 // The music in pieces: [film beat it starts, film beat it ends, beat of the track it starts on, fade in, fade out].
-// It winds down (the tapestop effects) when the light does nothing and when the chatbot question interrupts. The bridge is a
-// 16-beat phrase ending at 122: it comes back 6 beats early, so the next phrase lands on the pile.
-const MUSIC = [[0, 4.06, 0, 0, 0.06], [8, 127.06, 3, 0.4, 0.06], [129, Infinity, 116, 0.6, 0]];
+// It winds down (the tapestop effect) while the light does nothing. loop.wav is the track with 16 beats of its bridge repeated.
+const MUSIC = [[0, 4.06, 0, 0, 0.06], [8, Infinity, 3, 0.4, 0]];
 const Music = () => {
   const { fps } = useVideoConfig(), fr = (beat: number) => Math.round(beat * B * fps);
   const vol = (b: number) => 0.39 * (1 - 0.5 * Math.max(0, ...DUCKS.map((d) => (b < d ? k(b, d - 0.2, d) : kick(b, d, 1.6)))));
   const line = (t: number) => t;
   return MUSIC.map(([from, to, track, fadeIn, fadeOut]) => (
-    <Audio key={from} name="Music" src={staticFile("sfx/music.wav")} from={fr(from)} trimBefore={fr(track)} durationInFrames={to < Infinity ? fr(to) - fr(from) : undefined}
+    <Audio key={from} name="Music" src={staticFile("sfx/loop.wav")} from={fr(from)} trimBefore={fr(track)} durationInFrames={to < Infinity ? fr(to) - fr(from) : undefined}
       volume={(f) => { const b = from + f / fps / B; return vol(b) * (fadeIn ? k(b, from, from + fadeIn, line) : 1) * (fadeOut ? 1 - k(b, to - fadeOut, to, line) : 1); }} />
   ));
 };
