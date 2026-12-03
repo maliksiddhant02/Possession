@@ -126,8 +126,8 @@ describe("ESP32forth replies (captured from a real ESP32-S3)", () => {
     const chip = {
       async send(line: string) {
         sent.push(line);
-        if (line.includes(": possession-v2")) knows = true;
-        if (line === "possession-v2") return knows ? { ok: true, out: "possessed" } : { ok: false, out: "ERROR: possession-v2 NOT FOUND!", error: "NOT FOUND" };
+        if (line.includes(": possession-v3")) knows = true;
+        if (line === "possession-v3") return knows ? { ok: true, out: "possessed" } : { ok: false, out: "ERROR: possession-v3 NOT FOUND!", error: "NOT FOUND" };
         if (!knows && line.startsWith(": blink")) return { ok: false, out: "ERROR: led NOT FOUND!", error: "led NOT FOUND" };
         return { ok: true, out: "" };
       },
@@ -139,7 +139,7 @@ describe("ESP32forth replies (captured from a real ESP32-S3)", () => {
     knows = false; // the board reset
     const r = await p.cast(spell, ward(spell, board));
     expect(r.ok).toBe(true);
-    expect(sent.filter((l) => l.startsWith(": possession-v2")).length).toBe(1); // sent only after the reset
+    expect(sent.filter((l) => l.startsWith(": possession-v3")).length).toBe(1); // sent only after the reset
   });
 });
 

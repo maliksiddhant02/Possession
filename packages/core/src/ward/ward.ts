@@ -263,7 +263,7 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
         const body = code.slice(op.to, i + 1);
         if (!bodyRests(body, rests)) loopProblems.push({ msg: `a \`begin\` loop in \`${owner}\` never waits (\`ms\`): the chip would freeze`, at: op.at });
       }
-      if (op.k === "call" && op.w.name === "haunt") {
+      if (op.k === "call" && (op.w.name === "haunt" || op.w.name === "haunt-too")) {
         const prev = code[i - 1];
         if (prev?.k === "xt") {
           hauntedWords.push(prev.w.name);

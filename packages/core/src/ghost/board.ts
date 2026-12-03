@@ -126,7 +126,11 @@ export class GhostBoard implements BoardIO {
     this.log(pin, "duty", duty);
   }
 
+  /** The last value written to a pin: a brightness, a tone in Hz or a servo angle. Same as on the chip. */
   pwmRead(pin: number): number {
+    const s = this.pins.get(pin);
+    if (s?.mode === "tone") return s.freq;
+    if (s?.mode === "servo") return s.angle;
     return this.brightness(pin);
   }
 

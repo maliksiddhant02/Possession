@@ -6,7 +6,10 @@
 
 import type { BoardSpec } from "./types.ts";
 
-export const PRELUDE_MARK = "possession-v2";
+export const PRELUDE_MARK = "possession-v3";
+
+/** How many habits can run side by side. One for each thing a board can move: LED, onboard light, buzzer, servo. */
+export const HABITS = 4;
 
 export function preludeFor(board: BoardSpec): string[] | null {
   if (board.firmware.status !== "possessable") return null;
@@ -25,23 +28,27 @@ export function preludeFor(board: BoardSpec): string[] | null {
     ": pressed? ( pin -- flag ) possPressed ;",
     ": touch@ ( pin -- n ) touchRead ;",
     ": feel ( pin -- n ) touch@ ;",
-    ": tone ( freq pin -- ) possTone ;",
+    ": tone ( freq pin -- ) 2dup cells duties + ! possTone ;",
     ": wail ( freq pin -- ) tone ;",
-    ": quiet ( pin -- ) 0 swap possTone ;",
+    ": quiet ( pin -- ) 0 swap tone ;",
     ": hush ( pin -- ) quiet ;",
-    ": servo! ( angle pin -- ) possServo ;",
+    ": servo! ( angle pin -- ) 2dup cells duties + ! possServo ;",
     ...rgb,
     "variable seed  ms-ticks seed !",
     ": random ( n -- r ) seed @ 1103515245 * 12345 + dup seed ! 16 rshift 32767 and swap mod ;",
     ": ticks ( -- ms ) ms-ticks ;",
-    "variable spirit-xt",
     ": rest ( -- ) 10 ms ;",
-    "' rest spirit-xt !",
-    ": spirit-loop ( -- ) begin spirit-xt @ execute pause again ;",
-    "' spirit-loop 100 100 task spirit",
-    "spirit start-task",
-    ": haunt ( xt -- ) spirit-xt ! ;",
-    ": banish ( -- ) ['] rest spirit-xt ! ;",
+    // Each habit has its own task, so they take turns whenever one of them waits.
+    `create habits ${HABITS} cells allot  variable souls`,
+    `: banish ( -- ) 0 souls ! ${HABITS} 0 do ['] rest habits i cells + ! loop ;`,
+    "banish",
+    ": haunt-too ( xt -- ) souls @ " + (HABITS - 1) + " and cells habits + ! 1 souls +! ;",
+    ": haunt ( xt -- ) banish haunt-too ;",
+    ...Array.from({ length: HABITS }, (_, n) => [
+      `: spirit-loop${n} ( -- ) begin habits ${n} cells + @ execute pause again ;`,
+      `' spirit-loop${n} 100 100 task spirit${n}`,
+      `spirit${n} start-task`,
+    ]).flat(),
     ...parts,
     // Everything dark and quiet: what Stop means on a real board.
     `: calm ( -- ) ${outputs.map((p) => `0 ${p} possPwm ${p} quiet`).join(" ")} 0 0 0 rgb! ;`,

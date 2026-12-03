@@ -28,7 +28,7 @@ const BLOCKED = [
 ];
 
 // Section order. Each <section data-cam> gets the camera keyframe at the same index.
-const HERO = 0, DEMO = 1, PROOF = 2, WHY = 3, SPELL = 4, WARD = 5, PRACTICE = 6, REAL = 7, BOARDS_AT = 8, GOAL = 9;
+const HERO = 0, DEMO = 1, PROOF = 2, MAKE = 3, WHY = 4, SPELL = 5, WARD = 6, PRACTICE = 7, REAL = 8, SHARE = 9, BOARDS_AT = 10, GOAL = 11;
 /** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
 const RIGHT = new Set([WHY, SPELL, REAL, GOAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
@@ -183,6 +183,15 @@ export function Landing() {
           <p className={styles.body}>Our own ESP32, filmed in one take. Pick a behaviour in Studio on the left, and the real light on the right does it.</p>
         </Section>
 
+        <Section i={MAKE} clip="make" shows="Studio. Someone types “scream when I touch the pad” and presses Make it. When the cursor reaches the touch pad, the buzzer sounds.">
+          <h2 className={styles.display2}>Say it, and it happens</h2>
+          <p className={styles.said}>“scream when I touch the pad”</p>
+          <p className={styles.body}>This is Studio. Type what you want in your own words, and the board does it. Your cursor is the hand, so you can set it off yourself.</p>
+          <a className="btn btn--primary btn--lg" href={`#/studio?wish=${encodeURIComponent("scream when I touch the pad")}`}>
+            Try this one
+          </a>
+        </Section>
+
         <Section i={WHY} id="why">
           <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
           <p className={styles.body}>A chatbot gives you code. Then, every time you change a word, you:</p>
@@ -212,26 +221,30 @@ export function Landing() {
           <WardDemo onAsk={() => (asked.current = performance.now())} />
         </Section>
 
-        <Section i={PRACTICE}>
+        <Section i={PRACTICE} clip="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together.">
           <h2 className={styles.display2}>It tries it on a 3D copy</h2>
-          <p className={styles.body}>That's the board on this page, running the code you just watched being spelled. Before your chip gets anything, you can:</p>
+          <p className={styles.body}>Before your chip gets anything, it runs on a 3D board. There, you can:</p>
           <ul className={styles.list}>
-            <li>watch the lights and motor move</li>
-            <li>hold a hand over the touch pad</li>
-            <li>press the button</li>
+            <li>drag on a light, buzzer, motor or touch pad</li>
+            <li>run several behaviours together</li>
+            <li>touch the pad and press the button</li>
             <li>hear the buzzer</li>
           </ul>
-          <p className={styles.body}>Made something good? Press Share in Studio and send the link. It opens on their 3D board, already running, with no account and no chip.</p>
         </Section>
 
         <Section i={REAL}>
           <h2 className={styles.display2}>Then your real chip does it</h2>
           <ol className={styles.list}>
             <li>Plug an ESP32 into USB, in Chrome or Edge.</li>
-            <li>Press Set up board. You only do this once.</li>
+            <li>Press Set up board, and pick your chip when the browser asks. You only do this once.</li>
             <li>Press Upload. It runs in under a second, and updates as you change your words.</li>
             <li>Press Keep on board, and it runs with no computer at all.</li>
           </ol>
+        </Section>
+
+        <Section i={SHARE} clip="share" shows="Studio. Someone presses Share. The link opens on another screen with the same board already running.">
+          <h2 className={styles.display2}>Send it to a friend</h2>
+          <p className={styles.body}>Press Share, and you get a link. It opens on their 3D board, already running, with no account and no chip. They can change it and send it back.</p>
         </Section>
 
         <Section i={BOARDS_AT} id="boards">
@@ -254,7 +267,7 @@ export function Landing() {
           </div>
         </Section>
 
-        <Section i={GOAL}>
+        <Section i={GOAL} clip="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works.">
           <h2 className={styles.display2}>Or give it a goal</h2>
           <p className={styles.said}>“glow brighter the closer my hand gets”</p>
           <p className={styles.body}>That's a job for Summon, our second app. It:</p>
@@ -292,8 +305,9 @@ function fromPick(spec: BoardSpec, p: Pick) {
   return { wish: p.wish, spell, parts: partsIn(spell) };
 }
 
-/** A section: one screen, its copy centred and printed in when reached. */
-function Section({ i, id, className, children }: { i: number; id?: string; className?: string; children: ReactNode }) {
+/** A section: one screen, its copy centred and printed in when reached. `clip` puts a recording of the
+ *  real app beside the copy (recorded by video/scripts/capture.ts), and `shows` says what happens in it. */
+function Section({ i, id, className, clip, shows, children }: { i: number; id?: string; className?: string; clip?: string; shows?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -305,10 +319,24 @@ function Section({ i, id, className, children }: { i: number; id?: string; class
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${RIGHT.has(i) ? styles.right : ""} ${className ?? ""}`}>
+    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${RIGHT.has(i) ? styles.right : ""} ${clip ? styles.beside : ""} ${className ?? ""}`}>
       <div className={styles.copy}>{children}</div>
+      {clip && <Clip name={clip} shows={shows} />}
     </section>
   );
+}
+
+/** Plays like a GIF while it's on screen. Nothing downloads but the picture until then. */
+function Clip({ name, shows }: { name: string; shows?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? el.play().catch(() => {}) : el.pause()), { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} className={styles.clip} src={`clips/${name}.mp4`} poster={`clips/${name}.jpg`} width={1380} height={1104} preload="none" controls muted loop playsInline aria-label={shows} />;
 }
 
 function Wish({ onWish }: { onWish: (text: string) => void }) {
@@ -389,19 +417,21 @@ type Key = { at: [number, number, number]; round: number; up: number; far: numbe
 
 const WARM = "#f6e6c8";
 
-/** One keyframe per section. `c` is the bench centre, `p` the touch pad. */
-function keys(c: number, p: [number, number]): Key[] {
+/** One keyframe per section. `c` is the bench centre. */
+function keys(c: number): Key[] {
   return [
     { at: [c, 0, -10], round: 16, up: 37, far: 410, light: WARM, glow: 0 }, // hero: the whole board
     { at: [c - 58, 0, 0], round: -10, up: 46, far: 640, light: WARM, glow: 0 }, // demo: stands back while the film plays
     { at: [c - 58, 0, 0], round: 16, up: 40, far: 600, light: WARM, glow: 0 }, // proof: stands back while the real one plays
+    { at: [c - 40, 0, 0], round: -8, up: 50, far: 620, light: WARM, glow: 0 }, // make: stands back for its clip
     { at: [c - 12, 6, 0], round: -42, up: 30, far: 275, light: WARM, glow: 0 }, // why: the chip, from the left
     { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
     { at: [c + 62, 0, -120], round: 18, up: 58, far: 260, light: "#ff6a55", glow: 1.4 }, // ward: down onto NO, red
-    { at: [c + 5, 8, 0], round: 52, up: 22, far: 250, light: WARM, glow: 0 }, // practice: low along the breadboard
+    { at: [c - 40, 0, 0], round: 24, up: 46, far: 620, light: WARM, glow: 0 }, // practice: stands back for its clip
     { at: [c - 28, 8, 0], round: -54, up: 28, far: 265, light: "#bcd6ff", glow: 0.6 }, // real: the chip and its USB cable
+    { at: [c - 40, 0, 0], round: 14, up: 48, far: 620, light: WARM, glow: 0 }, // share: stands back for its clip
     { at: [c, 0, 0], round: 8, up: 62, far: 560, light: WARM, glow: 0 }, // boards: high and wide
-    { at: [p[0], 8, p[1]], round: -34, up: 30, far: 235, light: WARM, glow: 0 }, // goal: the pad and its rings
+    { at: [c + 40, 0, 0], round: -20, up: 46, far: 620, light: WARM, glow: 0 }, // goal: stands back for its clip
   ];
 }
 
@@ -413,8 +443,7 @@ const RAD = Math.PI / 180;
 function ScrollRig({ spec, scrim }: { spec: BoardSpec; scrim: RefObject<HTMLDivElement | null> }) {
   const L = useMemo(() => benchLayout(spec), [spec]);
   const centre = (L.bounds.minX + L.bounds.maxX) / 2;
-  const pad = L.parts.pad ?? [0, 0, 0];
-  const K = useMemo(() => keys(centre, [pad[0], pad[2]]), [centre, pad]);
+  const K = useMemo(() => keys(centre), [centre]);
   // `?snap` in the URL jumps straight to each keyframe, for tuning shots and recording the video.
   const reduce = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches || location.search.includes("snap"), []);
   const tint = useMemo(() => ({ a: new THREE.Color(), b: new THREE.Color() }), []);

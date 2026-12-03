@@ -1,7 +1,7 @@
 // The floating toolbar under the 3D view: camera buttons, and press-and-hold buttons that act on
 // the simulated parts (hand over the pad, the push button).
 
-import { useState, type ReactNode } from "react";
+import { Children, useState, type ReactNode } from "react";
 import type { BenchApi } from "../bench/Bench.tsx";
 import type { GhostRunner } from "../hooks/runner.ts";
 import { I } from "./Icons.tsx";
@@ -14,7 +14,7 @@ export function Toolbar({ api, children }: { api?: BenchApi | null; children?: R
       <ToolButton label="Top view" onClick={() => api?.top()} icon={<I.top size={18} />} iconOnly />
       <ToolButton label="Zoom in" onClick={() => api?.zoom(0.75)} icon={<I.plus size={18} />} iconOnly />
       <ToolButton label="Zoom out" onClick={() => api?.zoom(1.33)} icon={<I.minus size={18} />} iconOnly />
-      {children && <span className={styles.sep} />}
+      {Children.toArray(children).length > 0 && <span className={styles.sep} />}
       {children}
     </div>
   );

@@ -134,7 +134,8 @@ describe("testing on a chip", () => {
 
   it("knows which goals a chip can't report on", () => {
     expect(chipCanTest(parseCheck("expect led changes at least 4").lines)).toBe(true);
-    expect(chipCanTest(parseCheck("expect buzzer reaches >= 1000").lines)).toBe(false);
+    expect(chipCanTest(parseCheck("expect buzzer reaches >= 1000").lines)).toBe(true);
+    expect(chipCanTest(parseCheck("expect onboard changes at least 4").lines)).toBe(false);
     expect(chipCanTest(parseCheck("expect led changes at least 4").lines, "0 0 255 rgb!")).toBe(false);
   });
 });

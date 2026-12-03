@@ -13,6 +13,10 @@ export interface Reading {
   hand: number;
   pad: number;
   led: number;
+  /** Hz, 0 when quiet. */
+  buzzer: number;
+  /** Degrees. */
+  servo: number;
   button: number;
 }
 
@@ -24,13 +28,14 @@ export interface ChipTestOptions {
   pace?: number;
 }
 
-/** A chip can report these. It has no way to say what its buzzer, servo or RGB light is doing. */
-const MEASURED: Signal[] = ["hand", "pad", "led", "button"];
+/** A chip can report these. Its RGB light isn't one of them. */
+const MEASURED: Signal[] = ["hand", "pad", "led", "buzzer", "servo", "button"];
+const OUTPUTS = ["led", "buzzer", "servo"] as const;
 
 /** Can this goal be judged from what a chip reports? */
 export function chipCanTest(lines: CheckLine[], spell?: string): boolean {
   const used = lines.flatMap((l): Signal[] => (l.kind === "tracks" ? [l.sig, l.other] : l.kind === "when" ? [l.cond[0], l.expect[0]] : [l.sig]));
-  return used.every((s) => MEASURED.includes(s)) && (spell === undefined || /\bled\b/.test(spell));
+  return used.every((s) => MEASURED.includes(s)) && (spell === undefined || OUTPUTS.some((p) => new RegExp(`\\b${p}\\b`).test(spell)));
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
@@ -52,7 +57,8 @@ export async function testOnChip(chip: Possession, spell: string, report: WardRe
       : [{ cue: "watch", ms: 5000, react: 0 }];
 
   const trace: Trace = { t: [], series: Object.fromEntries(SIGNALS.map((s) => [s, [] as number[]])) as Record<Signal, number[]> };
-  const ask = ["led pwm@", ...(pad ? ["pad touch@"] : []), ...(button ? ["button pressed?"] : [])];
+  const outputs = OUTPUTS.filter((p) => parts[p] !== undefined && new RegExp(`\\b${p}\\b`).test(spell));
+  const ask = [...outputs.map((p) => `${p} pwm@`), ...(pad ? ["pad touch@"] : []), ...(button ? ["button pressed?"] : [])];
   const begun = Date.now();
   let missed = 0;
   for (const step of steps) {
@@ -67,7 +73,8 @@ export async function testOnChip(chip: Possession, spell: string, report: WardRe
         continue;
       }
       missed = 0;
-      const r: Reading = { hand: step.cue === "touch" ? 100 : 0, led: got[0], pad: pad ? got[1] : 0, button: button && got[got.length - 1] ? 1 : 0 };
+      const out = (p: (typeof OUTPUTS)[number]) => got[outputs.indexOf(p)] ?? 0;
+      const r: Reading = { hand: step.cue === "touch" ? 100 : 0, led: out("led"), buzzer: out("buzzer"), servo: out("servo"), pad: pad ? got[outputs.length] : 0, button: button && got[got.length - 1] ? 1 : 0 };
       opts.onReading?.(r);
       if (tick - start >= step.react * pace) {
         trace.t.push(tick - begun);

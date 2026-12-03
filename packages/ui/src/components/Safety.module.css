@@ -4,6 +4,7 @@
 }
 .safety summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   min-height: 32px;
@@ -30,6 +31,13 @@
 }
 summary:hover .why {
   color: var(--ink);
+}
+.about {
+  display: block;
+  flex: 0 0 100%;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-2);
 }
 .reason {
   margin-top: 4px;

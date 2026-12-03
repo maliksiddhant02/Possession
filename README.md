@@ -76,7 +76,7 @@ The ESP32-S3 and the ESP32 work, both on the 3D board and on a real chip.
 ## What it can't do yet
 
 - The live sites don't have an AI key, so they know <!--claim:habits-->17<!--/claim--> kinds of request. Add a key and the AI can write new programs.
-- Summon can only read the light, the touch pad and the button.
+- Summon can read the light, buzzer, servo, touch pad and button, but not the onboard light.
 - We've run Studio on a real ESP32-S3. So far, Summon has only been tested on the demo chip.
 
 ## Built with Kiro

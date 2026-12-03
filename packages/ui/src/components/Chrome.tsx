@@ -71,10 +71,14 @@ export function BoardSelect({ value, onChange }: { value: BoardId; onChange: (id
     <label className={styles.boardSelect}>
       <span className="visually-hidden">Board</span>
       <select className="select" value={value} onChange={(e) => onChange(e.target.value as BoardId)}>
-        {BOARD_ORDER.map((id) => (
-          <option key={id} value={id}>
-            {BOARDS[id].name}
-          </option>
+        {([["Runs on the real chip", true], ["3D board only", false]] as const).map(([label, real]) => (
+          <optgroup key={label} label={label}>
+            {BOARD_ORDER.filter((id) => (BOARDS[id].firmware.status === "possessable") === real).map((id) => (
+              <option key={id} value={id}>
+                {BOARDS[id].name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </label>

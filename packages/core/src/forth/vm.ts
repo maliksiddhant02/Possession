@@ -7,6 +7,7 @@
 // sent to the chip (see boards/prelude.ts), so one spell runs on any board that has the parts.
 
 import { parseNumber, parseStackComment, tokenize, type Span, type Token } from "./tokenize.ts";
+import { HABITS } from "../boards/prelude.ts";
 import type { Cap } from "../boards/types.ts";
 
 export type { Span };
@@ -25,7 +26,7 @@ export type Op =
   | { k: "xt"; w: Word; at?: Span }
   | { k: "is"; w: Word; at?: Span }
   | { k: "setconst"; w: Word; at?: Span }
-  | { k: "spirit"; at?: Span }
+  | { k: "spirit"; n: number; at?: Span }
   | { k: "exit"; at?: Span };
 
 export type WordKind = "prim" | "colon" | "const" | "var" | "defer";
@@ -164,7 +165,9 @@ export class VM {
   /** Total ops run since the last reset (the Ward's rehearsal budget counts these). */
   ops = 0;
   opBudget = Infinity;
-  spirit?: Word;
+  /** The habits running side by side. The chip has the same number of places for them. */
+  private spirits: (Word | undefined)[] = [];
+  private souls = 0;
   io?: BoardIO;
   parts: Record<string, number>;
   rgbPin?: number;
@@ -174,7 +177,7 @@ export class VM {
   sliceLimit: number;
   private seed: number;
   private nextTaskId = 1;
-  private spiritTask?: Task;
+  private spiritTasks: Task[] = [];
 
   constructor(opts: VMOptions = {}) {
     this.io = opts.io;
@@ -488,22 +491,31 @@ export class VM {
     return task;
   }
 
-  private spiritCode?: Op[];
-
+  /** Run this word over and over, instead of any others. */
   haunt(word: Word) {
-    this.spirit = word;
-    this.spiritCode = [{ k: "call", w: word }, { k: "call", w: this.find("pause")! }];
-    if (!this.spiritTask || this.spiritTask.state === "done" || this.spiritTask.state === "error") {
-      this.spiritTask = this.spawn("spirit", [{ k: "spirit" }, { k: "jmp", to: 0 }]);
-    }
+    this.banish();
+    this.hauntToo(word);
+  }
+
+  /** Run this word over and over, alongside the others. */
+  hauntToo(word: Word) {
+    const n = this.souls++ % HABITS;
+    this.spirits[n] = word;
+    const t = this.spiritTasks[n];
+    if (!t || t.state === "done" || t.state === "error") this.spiritTasks[n] = this.spawn("spirit", [{ k: "spirit", n }, { k: "jmp", to: 0 }]);
   }
 
   banish() {
-    this.spirit = undefined;
+    this.spirits = [];
+    this.souls = 0;
+  }
+
+  get spirit(): Word | undefined {
+    return this.spirits[0];
   }
 
   get spiritTaskState(): Task | undefined {
-    return this.spiritTask;
+    return this.spiritTasks[0];
   }
 
   /** Run every task whose time has come, up to simulated time `target` (ms). */
@@ -529,7 +541,7 @@ export class VM {
       }
     }
     this.now = Math.max(this.now, target);
-    this.tasks = this.tasks.filter((t) => t.state === "ready" || t.state === "sleeping" || t === this.spiritTask);
+    this.tasks = this.tasks.filter((t) => t.state === "ready" || t.state === "sleeping" || this.spiritTasks.includes(t));
     return errors;
   }
 
@@ -639,12 +651,14 @@ export class VM {
         case "setconst":
           op.w.value = this.pop(t, "constant");
           break;
-        case "spirit":
+        case "spirit": {
           // Run the haunted word, then rest one tick before the next round (the prelude does
-          // `begin spirit-xt @ execute pause again` on the chip).
-          if (this.spirit) t.rs.push({ code: this.spiritCode!, ip: 0, loopBase: t.ls.length });
+          // `begin habits n cells + @ execute pause again` on the chip).
+          const w = this.spirits[op.n];
+          if (w) t.rs.push({ code: [{ k: "call", w }, { k: "call", w: this.find("pause")! }], ip: 0, loopBase: t.ls.length });
           else this.sleep(t, 10);
           break;
+        }
         case "exit":
           t.rs.pop();
           t.ls.length = frame.loopBase;
@@ -832,7 +846,7 @@ function installPrimitives(vm: VM) {
   pinned("pwm!", "pwm", [2, 0], "( duty pin -- ) dim a pin: 0 is off, 255 is full", ["glow"], (v, t, p) =>
     v.io!.pwmWrite(p, Math.max(0, Math.min(255, t.ds.pop()!))),
   );
-  pinned("pwm@", "pwm", [1, 1], "( pin -- duty ) the last brightness written to a pin", [], (v, t, p) => v.push(t, v.io!.pwmRead(p)));
+  pinned("pwm@", "pwm", [1, 1], "( pin -- duty ) the last value written to a pin: brightness, tone or angle", [], (v, t, p) => v.push(t, v.io!.pwmRead(p)));
   pinned("touch@", "touch", [1, 1], "( pin -- n ) read a capacitive touch pad", ["feel"], (v, t, p) => v.push(t, v.io!.touchRead(p)));
   pinned("pressed?", "in", [1, 1], "( pin -- flag ) is the button held down?", [], (v, t, p) => v.push(t, v.io!.pressed(p) ? -1 : 0));
   pinned("tone", "out", [2, 0], "( freq pin -- ) play a square-wave tone", ["wail"], (v, t, p) => v.io!.tone(p, Math.max(0, t.ds.pop()!)));
@@ -858,17 +872,20 @@ function installPrimitives(vm: VM) {
   });
 
   // spirit
-  P({
-    name: "haunt",
-    group: "spirit",
-    arity: [1, 0],
-    doc: "( xt -- ) run a word over and over in the background: the spirit's habit",
-    run: (v, t) => {
-      const xt = pop(t, "haunt");
-      const w = v.xts[xt];
-      if (!w) throw new ForthError("address", `\`haunt\`: ${xt} is not an execution token (use \`' word haunt\`)`, t.at);
-      v.haunt(w);
-    },
-  });
-  P({ name: "banish", group: "spirit", arity: [0, 0], doc: "( -- ) stop the background habit", run: (v) => v.banish() });
+  const habit = (name: string, doc: string, start: (v: VM, w: Word) => void) =>
+    P({
+      name,
+      group: "spirit",
+      arity: [1, 0],
+      doc,
+      run: (v, t) => {
+        const xt = pop(t, name);
+        const w = v.xts[xt];
+        if (!w) throw new ForthError("address", `\`${name}\`: ${xt} is not an execution token (use \`' word ${name}\`)`, t.at);
+        start(v, w);
+      },
+    });
+  habit("haunt", "( xt -- ) run a word over and over in the background: the spirit's habit", (v, w) => v.haunt(w));
+  habit("haunt-too", "( xt -- ) run another word in the background, alongside the ones already there", (v, w) => v.hauntToo(w));
+  P({ name: "banish", group: "spirit", arity: [0, 0], doc: "( -- ) stop every background habit", run: (v) => v.banish() });
 }

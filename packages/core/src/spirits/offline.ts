@@ -41,6 +41,8 @@ export interface BlockChoice {
   word?: string;
   colour?: string;
   count?: number;
+  /** Optional extras to leave alone, because something else is using them. */
+  without?: PartId[];
 }
 
 export type IntentId =
@@ -143,6 +145,8 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
   let intent = f ? INTENTS.find((i) => i.id === f.intent)! : detectIntent(request);
   const sane = (n: number | undefined) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.min(8, Math.max(0.1, n)) : undefined);
   const speed = (sane(ctx.tweak?.speed) ?? 1) * (sane(f?.speed) ?? speedOf(s));
+
+  const spare = (p: PartId) => !f?.without?.includes(p);
 
   // Which light? "onboard"/"built-in" picks the onboard one, unless it can't dim and the habit needs to.
   const wantsOnboard = f ? f.light === "onboard" : /\b(onboard|on-board|built-in|builtin|board led|board light)\b/.test(s);
@@ -254,7 +258,8 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       const st = ms(4, speed);
       spell =
         header("Siren") +
-        `: rise ( -- ) 1400 500 do i buzzer tone ${st} ms 20 +loop ;\n: fall ( -- ) 500 1400 do i buzzer tone ${st} ms -20 +loop ;\n: siren ( -- )\n  255 led pwm! rise\n  0 led pwm! fall ;\n' siren haunt`;
+        `: rise ( -- ) 1400 500 do i buzzer tone ${st} ms 20 +loop ;\n: fall ( -- ) 500 1400 do i buzzer tone ${st} ms -20 +loop ;\n` +
+        (spare("led") ? `: siren ( -- )\n  255 led pwm! rise\n  0 led pwm! fall ;\n' siren haunt` : `: siren ( -- ) rise fall ;\n' siren haunt`);
       explanation = "Sweeps the buzzer from 500 Hz to 1.4 kHz and back, flashing the LED on each rise.";
       break;
     }
@@ -284,8 +289,8 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
     }
     case "possessed": {
       const lines = [`: twitch ( -- )`, `  200 random 55 + ${setLevel}`];
-      if (hasPart("servo")) lines.push("  4 random 0= if 180 random servo servo! then");
-      if (hasPart("buzzer")) lines.push("  12 random 0= if 2000 random 200 + buzzer tone else buzzer quiet then");
+      if (hasPart("servo") && spare("servo")) lines.push("  4 random 0= if 180 random servo servo! then");
+      if (hasPart("buzzer") && spare("buzzer")) lines.push("  12 random 0= if 2000 random 200 + buzzer tone else buzzer quiet then");
       lines.push(`  ${ms(90, speed)} random ${ms(20, speed)} + ms ;`, "' twitch haunt");
       spell = header("Possessed") + lines.join("\n");
       explanation = "Random flickers, twitches and chirps: the board is not entirely itself.";
@@ -330,7 +335,7 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
       } else {
         spell =
           header("Scream when touched") +
-          `\\ ${calNote}\n: touched? ( -- flag ) pad touch@ ${mid} ${cmp} ;\n: watch ( -- )\n  touched? if\n    880 buzzer tone 255 ${setLevel}\n  else\n    buzzer quiet 0 ${setLevel}\n  then\n  ${ms(20, speed)} ms ;\n' watch haunt`;
+          `\\ ${calNote}\n: touched? ( -- flag ) pad touch@ ${mid} ${cmp} ;\n: watch ( -- )\n  touched? if\n    880 buzzer tone${spare(L) ? ` 255 ${setLevel}` : ""}\n  else\n    buzzer quiet${spare(L) ? ` 0 ${setLevel}` : ""}\n  then\n  ${ms(20, speed)} ms ;\n' watch haunt`;
         explanation = `Screams (880 Hz) and lights up while the pad is touched (${calNote}).`;
       }
       break;
@@ -365,6 +370,33 @@ export function suggestions(board: BoardSpec): string[] {
 /** Build a spell from a builder block (no words to parse). */
 export function composeSpell(board: BoardSpec, block: BlockChoice): SpellDraft {
   return offlineConjure("", { board, force: block });
+}
+
+/** The part a behaviour needs to itself, and the extras it uses if they're free. */
+export function claims(b: BlockChoice): { own: PartId; extras: PartId[] } {
+  const light = b.light ?? "led";
+  if (b.intent === "siren") return { own: "buzzer", extras: ["led"] };
+  if (b.intent === "touch-alarm") return { own: "buzzer", extras: [light] };
+  if (b.intent === "wave") return { own: "servo", extras: [] };
+  if (b.intent === "rainbow" || b.intent === "colour") return { own: "onboard", extras: [] };
+  return { own: light, extras: b.intent === "possessed" ? ["servo", "buzzer"] : [] };
+}
+
+/**
+ * Several behaviours in one program, running side by side. Each must own a different part. `base` is
+ * a program they're added to, with the parts it already uses; `free` is what's on the board.
+ */
+export function composeSpells(board: BoardSpec, blocks: BlockChoice[], free: ReadonlySet<PartId>, base?: { spell: string; uses: PartId[] }): string {
+  const taken = new Set<PartId>([...blocks.map((b) => claims(b).own), ...(base?.uses ?? [])]);
+  const spells = blocks.map((b) => {
+    const { extras } = claims(b);
+    const without = extras.filter((p) => taken.has(p) || !free.has(p));
+    for (const p of extras) taken.add(p);
+    return composeSpell(board, { ...b, without }).spell;
+  });
+  if (base && !blocks.length) return base.spell;
+  if (!base && spells.length < 2) return spells[0] ?? "";
+  return ["banish\n", ...(base ? [base.spell] : []), ...spells.map((s) => s.replace(/ haunt$/m, " haunt-too"))].join("\n");
 }
 
 export const COLOUR_NAMES = Object.keys(COLOURS);

@@ -195,7 +195,7 @@ Strategy: committed dark, "Crimson velvet night". Velvet carries the page (60), 
 
 The landing gutter is fluid (clamp(20px, 5vw, 72px)). It is the shared 60px top bar, sticky, over seven `[data-cam]` sections (hero 130vh, the rest 140vh), each owning a camera keyframe. There is no tall spelling section. The copy column is max 500px, on the left or the right (`RIGHT` in Landing.tsx), behind a scrim on the same side (velvet at 94% at the edge fading to clear at 56%). Under 760px the copy scrolls normally under the board, the scrim turns vertical (strongest at the bottom), and the camera centres the board and pulls back.
 
-Studio is a fixed three-column grid (290px, flexible, 340px) under a 60px top bar that wraps under 900px. The left column is one flow: the "What should it do?" typing box, then "Or pick one" behaviours, then "Parts on the board" folded in a `<details>`. There is no first-run hint card. Summon follows the same shape: the goal, Start directly under it, "Or try one" examples, then the checks and the "show each attempt" switch folded into "How it knows it worked". Spacing rhythm is 6 / 8 / 12 / 16 / 24px. Touch targets are 38px in apps with a 44px minimum on `pointer: coarse` (buttons, tabs, icon buttons) and 44px always on the landing wish field and picks; the Summon checkbox is 22px inside a 44px row.
+Studio is a fixed three-column grid (290px, flexible, 340px) under a 60px top bar that wraps under 900px. The left column is one flow: the "What should it do?" typing box, then Behaviours and Parts as two tabs, with Reset beside them. Behaviours and parts stack, so each chosen one is a plaque. There is no first-run hint card. Summon follows the same shape: the goal, Start directly under it, "Or try one" examples, then examples. Its right panel says what has to be true ("It works when"), then tells each try as a short story, with the numbers it changed struck out. Spacing rhythm is 6 / 8 / 12 / 16 / 24px. Touch targets are 38px in apps with a 44px minimum on `pointer: coarse` (buttons, tabs, icon buttons) and 44px always on the landing wish field and picks; the Summon checkbox is 22px inside a 44px row.
 
 ## Elevation & Depth
 
@@ -241,7 +241,7 @@ The single status element: a printed word in IM Fell 24px (green "Safe to run" o
 State is shown as coloured words (muted, green, orange) with no pill or background; a 9px dot may precede them.
 
 ### Folded sections
-Secondary controls (Parts on the board, How it knows it worked, Edit checks, Show code) sit in `<details>` rows with a hairline above and a 15px/600 summary, so the first screen holds only the question, the answer box and the picks.
+Secondary controls sit in `<details>` rows with a hairline above and a 15px/600 summary, so the first screen holds only the question, the answer box and the picks.
 
 ### Navigation
 Top bar on deep velvet, 60px, bottom hairline; the wordmark links home (the TopBar `home` prop; Summon passes the Studio URL). App switcher tabs are muted with a crimson underline when active. Every page uses this same `TopBar`: logo, Studio and Summon on the left, and only the right side changes (section links and Open Studio on the landing page, tools in the apps).

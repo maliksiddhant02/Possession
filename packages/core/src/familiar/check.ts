@@ -183,7 +183,7 @@ export function describeLine(line: CheckLine): string {
     case "changes":
       return cap(`${NOUN[line.sig]} changes at least ${line.n} times`);
     case "reaches":
-      return cap(`${NOUN[line.sig]} reaches ${OPW[line.op]} ${line.n}`);
+      return cap(`${NOUN[line.sig]} gets ${line.op.includes(">") ? "up" : "down"} to ${line.n}`);
     case "between":
       return cap(`${NOUN[line.sig]} stays between ${line.lo} and ${line.hi}`);
   }

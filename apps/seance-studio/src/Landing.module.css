@@ -223,7 +223,8 @@ ol.list li::before {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .printed .copy > * {
+  .printed .copy > *,
+  .beside.printed .clip {
     animation: settle 300ms linear both;
   }
 }
@@ -381,6 +382,34 @@ ol.list li::before {
   border: 1px solid var(--line-2);
   border-radius: var(--r-lg);
 }
+
+/* Copy on one side, the real app on the other. */
+.beside {
+  gap: clamp(32px, 5vw, 88px);
+  justify-content: space-between;
+  /* The clip has its own board, so the big one behind it goes dark. */
+  background: linear-gradient(to bottom, transparent 0, rgba(18, 4, 10, 0.94) 18%, rgba(18, 4, 10, 0.94) 82%, transparent 100%);
+}
+.beside.right {
+  flex-direction: row-reverse;
+}
+.beside .copy {
+  flex: 0 1 440px;
+  margin: 0;
+}
+.beside .clip {
+  flex: 1 1 0;
+  min-width: 0;
+  /* Never taller than the screen. */
+  max-width: min(860px, 98vh);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.section.beside:not(.printed) .clip {
+  opacity: 0;
+}
+.beside.printed .clip {
+  animation: surface 900ms var(--ease) 160ms both;
+}
 .boardRow {
   display: flex;
   flex-wrap: wrap;
@@ -475,6 +504,18 @@ ol.list li::before {
     margin: 0 calc(-1 * var(--gutter));
     padding: 44svh var(--gutter) 24px;
     background: linear-gradient(to bottom, transparent 0, transparent calc(44svh - 90px), rgba(18, 4, 10, 0.95) calc(44svh - 10px));
+  }
+  /* The clip is the picture here, so the copy doesn't leave room for the board. */
+  .section.beside {
+    padding-bottom: 14svh;
+  }
+  .section.beside .copy {
+    padding-top: 110px;
+    background: linear-gradient(to bottom, transparent 0, rgba(18, 4, 10, 0.95) 100px);
+  }
+  .section.beside .clip {
+    display: block;
+    max-width: none;
   }
   .hero .copy {
     justify-content: flex-end;

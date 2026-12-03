@@ -22,7 +22,7 @@ export function ChooseChip({ open, onClose, onChoose, title, board, real, demo }
     if (open && !d?.open) d?.showModal();
     if (!open && d?.open) d.close();
   }, [open]);
-  const why = board.firmware.status !== "possessable" ? `The ${board.short} only works on the demo chip for now.` : !SerialLink.supported() ? "Needs Chrome or Edge on a computer." : undefined;
+  const why = board.firmware.status !== "possessable" ? `You've picked the ${board.name} in the menu at the top. Only ESP32 boards can run your code for real.` : !SerialLink.supported() ? "Needs Chrome or Edge on a computer." : undefined;
   const pick = (which: "real" | "demo") => {
     onClose();
     onChoose(which);

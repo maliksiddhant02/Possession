@@ -2,7 +2,7 @@
 // Parts can be dragged around the breadboard (wires follow) and clicked to select. The camera is
 // driven by the toolbar through BenchApi, so nobody has to discover mouse gestures.
 
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, Outlines } from "@react-three/drei";
@@ -36,6 +36,8 @@ export interface BenchProps {
   possessed?: boolean;
   showHand?: boolean;
   autoRotate?: boolean;
+  /** Parts being dragged in from outside: shown see-through where they'd land. One on its own follows the cursor. */
+  incoming?: PartId[];
   /** Parts can be dragged around. */
   editable?: boolean;
   /** Show the planchette: it glides to `char` on the spirit board, then to YES or NO. A function is
@@ -101,9 +103,45 @@ export function Bench(props: BenchProps) {
   );
 }
 
+const EXTERNAL: PartId[] = ["led", "pad", "buzzer", "servo", "button"];
+
+/** One part you can put on the board. */
+function PartModel({ id, at, pin }: { id: PartId; at: Vec3; pin: number }) {
+  if (id === "pad") return <Pad at={at} pin={pin} showValue={false} />;
+  if (id === "buzzer") return <Buzzer at={at} pin={pin} />;
+  if (id === "servo") return <Servo at={at} pin={pin} />;
+  if (id === "button") return <TableButton at={at} pin={pin} />;
+  return (
+    <>
+      <Led at={at} pin={pin} />
+      <Resistor from={[at[0] + 3, BB_TOP, at[2]]} to={[at[0] + 13.2, BB_TOP, at[2]]} />
+    </>
+  );
+}
+
+/** Draws what's inside it see-through, and lets the cursor pass through it. */
+function SeeThrough({ children }: { children: ReactNode }) {
+  const group = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    group.current?.traverse((o) => {
+      const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      if (!mesh.isMesh || mesh.userData.seeThrough) return;
+      mesh.userData.seeThrough = true;
+      mesh.raycast = () => {};
+      // Ink outlines are solid shells, which would show through.
+      if ((mesh.material as THREE.ShaderMaterial).isShaderMaterial) return void (mesh.visible = false);
+      // Materials are shared with the real parts, so fade a copy.
+      mesh.material = mesh.material.clone();
+      mesh.material.transparent = true;
+      mesh.material.opacity *= 0.55;
+    });
+  });
+  return <group ref={group}>{children}</group>;
+}
+
 type Offsets = Partial<Record<PartId, [number, number]>>;
 
-function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand, parts: shownParts, planchette, L }: BenchProps & { L: ReturnType<typeof layout> }) {
+function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand, incoming, parts: shownParts, planchette, L }: BenchProps & { L: ReturnType<typeof layout> }) {
   const src = useSource();
   const pins = partPins(spec);
   const visible = new Set<PartId>(shownParts ?? (Object.keys(pins) as PartId[]));
@@ -139,21 +177,57 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand
     return [base[0] + o[0], base[1], base[2] + o[1]];
   };
 
+  /** Where the cursor is on a level plane at this height. */
+  const under = (e: MouseEvent, y: number) => {
+    const r = gl.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+  };
+  /** Put a part at x, z: kept on the breadboard (the servo sits beside it), in line with the holes. */
+  const place = (id: PartId, x: number, z: number) => {
+    const base = L.parts[id]!;
+    const cx = id === "servo" ? clamp(x, BB.length / 2 + 22, BB.length / 2 + 80) : clamp(x, -BB.length / 2 + 6, BB.length / 2 - 6);
+    const cz = id === "servo" ? clamp(z, -70, 70) : clamp(z, -BB.width / 2 + 6, BB.width / 2 - 6);
+    const o: [number, number] = [Math.round((cx - base[0]) / PITCH) * PITCH, Math.round((cz - base[2]) / PITCH) * PITCH];
+    setOffsets((prev) => (prev[id]?.[0] === o[0] && prev[id]?.[1] === o[1] ? prev : { ...prev, [id]: o }));
+  };
+
+  // A part being dragged in follows the cursor, and stays where it's dropped.
+  const arriving = (incoming ?? []).filter((id) => id in pins && L.parts[id] && !visible.has(id));
+  const follows = arriving.length === 1 ? arriving[0] : undefined;
+  useEffect(() => {
+    if (!follows) return;
+    const el = gl.domElement;
+    let dropped = false;
+    const home = () => setOffsets(({ [follows]: _, ...rest }) => rest);
+    const over = (e: DragEvent) => {
+      const hit = under(e, L.parts[follows]![1]);
+      if (hit) place(follows, hit.x, hit.z);
+    };
+    const drop = () => void (dropped = true);
+    home();
+    el.addEventListener("dragover", over);
+    el.addEventListener("dragleave", home);
+    el.addEventListener("drop", drop);
+    return () => {
+      el.removeEventListener("dragover", over);
+      el.removeEventListener("dragleave", home);
+      el.removeEventListener("drop", drop);
+      if (!dropped) home();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follows, L, gl, camera]);
+
   // The cursor as a hand: fully there on the pad, gone 35 mm away from it.
   const padAt = has("pad") ? at("pad") : undefined;
   const [px, py, pz] = padAt ?? [0, 0, 0];
   useEffect(() => {
     if (!onHand || !padAt) return;
     const el = gl.domElement;
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -py);
-    const ray = new THREE.Raycaster();
-    const ndc = new THREE.Vector2();
-    const hit = new THREE.Vector3();
     const move = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      onHand(ray.ray.intersectPlane(plane, hit) ? clamp((35 - Math.hypot(hit.x - px, hit.z - pz)) / 27, 0, 1) : 0);
+      const hit = under(e, py);
+      onHand(hit ? clamp((35 - Math.hypot(hit.x - px, hit.z - pz)) / 27, 0, 1) : 0);
     };
     const leave = () => onHand(0);
     el.addEventListener("pointerdown", move);
@@ -173,32 +247,16 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand
     onSelect?.(id);
     if (!editable) return;
     const base = L.parts[id]!;
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -base[1]);
-    const hit = new THREE.Vector3();
-    if (!e.ray.intersectPlane(plane, hit)) return;
+    const hit = under(e.nativeEvent, base[1]);
+    if (!hit) return;
     const o = offsetsRef.current[id] ?? [0, 0];
     const grab = [hit.x - (base[0] + o[0]), hit.z - (base[2] + o[1])];
     const ctl = controls as unknown as { enabled: boolean } | null;
     if (ctl) ctl.enabled = false;
     gl.domElement.style.cursor = "grabbing";
-    const ray = new THREE.Raycaster();
-    const ndc = new THREE.Vector2();
     const move = (ev: PointerEvent) => {
-      const r = gl.domElement.getBoundingClientRect();
-      ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      if (!ray.ray.intersectPlane(plane, hit)) return;
-      let x = hit.x - grab[0];
-      let z = hit.z - grab[1];
-      if (id === "servo") {
-        x = clamp(x, BB.length / 2 + 22, BB.length / 2 + 80);
-        z = clamp(z, -70, 70);
-      } else {
-        x = clamp(x, -BB.length / 2 + 6, BB.length / 2 - 6);
-        z = clamp(z, -BB.width / 2 + 6, BB.width / 2 - 6);
-      }
-      const snap = (v: number) => Math.round(v / PITCH) * PITCH;
-      setOffsets((prev) => ({ ...prev, [id]: [snap(x - base[0]), snap(z - base[2])] }));
+      const h = under(ev, base[1]);
+      if (h) place(id, h.x - grab[0], h.z - grab[1]);
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -234,6 +292,21 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand
     );
   };
 
+  const wire = (id: PartId) => {
+    const w = L.partWire[id];
+    if (!w) return null;
+    const o = offsets[id] ?? [0, 0];
+    const to: Vec3 = [w.to[0] + o[0], w.to[1], w.to[2] + o[1]];
+    return (
+      <JumperWire
+        key={`${spec.id}-${id}-${o[0]}-${o[1]}`}
+        wire={{ part: id, points: arc(w.from, to), color: w.color }}
+        activity={activity[id] ?? (() => 0)}
+        inbound={id === "pad" || id === "button"}
+      />
+    );
+  };
+
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[(L.bounds.minX + L.bounds.maxX) / 2, -0.05, 0]}>
@@ -246,50 +319,21 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand
       <Breadboard />
       <Mcu spec={spec} L={L} onBoot={(h) => pins.button !== undefined && src.setHeld(pins.button, h)} />
 
-      {has("led") && at("led") && (
-        <group {...handlers("led")}>
-          <Led at={at("led")!} pin={pins.led} />
-          <Resistor from={[at("led")![0] + 3, BB_TOP, at("led")![2]]} to={[at("led")![0] + 13.2, BB_TOP, at("led")![2]]} />
+      {EXTERNAL.filter((id) => has(id) && at(id)).map((id) => (
+        <group key={id} {...handlers(id)}>
+          <PartModel id={id} at={at(id)!} pin={pins[id]} />
         </group>
-      )}
-      {has("pad") && at("pad") && (
-        <group {...handlers("pad")}>
-          <Pad at={at("pad")!} pin={pins.pad} showValue={false} />
-        </group>
-      )}
+      ))}
       {has("pad") && at("pad") && showHand && <GhostHand at={at("pad")!} />}
-      {has("buzzer") && at("buzzer") && (
-        <group {...handlers("buzzer")}>
-          <Buzzer at={at("buzzer")!} pin={pins.buzzer} />
-        </group>
-      )}
-      {has("servo") && at("servo") && (
-        <group {...handlers("servo")}>
-          <Servo at={at("servo")!} pin={pins.servo} />
-        </group>
-      )}
-      {has("button") && at("button") && (
-        <group {...handlers("button")}>
-          <TableButton at={at("button")!} pin={pins.button} />
-        </group>
-      )}
+      {arriving.map((id) => (
+        <SeeThrough key={`in-${id}`}>
+          <PartModel id={id} at={at(id)!} pin={pins[id]} />
+          {wire(id)}
+        </SeeThrough>
+      ))}
       {"onboard" in pins && L.onboard.led && <SmdLed at={L.onboard.led} pin={pins.onboard} color={ONBOARD_COLOR[spec.id]} rgb={spec.rgbPin === pins.onboard} />}
 
-      {(Object.keys(L.partWire) as PartId[])
-        .filter((id) => has(id))
-        .map((id) => {
-          const w = L.partWire[id]!;
-          const o = offsets[id] ?? [0, 0];
-          const to: Vec3 = [w.to[0] + o[0], w.to[1], w.to[2] + o[1]];
-          return (
-            <JumperWire
-              key={`${spec.id}-${id}-${o[0]}-${o[1]}`}
-              wire={{ part: id, points: arc(w.from, to), color: w.color }}
-              activity={activity[id] ?? (() => 0)}
-              inbound={id === "pad" || id === "button"}
-            />
-          );
-        })}
+      {(Object.keys(L.partWire) as PartId[]).filter(has).map(wire)}
       {L.wires
         .filter((w) => w.part === "gnd")
         .map((w, i) => (
@@ -297,7 +341,7 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand
         ))}
       <UsbCable from={L.mcu.usb} live={!!possessed} />
 
-      {(["led", "pad", "buzzer", "servo", "button"] as PartId[]).filter(has).map((id) => (
+      {EXTERNAL.filter(has).map((id) => (
         <group key={`ring-${id}`}>{ring(id)}</group>
       ))}
     </group>

@@ -56,6 +56,8 @@ export class Possession {
     }
     const prelude = preludeFor(this.board);
     if (!prelude) return { ok: false, lines: [], failedAt: -1 };
+    // A chip with an older prelude may still be running a habit from it. A fresh one just says "not found".
+    await this.link.send("banish calm", 1500);
     const lines: CastResult["lines"] = [];
     for (let i = 0; i < prelude.length; i++) {
       const line = toWire(prelude[i])[0];
@@ -143,7 +145,8 @@ export class Possession {
 
   /** Stop the habit and put every light, tone and servo signal to rest. */
   async banish(): Promise<SendResult> {
-    return this.link.send(this.bound ? "banish calm" : "banish");
+    // A habit finishes its round before it stops, and may leave a light or tone on: so, quiet it twice.
+    return this.link.send(this.bound ? "banish calm 600 ms calm" : "banish");
   }
 
   /** Read a number from the chip, e.g. `pad touch@ .` → 31402. */

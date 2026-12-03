@@ -11,7 +11,8 @@ import {
   WardRefusal,
   NoReplyError,
   capVerb,
-  composeSpell,
+  claims,
+  composeSpells,
   conjure,
   decodeShare,
   demoChip,
@@ -67,17 +68,27 @@ type Custom = { spell: string; title: string; from: "code" | "ai" | "shared"; pa
 
 const PART_NAME: Record<PartId, string> = { led: "LED", buzzer: "Buzzer", servo: "Servo motor", pad: "Touch pad", button: "Push button", onboard: "Onboard light" };
 
+const inWords = (id: PartId) => (id === "led" ? "LED" : PART_NAME[id].toLowerCase());
+
 // Speed slider (0 = slowest … 100 = fastest) ↔ the spirit's speed factor (2 = half as fast).
 const toFactor = (v: number) => Math.pow(2, (50 - v) / 25);
 const toSlider = (f: number) => Math.round(50 - 25 * Math.log2(f));
 
 const GUIDE: GuideStep[] = [
   { target: "ask", title: "Say what it should do", body: "Type it in your own words, like “glow when my hand is near”, and press Make it. It writes the code and runs it straight away." },
-  { target: "pick", title: "Or pick one", body: "Behaviours are ready made. Parts are what's on the board: a behaviour adds the parts it needs, and you can add more yourself." },
+  { target: "pick", title: "Or pick one", body: "Behaviours are ready made. Pick a few and they run together. Parts are what's on the board: a behaviour adds the ones it needs, and you can put more on yourself." },
   { target: "stage", title: "This is a practice board", body: "A working 3D copy of a real one. Drag to look around. Your cursor is the hand: move it to the touch pad and see what happens." },
   { target: "settings", title: "Adjust it here", body: "Change the speed, colour or light. The safety check reads every change before it runs, and the Code tab shows the code." },
   { target: "upload", title: "Send it to a real chip", body: "Plug in an ESP32 and press Upload. No board? Pick the demo chip to watch the upload anyway." },
 ];
+
+const DEFAULTS = { light: "led", speed: 1, word: "boo", colour: "purple" } as const;
+
+/** The parts a program lights, sounds or moves. */
+const movesOf = (spec: BoardSpec, spell: string): PartId[] => {
+  const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
+  return ward(spell, spec).requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && id !== "pad" && id !== "button");
+};
 
 /** The parts a program needs added to the board. */
 function partsFor(spec: BoardSpec, report: WardReport): PartId[] {
@@ -85,26 +96,39 @@ function partsFor(spec: BoardSpec, report: WardReport): PartId[] {
   return report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && id !== "onboard" && !builtIn(spec).includes(id));
 }
 
-/** A titled box with a full screen toggle. `foot` shows only in full screen. */
-function FullScreen({ title, className, foot, children }: { title: string; className: string; foot?: ReactNode; children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null);
-  const [full, setFull] = useState(false);
-  useEffect(() => {
-    const onChange = () => setFull(document.fullscreenElement === ref.current);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-  const label = full ? `Exit full screen` : `${title} full screen`;
+const NO_IMAGE = new Image();
+NO_IMAGE.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+const showModal = (d: HTMLDialogElement | null) => {
+  if (d && !d.open) d.showModal();
+};
+
+/** A titled box that also opens in a large window. `foot` shows only there. */
+function Enlarge({ title, className, foot, children }: { title: string; className: string; foot?: ReactNode; children: ReactNode }) {
+  const [large, setLarge] = useState(false);
   return (
-    <section ref={ref} className={styles.full}>
-      <div className={styles.fullHead}>
+    <section className={styles.box}>
+      <div className={styles.boxHead}>
         <h3>{title}</h3>
-        <button type="button" className="btn btn--ghost btn--icon" onClick={() => void (full ? document.exitFullscreen() : ref.current?.requestFullscreen())} title={label} aria-label={label}>
-          {full ? <I.shrink size={18} /> : <I.expand size={18} />}
+        <button type="button" className="btn btn--ghost btn--icon" onClick={() => setLarge(true)} title="Open in a larger window" aria-label={`Open ${title.toLowerCase()} in a larger window`}>
+          <I.expand size={18} />
         </button>
       </div>
-      <div className={`${styles.fullBody} ${className}`}>{children}</div>
-      {full && foot}
+      <div className={className}>{children}</div>
+      {large && (
+        <dialog ref={showModal} className={styles.large} aria-label={title} onClose={() => setLarge(false)} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+          <div className={styles.largeIn}>
+            <div className={styles.boxHead}>
+              <h2>{title}</h2>
+              <button type="button" className="btn btn--ghost btn--icon" onClick={(e) => e.currentTarget.closest("dialog")?.close()} title="Close" aria-label="Close">
+                <I.cross size={18} />
+              </button>
+            </div>
+            <div className={styles.largeBody}>{children}</div>
+            {foot}
+          </div>
+        </dialog>
+      )}
     </section>
   );
 }
@@ -118,7 +142,9 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const [runner, snap] = useGhostRunner(spec);
 
   const [parts, setParts] = useState<PartId[]>(["led"]);
-  const [block, setBlock] = useState<BlockChoice>({ intent: "breathe", light: "led", speed: 1, word: "boo", colour: "purple" });
+  /** The behaviours running side by side. */
+  const [blocks, setBlocks] = useState<BlockChoice[]>(() => (shared || wish ? [] : [{ intent: "breathe", ...DEFAULTS }]));
+  /** A program the behaviours are added to: shared, typed, or edited by hand. */
   const [custom, setCustom] = useState<Custom | null>(null);
   const [selected, setSelected] = useState<PartId | null>(null);
   const [running, setRunning] = useState(true);
@@ -128,8 +154,8 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   /** It didn't understand the last request. */
   const [lost, setLost] = useState(false);
   const [api, setApi] = useState<BenchApi | null>(null);
-  const [dropLabel, setDropLabel] = useState<string | null>(null);
-  const [overCanvas, setOverCanvas] = useState(false);
+  /** The parts that what you're dragging would add. The board shows them see-through. */
+  const [incoming, setIncoming] = useState<PartId[]>([]);
   const [sound, setSound] = useState(true);
   const [spirit, setSpirit] = useState<{ online: boolean }>({ online: false });
   const [link, setLink] = useState<LinkState>("none");
@@ -191,8 +217,13 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     return m;
   }, [onBench, spec]);
 
-  const draft = useMemo(() => (custom ? null : composeSpell(spec, block)), [custom, spec, block]);
-  const spell = custom?.spell ?? draft!.spell;
+  const baseSpell = custom?.spell;
+  const baseUses = useMemo(() => (baseSpell === undefined ? [] : movesOf(spec, baseSpell)), [spec, baseSpell]);
+  const spell = useMemo(
+    () => composeSpells(spec, blocks, onBench, baseSpell === undefined ? undefined : { spell: baseSpell, uses: baseUses }),
+    [spec, blocks, onBench, baseSpell, baseUses],
+  );
+  const idle = !spell.trim();
   const report = useMemo(() => ward(spell, spec, { manifest }), [spell, spec, manifest]);
 
   // Say what's missing in plain words.
@@ -200,7 +231,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     const byPin = new Map(spec.parts.map((p) => [p.pin, p.id]));
     return report.requested.map((r) => byPin.get(r.pin)).filter((id): id is PartId => !!id && !onBench.has(id));
   }, [report, spec, onBench]);
-  const reason = missing.length ? `Add the ${missing.map((m) => PART_NAME[m]).join(" and ")} to the board first.` : undefined;
+  const reason = missing.length ? `Add the ${missing.map(inWords).join(" and ")} to the board first.` : undefined;
 
   // Live preview: whenever the spell changes and passes, run it in the simulator.
   useEffect(() => {
@@ -219,15 +250,42 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const needsFor = (b: Behaviour, light: "led" | "onboard") =>
     b.needs.map((n) => (n === "light" ? light : n)).filter((n): n is PartId => n !== "onboard" && !builtIn(spec).includes(n as PartId));
 
-  const applyBehaviour = (b: Behaviour) => {
+  const tune = (b: BlockChoice, change: Partial<BlockChoice>) => setBlocks((all) => all.map((x) => (x.intent === b.intent ? { ...x, ...change } : x)));
+
+  /** Add a behaviour to what's running. Only one that needs the same part makes way for it. */
+  const add = (next: BlockChoice) => {
+    const b = behaviour(next.intent)!;
     const why = unavailable(b, spec);
     if (why) return say(`${why}.`);
-    const light = block.light === "onboard" && "onboard" in pins ? "onboard" : "led";
-    setParts((p) => [...new Set([...p, ...needsFor(b, light)])]);
-    setCustom(null);
-    setBlock((prev) => ({ ...prev, intent: b.intent, light }));
+    if (custom?.from === "code" && !report.ok) return say("Fix your code first, or press Reset to start again.");
+    const { own } = claims(next);
+    const clash = custom && baseUses.includes(own) ? custom : undefined;
+    if (clash?.from === "code") return say(`Your code already uses the ${inWords(own)}. Press Reset to start again.`);
+    const rivals = blocks.filter((x) => x.intent !== next.intent && claims(x).own === own);
+    const kept = blocks.filter((x) => !rivals.includes(x));
+    setParts((p) => [...new Set([...p, ...needsFor(b, next.light ?? "led")])]);
+    if (clash) setCustom(null);
+    setBlocks(kept.some((x) => x.intent === next.intent) ? kept.map((x) => (x.intent === next.intent ? next : x)) : [...kept, next]);
     setRunning(true);
     setTab("settings");
+    const gone = clash?.title ?? (rivals[0] && behaviour(rivals[0].intent)!.name);
+    if (gone) say(`${b.name} replaced ${gone}: both need the ${inWords(own)}.`);
+  };
+  const applyBehaviour = (b: Behaviour) => add(blocks.find((x) => x.intent === b.intent) ?? { intent: b.intent, ...DEFAULTS });
+
+  /** Use a whole program, keeping the behaviours that don't need its parts. */
+  const setBase = (c: Custom) => {
+    const uses = movesOf(spec, c.spell);
+    setParts((p) => [...new Set([...p, ...partsFor(spec, ward(c.spell, spec))])]);
+    setBlocks(blocks.filter((b) => !uses.includes(claims(b).own)));
+    setCustom(c);
+  };
+
+  const reset = () => {
+    setBlocks([]);
+    setCustom(null);
+    setParts(["led"]);
+    setSelected(null);
   };
 
   const addPart = (id: PartId) => {
@@ -239,10 +297,16 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     setSelected(id);
   };
 
+  /** Take a part off the board, and whatever can't work without it. */
+  const removePart = (id: PartId) => {
+    setParts((p) => p.filter((x) => x !== id));
+    setBlocks(blocks.filter((b) => claims(b).own !== id && !((id === "pad" || id === "button") && behaviour(b.intent)!.needs.includes(id))));
+    if (selected === id) setSelected(null);
+  };
+
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    setOverCanvas(false);
-    setDropLabel(null);
+    setIncoming([]);
     try {
       const d = JSON.parse(e.dataTransfer.getData("text/plain")) as { kind: "part" | "behaviour"; id: string };
       if (d.kind === "part") addPart(d.id as PartId);
@@ -258,27 +322,20 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     try {
       if (online) {
         const out = await conjure(text, spec, { mode: "online", remote });
-        setParts((p) => [...new Set([...p, ...partsFor(spec, out.report)])]);
-        setCustom({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
+        setBase({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
       } else {
         if (!understood(text)) return setLost(true);
         const d = offlineConjure(text, { board: spec });
-        const b = behaviour(d.intent);
-        if (b) {
-          const light = d.params.light === "onboard" ? "onboard" : "led";
-          setParts((p) => [...new Set([...p, ...needsFor(b, light)])]);
-          setCustom(null);
-          setBlock((prev) => ({
-            ...prev,
+        if (d.intent === "banish") reset();
+        else if (behaviour(d.intent)) {
+          add({
             intent: d.intent,
-            light,
+            light: d.params.light === "onboard" ? "onboard" : "led",
             speed: typeof d.params.speed === "number" ? d.params.speed : 1,
-            word: typeof d.params.word === "string" ? d.params.word : prev.word,
-            colour: COLOUR_NAMES.find((c) => new RegExp(`\\b${c}\\b`, "i").test(text)) ?? prev.colour,
-          }));
-        } else {
-          setCustom({ spell: d.spell, title: d.title, from: "ai" });
-        }
+            word: typeof d.params.word === "string" ? d.params.word : DEFAULTS.word,
+            colour: COLOUR_NAMES.find((c) => new RegExp(`\\b${c}\\b`, "i").test(text)) ?? DEFAULTS.colour,
+          });
+        } else setBase({ spell: d.spell, title: d.title, from: "ai" });
       }
       setRunning(true);
       setTab("settings");
@@ -308,6 +365,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
       return say("The demo chip didn't accept it.");
     }
     lastSent.current = `true|${spell}`;
+      lastPins.current = report.requested.map((r) => r.pin);
     setLink("live");
     setTab("code");
     say("Sent to the demo chip. The Output lists every line it was sent, the same as a real board gets.");
@@ -342,6 +400,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
         return;
       }
       lastSent.current = `true|${spell}`;
+      lastPins.current = report.requested.map((r) => r.pin);
       setLink("live");
       say(`Running on your ${spec.short}. Changes you make now go straight to the board. It forgets them when unplugged: press Keep on board to save it.`);
     } catch (e) {
@@ -361,17 +420,23 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   // Once a board is live, it follows every change: new behaviour, speed, colour, Run/Stop.
   const syncing = useRef(false);
   const lastSent = useRef("");
+  const lastPins = useRef<number[]>([]);
   useEffect(() => {
     if (link !== "live" || !possessionRef.current) return;
-    const key = `${running && report.ok}|${spell}`;
+    const on = running && report.ok && !idle;
+    const key = `${on}|${spell}`;
     if (key === lastSent.current) return;
     const p = possessionRef.current;
-    const id = window.setTimeout(async () => {
-      if (syncing.current) return;
+    const pinsNow = report.requested.map((r) => r.pin);
+    let id = 0;
+    const sync = async () => {
+      if (syncing.current) return void (id = window.setTimeout(sync, 200));
       syncing.current = true;
       try {
-        if (!running || !report.ok) await p.banish();
-        else {
+        // Something was taken away: put its light or sound to rest first.
+        if (!on || lastPins.current.some((pin) => !pinsNow.includes(pin))) await p.banish();
+        lastPins.current = on ? pinsNow : [];
+        if (on) {
           const res = await p.cast(spell, report);
           if (!res.ok) say(`The board didn't accept it: ${res.lines[res.failedAt ?? 0]?.result.error ?? "no answer"}`);
         }
@@ -381,7 +446,8 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
       } finally {
         syncing.current = false;
       }
-    }, 350);
+    };
+    id = window.setTimeout(sync, 350);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spell, report, running, link]);
@@ -401,7 +467,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   };
 
   const onShare = async () => {
-    const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: custom?.title ?? behaviour(block.intent)?.name ?? "Spell", spell, pad: custom?.pad })}`;
+    const url = `${location.origin}${location.pathname}#/studio?s=${encodeShare({ board: boardId, title: [...(custom ? [custom.title] : []), ...blocks.map((b) => behaviour(b.intent)!.name)].join(" + "), spell, pad: custom?.pad })}`;
     try {
       await navigator.clipboard.writeText(url);
       say("Link copied.");
@@ -416,7 +482,6 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     } else setRunning(true);
   };
 
-  const current = custom ? undefined : behaviour(block.intent);
   const output: ConsoleLine[] = [
     ...snap.output.split("\n").filter(Boolean).slice(-80).map((t) => ({ kind: "out" as const, text: t })),
     ...snap.errors.slice(-5).map((t) => ({ kind: "err" as const, text: t })),
@@ -456,7 +521,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
             >
               Set up board
             </button>
-            <button type="button" className="btn" onClick={() => void onShare()} title="Copy a link that opens this, running, on anyone's computer">
+            <button type="button" className="btn" onClick={() => void onShare()} disabled={idle} title="Copy a link that opens this, running, on anyone's computer">
               <I.share size={16} /> Share
             </button>
             <button type="button" className="btn btn--icon" onClick={() => setGuide(true)} title="Show the guide" aria-label="Show the guide">
@@ -467,7 +532,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
                 type="button"
                 className="btn"
                 onClick={() => void onKeep()}
-                disabled={keeping || !report.ok}
+                disabled={keeping || !report.ok || idle}
                 title="Save it to the board, so it runs whenever the board has power, with no computer"
               >
                 {keeping ? "Saving…" : "Keep on board"}
@@ -478,7 +543,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
               className="btn btn--primary"
               data-guide="upload"
               onClick={() => void onUpload()}
-              disabled={!report.ok || link === "connecting" || link === "uploading"}
+              disabled={!report.ok || idle || link === "connecting" || link === "uploading"}
               title={spec.firmware.status === "possessable" ? "Send to a board connected by USB" : `${spec.short}: practice board only for now`}
             >
               <I.upload size={16} /> {link === "uploading" ? "Uploading…" : link === "connecting" ? "Choose port…" : "Upload to board"}
@@ -537,27 +602,30 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
                 Parts
               </button>
             </div>
+            <button type="button" className={styles.reset} onClick={reset} disabled={idle && !parts.some((p) => p !== "led")} title="Remove every behaviour, and every part but the LED">
+              Reset
+            </button>
           </div>
           {leftTab === "behaviours" ? (
             <div className={styles.behaviours}>
               {BEHAVIOURS.map((b) => {
                 const why = unavailable(b, spec);
-                const on = !custom && block.intent === b.intent;
+                const on = blocks.find((x) => x.intent === b.intent);
                 return (
                   <button
                     key={b.intent}
                     type="button"
                     className="plaque"
-                    aria-pressed={on}
+                    aria-pressed={!!on}
                     disabled={!!why}
-                    title={why ? `${why}.` : `${b.about} Click, or drag onto the board.`}
+                    title={why ? `${why}.` : on ? "Click to remove it." : `${b.about} Click, or drag onto the board.`}
                     draggable={!why}
                     onDragStart={(e) => {
                       e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "behaviour", id: b.intent }));
-                      setDropLabel(b.name);
+                      setIncoming(needsFor(b, "led"));
                     }}
-                    onDragEnd={() => setDropLabel(null)}
-                    onClick={() => applyBehaviour(b)}
+                    onDragEnd={() => setIncoming([])}
+                    onClick={() => (on ? setBlocks(blocks.filter((x) => x !== on)) : applyBehaviour(b))}
                   >
                     {b.name}
                   </button>
@@ -565,64 +633,50 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
               })}
             </div>
           ) : (
-            <>
-            <div className={styles.partGrid}>
-              {PARTS.map((p) => {
+            <div className={styles.behaviours}>
+              {PARTS.filter((p) => !builtIn(spec).includes(p.id)).map((p) => {
                 const why = unavailable(p, spec);
-                const inBoard = builtIn(spec).includes(p.id);
-                const added = parts.includes(p.id) || inBoard;
+                const on = parts.includes(p.id);
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    className={`plaque ${styles.partCard} ${added ? styles.added : ""}`}
-                    aria-pressed={selected === p.id}
+                    className="plaque"
+                    aria-pressed={on}
                     disabled={!!why}
-                    title={why ?? (inBoard ? "Built into this board" : "Drag onto the board, or click")}
-                    draggable={!why && !added}
+                    title={why ? `${why}.` : on ? "It's on the board. Click to take it off." : "Click, or drag onto the board."}
+                    draggable={!why && !on}
                     onDragStart={(e) => {
                       e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "part", id: p.id }));
-                      setDropLabel(p.name);
+                      setIncoming([p.id]);
+                      e.dataTransfer.setDragImage(NO_IMAGE, 0, 0); // the board shows it instead
                     }}
-                    onDragEnd={() => setDropLabel(null)}
-                    onClick={() => (added ? setSelected(p.id) : addPart(p.id))}
+                    onDragEnd={() => setIncoming([])}
+                    onClick={() => (on ? removePart(p.id) : addPart(p.id))}
                   >
-                    <span>{p.name}</span>
-                    <span className={styles.partState}>{why ? "Not on this board" : inBoard ? "Built in" : added ? "On the board" : "Add"}</span>
+                    {p.name}
                   </button>
                 );
               })}
             </div>
-            </>
           )}
         </aside>
 
         {/* ── Stage ─────────────────────────────────────────────── */}
         <section
-          className={`${styles.stage} ${overCanvas ? styles.over : ""}`}
+          className={styles.stage}
           data-guide="stage"
-          onDragOver={(e) => {
-            e.preventDefault();
-            setOverCanvas(true);
-          }}
-          onDragLeave={() => setOverCanvas(false)}
+          onDragOver={(e) => e.preventDefault()}
           onDrop={onDrop}
         >
-          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} onHand={runner.setHand} possessed={link === "live" && !demo} showHand={onBench.has("pad")} editable />
+          <Bench spec={spec} source={runner.source} parts={parts} selected={selected} onSelect={setSelected} onReady={setApi} onHand={runner.setHand} incoming={incoming} possessed={link === "live" && !demo} showHand={onBench.has("pad")} editable />
 
 
           <div className={styles.status}>
-            <span className={`${styles.dot} ${running && report.ok ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
-            {!running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? (demo ? "Running on the demo chip (simulated)" : `Running on your ${spec.short}`) : "Running on the practice board"}
+            <span className={`${styles.dot} ${running && report.ok && !idle ? (link === "live" ? styles.dotLive : styles.dotRun) : ""}`} />
+            {idle ? "Nothing running" : !running ? "Stopped" : !report.ok ? "Blocked" : link === "live" ? (demo ? "Running on the demo chip (simulated)" : `Running on your ${spec.short}`) : "Running on the practice board"}
           </div>
           {hint && <p className={styles.hint}>{hint}</p>}
-
-          {dropLabel && (
-            <div className={styles.dropHint}>
-              Drop to add <strong>{dropLabel}</strong>
-            </div>
-          )}
-
 
           <div className={styles.toolbar}>
             <Toolbar api={api}>
@@ -660,10 +714,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
                     <button
                       type="button"
                       className="btn"
-                      onClick={() => {
-                        setParts((p) => p.filter((x) => x !== sel.id));
-                        setSelected(null);
-                      }}
+                      onClick={() => removePart(sel.id)}
                     >
                       <I.trash size={16} /> Remove from board
                     </button>
@@ -671,72 +722,90 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
                 </section>
               )}
 
-              {custom ? (
-                <section className={styles.section}>
-                  <h3>{custom.title}</h3>
-                  <p className={styles.text}>{custom.from === "code" ? "You're editing the code." : custom.from === "shared" ? "Someone shared this with you." : "Made from what you typed."}</p>
-                  <button type="button" className="btn" onClick={() => setCustom(null)}>
-                    Back to blocks
-                  </button>
-                </section>
-              ) : (
-                current && (
-                  <section className={styles.section}>
-                    <h3>{current.name}</h3>
-                    <p className={styles.text}>{current.about}</p>
+              {[...blocks].reverse().map((b) => {
+                const info = behaviour(b.intent)!;
+                const busy = claims(b).extras.filter((p) => onBench.has(p) && (baseUses.includes(p) || blocks.some((o) => o !== b && claims(o).own === p)));
+                return (
+                  <section key={b.intent} className={styles.section}>
+                    <div className={styles.sectionHead}>
+                      <h3>{info.name}</h3>
+                      <button type="button" className="btn btn--ghost btn--icon" onClick={() => setBlocks(blocks.filter((x) => x !== b))} title={`Remove ${info.name}`} aria-label={`Remove ${info.name}`}>
+                        <I.cross size={16} />
+                      </button>
+                    </div>
+                    <p className={styles.text}>
+                      {info.about}
+                      {busy.length > 0 && ` Something else is using the ${busy.map(inWords).join(" and ")}, so this leaves it alone.`}
+                    </p>
 
-                    {current.needs.includes("light") && lightOptions && (
+                    {info.needs.includes("light") && lightOptions && (
                       <div className={styles.choice} role="group" aria-label="Light">
                           {(["led", "onboard"] as const).map((l) => (
-                            <button key={l} type="button" aria-pressed={block.light === l} onClick={() => setBlock((b) => ({ ...b, light: l }))}>
+                            <button key={l} type="button" aria-pressed={b.light === l} onClick={() => add({ ...b, light: l })}>
                               {l === "led" ? "LED" : "Onboard light"}
                             </button>
                           ))}
                       </div>
                     )}
 
-                    {current.speed && (
+                    {info.speed && (
                       <div className={styles.speed}>
                         <span>Slow</span>
-                        <input className="range" type="range" aria-label="Speed" min={0} max={100} value={toSlider(block.speed ?? 1)} onChange={(e) => setBlock((b) => ({ ...b, speed: toFactor(Number(e.target.value)) }))} />
+                        <input className="range" type="range" aria-label="Speed" min={0} max={100} value={toSlider(b.speed ?? 1)} onChange={(e) => tune(b, { speed: toFactor(Number(e.target.value)) })} />
                         <span>Fast</span>
                       </div>
                     )}
 
-                    {current.word && (
+                    {info.word && (
                       <label className="field">
                         Word
-                        <input className="input" value={block.word ?? ""} maxLength={8} onChange={(e) => setBlock((b) => ({ ...b, word: e.target.value.replace(/[^a-z]/gi, "") }))} />
+                        <input className="input" value={b.word ?? ""} maxLength={8} onChange={(e) => tune(b, { word: e.target.value.replace(/[^a-z]/gi, "") })} />
                       </label>
                     )}
 
-                    {current.colour && (
+                    {info.colour && (
                         <div className={styles.swatches} role="group" aria-label="Colour">
                           {Object.entries(COLOURS).map(([name, hex]) => (
-                            <button key={name} type="button" className={styles.swatch} style={{ background: hex }} aria-label={name} aria-pressed={block.colour === name} onClick={() => setBlock((b) => ({ ...b, colour: name }))} />
+                            <button key={name} type="button" className={styles.swatch} style={{ background: hex }} aria-label={name} aria-pressed={b.colour === name} onClick={() => tune(b, { colour: name })} />
                           ))}
                         </div>
                     )}
                   </section>
-                )
+                );
+              })}
+              {custom && (
+                <section className={styles.section}>
+                  <div className={styles.sectionHead}>
+                    <h3>{custom.title}</h3>
+                    <button type="button" className="btn btn--ghost btn--icon" onClick={() => setCustom(null)} title={`Remove ${custom.title}`} aria-label={`Remove ${custom.title}`}>
+                      <I.cross size={16} />
+                    </button>
+                  </div>
+                  <p className={styles.text}>{custom.from === "code" ? "You're editing the code." : custom.from === "shared" ? "Someone shared this with you." : "Made from what you typed."}</p>
+                </section>
               )}
+              {idle && !sel && <p className={styles.empty}>Nothing's running. Pick a behaviour, or type what you want.</p>}
             </>
           )}
 
           {tab === "code" && (
             <section className={styles.codeTab}>
-              <FullScreen title="Forth code" className={styles.code} foot={<Safety report={report} reason={reason} compact />}>
+              <Enlarge title="Forth code" className={styles.code} foot={<Safety report={report} reason={reason} compact />}>
                 <CodeWindow
                   value={spell}
-                  onChange={(v) => setCustom((c) => ({ spell: v, title: "Your code", from: "code", pad: c?.pad }))}
+                  onChange={(v) => {
+                    // The text is the whole program, so the behaviours are part of it now.
+                    setCustom({ spell: v, title: "Your code", from: "code", pad: custom?.pad });
+                    setBlocks([]);
+                  }}
                   marks={report.firstFailure?.at ? [{ span: report.firstFailure.at, kind: "error", title: report.firstFailure.detail }] : []}
                   label="Forth code"
                   minRows={8}
                 />
-              </FullScreen>
-              <FullScreen title="Output" className={styles.output}>
+              </Enlarge>
+              <Enlarge title="Output" className={styles.output}>
                 <Console lines={output} empty="Anything the board prints shows up here." />
-              </FullScreen>
+              </Enlarge>
             </section>
           )}
 

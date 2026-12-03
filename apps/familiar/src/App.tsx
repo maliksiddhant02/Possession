@@ -26,6 +26,7 @@ import {
   type Attempt,
   type BoardId,
   type BoardSpec,
+  type CheckLine,
   type Cue,
   type DemoChip,
   type FamiliarOptions,
@@ -34,7 +35,7 @@ import {
   type SpellDraft,
   type Trace,
 } from "@possession/core";
-import { Bench, BoardSelect, ChooseChip, CodeWindow, Guide, guideSeen, I, Sparkline, Splitter, Toolbar, TopBar, tryHint, TryButtons, useGhostRunner, type BenchApi, type BenchSource, type GuideStep } from "@possession/ui";
+import { Bench, BoardSelect, ChooseChip, Guide, guideSeen, I, Sparkline, Splitter, Toolbar, ToolButton, TopBar, tryHint, TryButtons, useBuzzerSound, useGhostRunner, type BenchApi, type BenchSource, type GuideStep } from "@possession/ui";
 import styles from "./Familiar.module.css";
 
 const STUDIO_URL: string = import.meta.env.VITE_STUDIO_URL ?? (import.meta.env.DEV ? "http://localhost:5173/" : "/");
@@ -80,19 +81,22 @@ const GUIDE: GuideStep[] = [
   { target: "goal", title: "Say what you want", body: "Write a goal, like “glow brighter the closer my hand gets”, or pick an example below." },
   { target: "start", title: "Press Start", body: "Use your own ESP32, or the demo chip if you don't have one. Summon writes the code and runs it there." },
   { target: "stage", title: "Help it test", body: "On your own board, it tells you when to touch the pad or press the button. On the demo chip, a simulated hand does it. When it works, you get a turn: your cursor is the hand." },
-  { target: "attempts", title: "See what it learned", body: "It reads the chip back while the code runs. If a check fails, it works out why, fixes the code and tries again, up to four times." },
+  { target: "attempts", title: "See what it learned", body: "First, how it will know it worked. Then it reads the chip back while the code runs. If a check fails, it works out why, fixes the code and tries again, up to four times." },
 ];
 
 /** Ready-made goals. Each one has been run to a pass on the demo chip. */
 const GOALS: { name: string; goal: string; needs?: PartId }[] = [
   { name: "Glow when near", goal: "glow brighter the closer my hand gets", needs: "pad" },
   { name: "Light on touch", goal: "light up when I touch the pad", needs: "pad" },
+  { name: "Alarm on touch", goal: "scream when I touch the pad", needs: "pad" },
   { name: "Button switch", goal: "toggle the light when I press the button", needs: "button" },
   { name: "Breathe", goal: "make it breathe like it's alive" },
   { name: "Heartbeat", goal: "a heartbeat, but scared" },
   { name: "Candle", goal: "flicker like a candle" },
   { name: "Glitch", goal: "glitch like a broken light" },
   { name: "Blink", goal: "blink slowly" },
+  { name: "Siren", goal: "wail like a siren", needs: "buzzer" },
+  { name: "Wave", goal: "wave the servo", needs: "servo" },
 ];
 
 /** What to do right now, on your own board and on the demo chip. */
@@ -101,11 +105,13 @@ const CUES: Record<Cue, [real: string, demo: string]> = {
   touch: ["Touch the pad and hold", "The demo hand touches the pad"],
   release: ["Let go of the button", "The demo button is up"],
   press: ["Hold the button down", "The demo button is held down"],
-  watch: ["Reading the light", "Reading the light"],
+  watch: ["Reading the chip", "Reading the chip"],
 };
 
+const NTH = ["First", "Second", "Third", "Fourth"];
+
 type Target = { kind: "real" | "demo"; chip: Possession; link?: SerialLink; demo?: DemoChip };
-type Run = { attempts: Attempt[]; testing?: Attempt; cue?: Cue; live: Reading[]; done?: { bound: boolean } };
+type Run = { goal?: string; attempts: Attempt[]; testing?: Attempt; cue?: Cue; live: Reading[]; done?: { bound: boolean } };
 const EMPTY: Run = { attempts: [], live: [] };
 
 export function App() {
@@ -115,11 +121,10 @@ export function App() {
   const [goal, setGoal] = useState("glow brighter the closer my hand gets");
   const [guide, setGuide] = useState(() => !guideSeen("summon"));
   const [check, setCheck] = useState(() => proposeCheck("glow brighter the closer my hand gets", BOARDS[boardId]));
-  const [edited, setEdited] = useState(false);
   const [online, setOnline] = useState(false);
   const [run, setRun] = useState<Run>(EMPTY);
   const [busy, setBusy] = useState(false);
-  const [leftTab, setLeftTab] = useState<"goals" | "checks">("goals");
+  const [sound, setSound] = useState(true);
   const [api, setApi] = useState<BenchApi | null>(null);
   const [toast, setToast] = useState<string>();
   const [choosing, setChoosing] = useState(false);
@@ -131,9 +136,7 @@ export function App() {
 
   useEffect(() => localStorage.setItem("possession.board", boardId), [boardId]);
   useEffect(() => void remote.status().then((s) => setOnline(s.online)), []);
-  useEffect(() => {
-    if (!edited) setCheck(proposeCheck(goal, spec));
-  }, [goal, spec, edited]);
+  useEffect(() => setCheck(proposeCheck(goal, spec)), [goal, spec]);
   useEffect(() => {
     stop.current?.abort();
     runner.reset(spec);
@@ -151,6 +154,8 @@ export function App() {
       ...runner.source,
       brightness: (p) => (mirror.current && p === pins.led ? mirror.current.led : runner.source.brightness(p)),
       hand: () => (mirror.current ? (near += (mirror.current.hand / 100 - near) * 0.12) : (near = runner.source.hand())),
+      freq: (p) => (mirror.current && p === pins.buzzer ? mirror.current.buzzer : runner.source.freq(p)),
+      angle: (p) => (mirror.current && p === pins.servo ? mirror.current.servo : runner.source.angle(p)),
       held: (p) => (mirror.current && p === pins.button ? !!mirror.current.button : runner.source.held(p)),
     };
   }, [runner, spec]);
@@ -163,9 +168,8 @@ export function App() {
 
   /** Check the goal makes sense before asking for a chip. */
   const onStart = () => {
-    if (parsed.errors.length) return say(`One check can't be read: ${parsed.errors[0]}`);
     if (!online && !understood(goal)) return say("I don't know how to do that yet. Try a light that breathes, flickers, beats like a heart, or glows when you touch the pad.");
-    if (!chipCanTest(parsed.lines, online ? undefined : offlineConjure(goal, { board: spec }).spell)) return say("Summon can only read the LED, touch pad and button so far, so it can't test that. Studio can make it.");
+    if (!chipCanTest(parsed.lines, online ? undefined : offlineConjure(goal, { board: spec }).spell)) return say("Summon can't read that back from a chip, so it can't test it. Studio can make it.");
     if (target && (target.kind === "demo" || target.link?.open)) return void go(target);
     setChoosing(true);
   };
@@ -198,7 +202,7 @@ export function App() {
     const abort = new AbortController();
     stop.current = abort;
     setBusy(true);
-    setRun(EMPTY);
+    setRun({ ...EMPTY, goal });
     const measure: FamiliarOptions["measure"] = (spell, report) =>
       testOnChip(t.chip, spell, report, {
         signal: abort.signal,
@@ -249,9 +253,9 @@ export function App() {
   };
 
   /** The link opens in Studio, which is where shared programs run. */
+  const url = winner && new URL(`${STUDIO_URL}#/studio?s=${encodeShare({ board: boardId, title: winner.draft.title, spell: winner.draft.spell, pad: winner.trace && calibrate(winner.trace) })}`, location.href).href;
   const onShare = async () => {
-    if (!winner) return;
-    const url = new URL(`${STUDIO_URL}#/studio?s=${encodeShare({ board: boardId, title: winner.draft.title, spell: winner.draft.spell, pad: winner.trace && calibrate(winner.trace) })}`, location.href).href;
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       say("Link copied.");
@@ -264,6 +268,10 @@ export function App() {
   const current = run.testing ?? run.attempts.at(-1);
   const shownParts = current ? partsUsed(current.draft.spell) : (["led", "pad"] as PartId[]).filter((p) => p in pins);
   const isDemo = target?.kind === "demo";
+  /** The result, while the goal is still the one it was for. */
+  const done = run.goal === goal ? run.done : undefined;
+  const tries = [...run.attempts, ...(run.testing ? [run.testing] : [])];
+  useBuzzerSound(source, pins.buzzer, sound && shownParts.includes("buzzer"));
   const uses = (id: PartId) => !busy && !!winner && id in pins && new RegExp(`\\b${id}\\b`).test(winner.draft.spell);
   const hint = tryHint(uses("pad"), uses("button"));
 
@@ -328,68 +336,24 @@ export function App() {
             </div>
           </form>
 
-          <div className="segment" role="group" aria-label="Show">
-            <button type="button" aria-pressed={leftTab === "goals"} onClick={() => setLeftTab("goals")}>
-              Goals
-            </button>
-            <button type="button" aria-pressed={leftTab === "checks"} onClick={() => setLeftTab("checks")}>
-              Checks
-            </button>
+          <div className={styles.goals}>
+            {GOALS.filter((g) => !g.needs || g.needs in pins).map((g) => (
+              <button key={g.name} type="button" className="plaque" aria-pressed={goal === g.goal} title={`“${g.goal}”`} onClick={() => setGoal(g.goal)}>
+                {g.name}
+              </button>
+            ))}
           </div>
-          {leftTab === "goals" ? (
-            <div className={styles.goals}>
-              {GOALS.filter((g) => !g.needs || g.needs in pins).map((g) => (
-                <button key={g.name} type="button" className="plaque" aria-pressed={goal === g.goal} title={`“${g.goal}”`} onClick={() => setGoal(g.goal)}>
-                  {g.name}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <>
-              <p className={styles.empty}>It keeps trying until the chip passes all of these.</p>
-              <ul className={styles.checks}>
-                {parsed.lines.map((l) => (
-                  <li key={l.text}>
-                    <I.check size={16} /> {describeLine(l)}
-                  </li>
-                ))}
-                {parsed.errors.map((e) => (
-                  <li key={e} className={styles.bad}>
-                    <I.cross size={16} /> {e}
-                  </li>
-                ))}
-              </ul>
-              <details className={styles.edit}>
-                <summary>Edit checks</summary>
-                <textarea
-                  className={`textarea ${styles.mono}`}
-                  value={check}
-                  spellCheck={false}
-                  rows={4}
-                  onChange={(e) => {
-                    setCheck(e.target.value);
-                    setEdited(true);
-                  }}
-                />
-                {edited && (
-                  <button type="button" className="btn" onClick={() => setEdited(false)}>
-                    Use the suggested checks
-                  </button>
-                )}
-              </details>
-            </>
-          )}
         </aside>
 
         <section className={styles.stage} data-guide="stage">
           <Bench spec={spec} source={source} parts={shownParts} onReady={setApi} onHand={runner.setHand} showHand={"pad" in pins} possessed={!!run.testing && !isDemo} />
-          {!busy && !run.done && (
+          {!busy && !done && (
             <div className={styles.status}>
               <strong>Press Start, then watch</strong>
               <span>Summon writes the code and tests it on a chip. Then you get a turn.</span>
             </div>
           )}
-          {hint && (
+          {hint && done && (
             <div className={styles.status} role="status">
               <strong>Your turn</strong>
               <span>{hint}</span>
@@ -402,70 +366,64 @@ export function App() {
               {!isDemo && run.cue === "touch" && pins.pad !== undefined && <span>It's the wire on {pinName(spec, pins.pad)}</span>}
             </div>
           )}
-          {run.testing && <Readings live={run.live} button={/\bbutton\b/.test(run.testing.draft.spell)} pad={/\bpad\b/.test(run.testing.draft.spell)} />}
+          {run.testing && <Readings live={run.live} spell={run.testing.draft.spell} />}
           <div className={styles.toolbar}>
-            <Toolbar api={api}>{hint && <TryButtons runner={runner} pad={uses("pad")} button={uses("button") ? pins.button : undefined} />}</Toolbar>
+            <Toolbar api={api}>
+              {hint && <TryButtons runner={runner} pad={uses("pad")} button={uses("button") ? pins.button : undefined} />}
+              {shownParts.includes("buzzer") && <ToolButton label={sound ? "Sound on" : "Sound off"} onClick={() => setSound((s) => !s)} icon={<I.buzzer size={18} />} />}
+            </Toolbar>
           </div>
         </section>
 
         <aside className={styles.right} data-guide="attempts">
-          <h2 className={styles.h2}>Attempts</h2>
-          {!run.attempts.length && !run.testing && <p className={styles.empty}>Press Start. Each attempt shows up here, with what the chip did and what Summon learned.</p>}
-          {run.done && (
-            <div className={run.done.bound ? styles.win : styles.lose}>
-              <strong>{run.done.bound ? "It works" : "It couldn't get there"}</strong>
-              <p>
-                {!run.done.bound
-                  ? "Try again, or try a different goal."
-                  : isDemo
-                    ? "It passed every check on the demo chip, which is simulated."
-                    : `It passed every check on your ${spec.short}, and it's still running there.`}
-              </p>
-              {run.done.bound &&
-                (isDemo ? (
-                  spec.firmware.status === "possessable" && (
-                    <button type="button" className="btn btn--primary" onClick={() => void onChoose("real")} disabled={!SerialLink.supported()} title={SerialLink.supported() ? "Test it again on an ESP32 plugged in by USB" : "Needs Chrome or Edge on a computer"}>
-                      Test it on my board
-                    </button>
-                  )
-                ) : (
-                  <button type="button" className="btn btn--primary" onClick={() => void onKeep()} disabled={keeping} title="Save it to the board, so it runs whenever the board has power, with no computer">
-                    {keeping ? "Saving…" : "Keep on board"}
-                  </button>
+          {!done && (
+            <>
+              <h2 className={styles.h2}>It works when</h2>
+              <ul className={styles.checks}>
+                {parsed.lines.map((l, i) => (
+                  <Check key={i} line={l} locked={busy} onChange={(text) => setCheck(parsed.lines.map((x, k) => (k === i ? text : x.text)).join("\n"))} />
                 ))}
+              </ul>
+            </>
+          )}
+          {done && (
+            <div className={done.bound ? styles.win : styles.lose}>
+              <strong>{done.bound ? "It works" : "It couldn't get there"}</strong>
+              <p>{!done.bound ? "Try again, or try a different goal." : isDemo ? "That was the demo chip, which is simulated." : `It's still running on your ${spec.short}.`}</p>
+              {url && (
+                <div className={styles.next}>
+                  {!isDemo ? (
+                    <button type="button" className="btn btn--primary" onClick={() => void onKeep()} disabled={keeping} title="Save it to the board, so it runs whenever the board has power, with no computer">
+                      {keeping ? "Saving…" : "Keep on board"}
+                    </button>
+                  ) : (
+                    spec.firmware.status === "possessable" && (
+                      <button type="button" className="btn btn--primary" onClick={() => void onChoose("real")} disabled={!SerialLink.supported()} title={SerialLink.supported() ? "Test it again on an ESP32 plugged in by USB" : "Needs Chrome or Edge on a computer"}>
+                        Test it on my board
+                      </button>
+                    )
+                  )}
+                  <a href={url} title="Opens this in Studio, where you can add more behaviours to it">
+                    Add to it in Studio
+                  </a>
+                </div>
+              )}
             </div>
           )}
-          {[...run.attempts, ...(run.testing ? [run.testing] : [])].map((a) => {
-            const testing = a === run.testing;
+          {(busy || done) && tries.map((a, i) => {
             const pass = !!a.verdict?.pass;
+            const next = tries[i + 1];
             return (
-              <article key={a.n} className={styles.attempt}>
-                <div className={styles.aTop}>
-                  <strong>Attempt {a.n}</strong>
-                  <span className={testing ? styles.badge : pass ? styles.badgeOk : styles.badgeBad}>{testing ? "Testing…" : !a.report.ok ? "Blocked" : pass ? "Worked" : "Missed"}</span>
-                </div>
-                {!testing && (
-                  <ul className={styles.results}>
-                    {!a.report.ok && (
-                      <li className={styles.bad}>
-                        <I.cross size={15} /> {a.report.reasons[0]}
-                      </li>
-                    )}
-                    {a.verdict?.lines.map((l, k) => {
-                      const line = parsed.lines[k];
-                      return (
-                        <li key={l.text} className={l.pass ? styles.good : styles.bad}>
-                          {l.pass ? <I.check size={15} /> : <I.cross size={15} />} {line ? describeLine(line) : l.text}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {a.lesson && !pass && <p className={styles.lesson}>{a.lesson}</p>}
-                <details className={styles.code}>
-                  <summary>Show code</summary>
-                  <CodeWindow value={a.draft.spell} readOnly minRows={3} label={`Attempt ${a.n} code`} />
-                </details>
+              <article key={a.n} className={styles.try}>
+                <h3>
+                  {NTH[i]} try{" "}
+                  {a === run.testing ? <em>is running</em> : <span className={pass ? styles.good : styles.bad}>{!a.report.ok ? "was blocked" : pass ? "worked" : "missed"}</span>}
+                </h3>
+                {a !== run.testing &&
+                  a.verdict?.lines.map((l) => !l.pass && <s key={l.text}>{describeLine(parseCheck(l.text).lines[0])}</s>)}
+                {a !== run.testing && !a.report.ok && <p>{a.report.reasons[0]}</p>}
+                {a.lesson && !pass && <p>{a.lesson}</p>}
+                {next && <Change from={a.draft.spell} to={next.draft.spell} />}
               </article>
             );
           })}
@@ -478,7 +436,7 @@ export function App() {
         title="Test it on a chip"
         board={spec}
         real={`An ESP32 plugged in by USB.${"pad" in pins ? ` To test touch, put a wire on ${pinName(spec, pins.pad)}.` : ""}`}
-        demo="No board? A simulated chip runs the same code, with a simulated hand. Its touch pad is set up to read differently than expected, so you can watch Summon learn it."
+        demo={`No board? A simulated chip runs the same code${"pad" in pins ? ", with a simulated hand. Its touch pad reads differently than expected, so you can watch Summon learn it" : ""}.`}
       />
       <Guide id="summon" steps={GUIDE} open={guide} onClose={() => setGuide(false)} />
       {toast && (
@@ -490,26 +448,91 @@ export function App() {
   );
 }
 
+/** The lines of code that changed between two tries, with the old parts struck out. */
+function Change({ from, to }: { from: string; to: string }) {
+  const code = (s: string) => s.split("\n").map((l) => l.replace(/\( .*?\) | ;$/g, "").trim()).filter((l) => l && !l.startsWith("\\"));
+  const old = code(from);
+  const rows = code(to).filter((l, i) => l !== old[i]);
+  if (!rows.length || old.length !== code(to).length) return null;
+  return (
+    <pre className={styles.change}>
+      {rows.map((line) => {
+        const was = old[code(to).indexOf(line)].split(" ");
+        return (
+          <code key={line}>
+            {line.split(" ").map((w, k) => (
+              <span key={k}>
+                {w !== was[k] && <del>{was[k]}</del>}
+                {w !== was[k] ? <ins>{w}</ins> : w}{" "}
+              </span>
+            ))}
+          </code>
+        );
+      })}
+    </pre>
+  );
+}
+
+/** A check as a sentence. Its numbers can be changed in place. */
+function Check({ line, locked, onChange }: { line: CheckLine; locked: boolean; onChange: (text: string) => void }) {
+  const sentence = describeLine(line);
+  return (
+    <li>
+      {sentence.split(/(\d+)/).map((bit, i) =>
+        i % 2 === 0 || line.kind === "when" ? (
+          bit
+        ) : (
+          <input
+            key={i}
+            type="text"
+            inputMode="numeric"
+            readOnly={locked}
+            aria-label={sentence}
+            value={bit}
+            style={{ width: `${bit.length + 0.6}ch` }}
+            onChange={(e) => {
+              let n = 0;
+              const to = e.target.value.replace(/\D/g, "").slice(0, 5) || "0";
+              onChange(line.text.replace(/\d+/g, (old) => (n++ === (i - 1) / 2 ? String(Number(to)) : old)));
+            }}
+          />
+        ),
+      )}
+    </li>
+  );
+}
+
+/** Colour and full scale for each thing a chip reports. */
+const TRACKS = [
+  { id: "pad", name: "Touch pad", colour: "#7fd8d0" },
+  { id: "led", name: "Light", colour: "#ea6b7e", max: 255 },
+  { id: "buzzer", name: "Buzzer", colour: "#7aa8ff", max: 1500, unit: " Hz" },
+  { id: "servo", name: "Servo", colour: "#f2c879", max: 180, unit: "°" },
+] as const;
+
 /** What the chip is reporting, as it arrives. */
-function Readings({ live, pad, button }: { live: Reading[]; pad: boolean; button: boolean }) {
+function Readings({ live, spell }: { live: Reading[]; spell: string }) {
   const now = live.at(-1);
   if (!now) return null;
   const recent = live.slice(-120);
-  const pads = recent.map((r) => r.pad);
-  const low = Math.min(...pads);
+  const uses = (id: string) => new RegExp(`\\b${id}\\b`).test(spell);
+  const shown = TRACKS.filter((t) => uses(t.id));
+  const low = Math.min(...recent.map((r) => r.pad));
   return (
     <div className={styles.chart}>
-      <Sparkline series={[...(pad ? [pads.map((p) => p - low)] : []), recent.map((r) => r.led)]} max={[...(pad ? [Math.max(1, ...pads) - low || 1] : []), 255]} colors={[...(pad ? ["#7fd8d0"] : []), "#ea6b7e"]} />
+      <Sparkline
+        series={shown.map((t) => recent.map((r) => (t.id === "pad" ? r.pad - low : r[t.id])))}
+        max={shown.map((t) => ("max" in t ? t.max : Math.max(1, ...recent.map((r) => r.pad - low))))}
+        colors={shown.map((t) => t.colour)}
+      />
       <div className={styles.legend}>
-        {pad && (
-          <span>
-            <i style={{ background: "#7fd8d0" }} /> Touch pad {now.pad.toLocaleString("en")}
+        {shown.map((t) => (
+          <span key={t.id}>
+            <i style={{ background: t.colour }} /> {t.name} {now[t.id].toLocaleString("en")}
+            {"unit" in t && t.unit}
           </span>
-        )}
-        <span>
-          <i style={{ background: "#ea6b7e" }} /> Light {now.led}
-        </span>
-        {button && <span>Button {now.button ? "down" : "up"}</span>}
+        ))}
+        {uses("button") && <span>Button {now.button ? "down" : "up"}</span>}
       </div>
     </div>
   );

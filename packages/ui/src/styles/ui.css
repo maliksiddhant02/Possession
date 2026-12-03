@@ -164,6 +164,7 @@
 }
 .ask__foot {
   display: flex;
+  gap: 8px;
   justify-content: flex-end;
 }
 .ask textarea {
@@ -257,7 +258,7 @@
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 80px; /* clear of the toolbar */
   z-index: 60;
   max-width: min(560px, calc(100vw - 32px));
   transform: translateX(-50%);

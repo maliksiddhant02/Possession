@@ -22,8 +22,8 @@ console.log(kept.ok ? `✓ saved ${kept.bytes} bytes to flash in ${Math.round(pe
 await link.reset();
 await new Promise((r) => setTimeout(r, 2500));
 const boot = link.drain();
-const mark = await link.send("possession-v2");
-const habit = await link.send("spirit-xt @ ' rest = .");
+const mark = await link.send("possession-v3");
+const habit = await link.send("habits @ ' rest = .");
 console.log(/possessed/.test(mark.out) ? "✓ after reset the prelude loaded itself from flash" : `✕ prelude missing after reset: ${mark.out}`);
 console.log(habit.out.trim() === "0" ? `✓ the ${intent} habit is running on its own` : `✕ no habit after reset: ${habit.out}`);
 if (/ERROR/.test(boot)) console.log("boot log errors:", boot.split("\n").filter((l) => /ERROR/.test(l)).slice(0, 3));
