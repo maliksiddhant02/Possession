@@ -275,6 +275,9 @@ export function Landing() {
         </a>
         <div className={styles.fine}>
           <span>Made for Kiroween 2026. Open source, MIT licence.</span>
+          <span>
+            Film music: <a href="https://soundcloud.com/flanzen">“Arcade” by Flanzen</a>, shortened, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>
+          </span>
           <a href={REPO_URL}>GitHub</a>
         </div>
       </footer>

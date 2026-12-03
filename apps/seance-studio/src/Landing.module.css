@@ -418,6 +418,7 @@ ol.list li::before {
 }
 .fine {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 20px;
   width: 100%;
@@ -427,7 +428,7 @@ ol.list li::before {
   font-size: 14px;
   color: var(--muted);
 }
-.fine a {
+.fine > a {
   margin-left: auto;
 }
 

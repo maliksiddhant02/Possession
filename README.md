@@ -8,9 +8,11 @@ You write "a heartbeat, but scared". Possession turns it into a small program, c
 
 **Try it now, no chip and no login:** [open Studio](https://possession-studio.vercel.app/#/studio) or [open Summon](https://possession-familiar.vercel.app). The demo video is near the top of [the landing page](https://possession-studio.vercel.app).
 
-## Two apps, two folders
+## One template, two apps
 
-This is our **Skeleton Crew** entry for Kiroween 2026: one template with two apps built on it.
+This is our **Skeleton Crew** entry for Kiroween 2026. The skeleton is `packages/core`. It does the four jobs any app like this needs: turn plain English into code, check the code, rehearse it on a 3D board, and run it on a chip. It has no dependencies.
+
+We built two different apps on it, each in its own folder:
 
 ```
 apps/
@@ -22,9 +24,24 @@ packages/
   mcp/             lets an AI agent use the same chip
 ```
 
-**Studio does what you tell it.** Say "beep when I touch it" and it makes that. Then you can change the speed, swap parts or edit the code.
+| | Studio | Summon |
+|---|---|---|
+| You give it | An instruction: "beep when I touch it" | A goal: "glow brighter the closer my hand gets" |
+| Who's in charge | You are. Change the speed, swap parts or edit the code | It is. It tests its code on the chip, reads the touch pad and the light back, and rewrites what's wrong |
+| It's finished when | You like it | The chip's readings match the goal |
 
-**Summon works towards a goal.** Say "glow brighter the closer my hand gets". It writes a program, runs it on the chip, reads the touch pad and the light back, and fixes the code if it got it wrong. You get to watch it learn.
+Starting a third app takes a few lines, and they already include the safety check:
+
+```ts
+import { BOARDS, Possession, demoChip, offlineConjure, ward } from "@possession/core";
+
+const board = BOARDS["esp32-s3"];
+const { spell } = offlineConjure("a scared heartbeat", { board }); // plain English to code
+const report = ward(spell, board);                                 // check it and rehearse it
+await new Possession(demoChip(board), board).cast(spell, report);  // run it
+```
+
+Swap `demoChip` for a connected `SerialLink` and it runs on a real ESP32. Our MCP server is built on the same template too, and it has no screen at all.
 
 ## The problem
 
