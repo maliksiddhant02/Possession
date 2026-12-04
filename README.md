@@ -4,7 +4,7 @@
 
 **Type what you want a light, motor or buzzer to do, and a real chip does it in under a second.**
 
-You write "a heartbeat, but scared". Possession turns it into a small program, checks it, tries it on a 3D copy of your board, then runs it on the real one. You don't need to know any code.
+You write "a heartbeat, but scared". Possession turns it into a small program, checks it, tries it on a 3D copy of your board, then runs it on the real one. You don't need to know any code. On the live site, an AI (Claude) writes the code for anything you describe; if it's unavailable, the built-in behaviours take over.
 
 **Try it now, no chip and no login:** [open Studio](https://possession-studio.vercel.app/#/studio) or [open Summon](https://possession-familiar.vercel.app). The demo video is near the top of [the landing page](https://possession-studio.vercel.app).
 
@@ -93,7 +93,7 @@ npm run dev:familiar   # Summon, http://localhost:5174
 npm test
 ```
 
-There are <!--claim:tests-->96<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. If you want to read the code, start with [the architecture notes](docs/architecture.md).
+There are <!--claim:tests-->97<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. Without a key, or if the AI fails, both apps fall back to the built-in behaviours and say so. If you want to read the code, start with [the architecture notes](docs/architecture.md).
 
 ## Credits
 
