@@ -1,27 +1,10 @@
-// Two sounds: a recorded witch's laugh when the site first opens, and a few quiet blips when you upload.
+// One sound: a few quiet blips when you upload.
 
 import { useState } from "react";
 import { I } from "@possession/ui";
 
 const KEY = "possession.sound";
 const muted = () => localStorage.getItem(KEY) === "off";
-
-const clip = new Audio("/intro.webm");
-clip.volume = 0.7;
-
-function hush() {
-  clip.pause();
-}
-
-let heard = false;
-
-function intro() {
-  if (heard) return;
-  heard = true;
-  clip.currentTime = 0;
-  // Browsers keep sound off until you click something, so retry on the first click.
-  clip.play().then(() => sessionStorage.setItem(KEY, "played"), () => (heard = false));
-}
 
 /** Upload: three soft, short notes, nothing to distract from the work. */
 export function laugh() {
@@ -43,19 +26,6 @@ export function laugh() {
   setTimeout(() => void ctx.close(), 800);
 }
 
-// Once per visit.
-if (!muted() && !sessionStorage.getItem(KEY)) {
-  intro();
-  // Any real gesture counts, not just a click; scrolling and hovering never do.
-  const start = (e: Event) => {
-    if (e.target instanceof HTMLVideoElement || sessionStorage.getItem(KEY) || !clip.paused) return;
-    intro();
-  };
-  for (const type of ["pointerdown", "keydown", "touchend"]) window.addEventListener(type, start, { passive: true });
-}
-// Never talk over a film. Media events don't bubble, so catch them on the way down.
-document.addEventListener("play", (e) => e.target !== clip && !(e.target as HTMLMediaElement).muted && hush(), true);
-
 export function SoundButton() {
   const [off, setOff] = useState(muted);
   const label = off ? "Turn sound on" : "Turn sound off";
@@ -68,7 +38,6 @@ export function SoundButton() {
       onClick={() => {
         localStorage.setItem(KEY, off ? "on" : "off");
         setOff(!off);
-        if (!off) hush();
       }}
     >
       {off ? <I.musicOff size={18} /> : <I.music size={18} />}
