@@ -13,10 +13,14 @@ function hush() {
   clip.pause();
 }
 
+let heard = false;
+
 function intro() {
+  if (heard) return;
+  heard = true;
   clip.currentTime = 0;
   // Browsers keep sound off until you click something, so retry on the first click.
-  clip.play().then(() => sessionStorage.setItem(KEY, "played"), () => {});
+  clip.play().then(() => sessionStorage.setItem(KEY, "played"), () => (heard = false));
 }
 
 /** Upload: three soft, short notes, nothing to distract from the work. */
@@ -64,8 +68,7 @@ export function SoundButton() {
       onClick={() => {
         localStorage.setItem(KEY, off ? "on" : "off");
         setOff(!off);
-        if (off) intro();
-        else hush();
+        if (!off) hush();
       }}
     >
       {off ? <I.musicOff size={18} /> : <I.music size={18} />}
