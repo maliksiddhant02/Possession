@@ -21,17 +21,17 @@ Eighth cut, 3 Dec 2026. 93 s, 16:9, 1080p, 60 fps, no voiceover, music "Arcade" 
 | 47 | 0:23 | **The drop:** the LED beats with the kick drum | It's alive. |
 | 51 | 0:25 | **Real footage:** the board beating in time with the music | On a real chip. |
 | 55 | 0:27 | LED, servo, buzzer, a different set each | "flicker like a candle" / "wave at me" / "now scream" |
-| 67 | 0:32 | The text box close up, a cursor clicks Make it, then the whole Studio | Type it. / Click. / That's the whole tutorial. |
+| 67 | 0:32 | The text box close up, a cursor clicks Make it, then the whole Studio | App 1: Studio. Type it. / Click. / That's the whole tutorial. |
 | 75 | 0:36 | **The drums stop.** Code that would freeze the chip | What if the code is bad? / This would freeze the chip. |
 | 79 | 0:38 | **Second drop:** the planchette slams onto NO, twice | All code gets checked first. |
 | 84 | 0:41 | The chip, floating, unbothered | The chip is fine. |
-| 86 | 0:42 | Typed on paper | Or give it a goal. "glow brighter the closer my hand gets" |
+| 86 | 0:42 | Typed on paper | App 2: Summon. Give it a goal. "glow brighter the closer my hand gets" |
 | 91 | 0:44 | A pixel hand comes down and waits. The light's bar stays empty | Try 1. / The light stays off. |
 | 97 | 0:47 | Summon's real attempts panel | So it works out why. |
-| 103 | 0:50 | The word turns the right way round | It read the sensor backwards. |
+| 103 | 0:50 | The word flips round as it lands | The sensor was backwards. |
 | 107 | 0:52 | **The drums stop** | oh. / It rewrites its own code. |
 | 112 | 0:55 | The hand comes down again and the light and its bar come up with it | Try 2: new code. / Now it works. |
-| 119 | 0:58 | **Real footage, one take:** the website and the real chip side by side, joined by the cable. The click runs down the cable and the real light comes on | Our website / A real chip. Make the light flicker like a candle. / Click “Candle”. / The real light flickers. |
+| 119 | 0:58 | **Real footage, one take:** the website and the real chip side by side, with lines flowing between them. The click, then the real light comes on | Our website / A real chip. Make the light flicker like a candle. / Click “Candle”. / The real light flickers. |
 | 139 | 1:08 | The light beats beside a list | How we used Kiro: Wrote the core code in it. / Gave it rules to follow. / Gave it tools to control the chip. |
 | 151 | 1:14 | A chat. The reply is a wall of code that runs off the screen | Can't I just ask a chatbot? / Sure! Here's the code. |
 | 159 | 1:18 | The chip slides in. Everything that code still needs, dropped on the chip block by block | Install software, Install a driver, Pick your board… / The light? Still off. |

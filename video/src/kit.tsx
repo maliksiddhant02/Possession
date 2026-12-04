@@ -36,7 +36,7 @@ export const path = (b: number, keys: Key[], ease = inOut, sway = 0.5, shake = 0
   };
 };
 
-/** Words that land on a beat and leave before the next thing. x, y: 0-1 of the frame, the anchor of the text. */
+/** Words that land on a beat and leave before the next thing. Only centred words scale: from one edge it looks lopsided. x, y: 0-1 of the frame, the anchor of the text. */
 export const Slam = ({ at = 0, off, size = 190, color = C.bone, x = 0.5, y = 0.5, align = "center", font = SANS, drift = 0.004, style, children }: { drift?: number; at?: number; off?: number; size?: number; color?: string; x?: number; y?: number; align?: "left" | "center" | "right"; font?: string; style?: CSSProperties; children: ReactNode }) => {
   const b = useBeat(), len = useContext(ShotLen);
   const end = off ?? len + 9;
@@ -44,7 +44,7 @@ export const Slam = ({ at = 0, off, size = 190, color = C.bone, x = 0.5, y = 0.5
   const v = k(b, at, at + 0.7), o = k(b, end - 0.25, end);
   const tx = align === "left" ? 0 : align === "right" ? -100 : -50;
   return (
-    <div style={{ position: "absolute", left: `${x * 100}%`, top: `${y * 100}%`, width: "max-content", textAlign: align, fontFamily: font, fontWeight: font === SANS ? 750 : 400, fontSize: size, lineHeight: 0.98, letterSpacing: font === SANS ? "-0.04em" : "-0.02em", color, opacity: k(b, at, at + 0.12) * (1 - o), transform: `translate(${tx}%, -50%) translateY(${(1 - v) * 60 - o * 24}px) scale(${lerp(1.12, 1, v) + (b - at) * drift})`, transformOrigin: `${-tx}% 50%`, whiteSpace: "pre", ...style }}>
+    <div style={{ position: "absolute", left: `${x * 100}%`, top: `${y * 100}%`, width: "max-content", textAlign: align, fontFamily: font, fontWeight: font === SANS ? 750 : 400, fontSize: size, lineHeight: 0.98, letterSpacing: font === SANS ? "-0.04em" : "-0.02em", color, opacity: k(b, at, at + 0.12) * (1 - o), transform: `translate(${tx}%, -50%) translateY(${(1 - v) * 60 - o * 24}px) scale(${align === "center" ? lerp(1.12, 1, v) + (b - at) * drift : 1})`, transformOrigin: `${-tx}% 50%`, whiteSpace: "pre", ...style }}>
       {children}
     </div>
   );

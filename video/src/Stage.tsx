@@ -69,7 +69,7 @@ const Rig = ({ pos, look, fov = 27, roll = 0 }: CamPose) => {
   return null;
 };
 
-// `through`: not cut off where it meets the table
+// `through`: not cut off where it meets a surface
 const Glow = ({ at, size, color, opacity, through = false }: { at: Vec3; size: number; color: string; opacity: number; through?: boolean }) => (
   <sprite position={at} scale={size}>
     <spriteMaterial map={glowTexture()} color={color} opacity={opacity} transparent depthWrite={false} depthTest={!through} blending={THREE.AdditiveBlending} toneMapped={false} />
@@ -200,7 +200,7 @@ const Planchette = ({ x, z, y = 3, turn = 0, eye = "#ea4a60" }: NonNullable<Stag
   <group position={[x, y, z]} rotation-y={turn} scale={1.15}>
     <mesh geometry={planchetteGeo} material={toon("#efe4cc")}><Outlines thickness={0.35} color={INK} /></mesh>
     <mesh position={[0, 3.6, -4]} rotation-x={-Math.PI / 2}><ringGeometry args={[5.3, 6.8, 60]} /><meshBasicMaterial color={eye} toneMapped={false} /></mesh>
-    <Glow at={[0, 6, -4]} size={46} color={eye} opacity={0.28} />
+    <Glow at={[0, 6, -4]} size={46} color={eye} opacity={0.28} through />
   </group>
 );
 
