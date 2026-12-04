@@ -1916,6 +1916,7 @@ async function handleConjure(raw, env, ip = "local") {
 		status: 429,
 		body: { error: "Today's conjurings are spent. The offline spirit still works." }
 	};
+	const model = env.POSSESSION_MODEL ?? DEFAULT_MODEL;
 	const res = await fetch("https://api.anthropic.com/v1/messages", {
 		method: "POST",
 		headers: {
@@ -1924,8 +1925,9 @@ async function handleConjure(raw, env, ip = "local") {
 			"anthropic-version": "2023-06-01"
 		},
 		body: JSON.stringify({
-			model: env.POSSESSION_MODEL ?? DEFAULT_MODEL,
+			model,
 			max_tokens: 1500,
+			...model.startsWith("claude-haiku") ? {} : { output_config: { effort: "low" } },
 			system: systemPrompt(board),
 			messages: [{
 				role: "user",

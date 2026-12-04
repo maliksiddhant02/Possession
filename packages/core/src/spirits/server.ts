@@ -54,12 +54,15 @@ export async function handleConjure(raw: unknown, env: ConjureEnv, ip = "local")
   }
   if (++today > Number(env.POSSESSION_DAILY_CAP ?? 500)) return { status: 429, body: { error: "Today's conjurings are spent. The offline spirit still works." } };
 
+  const model = env.POSSESSION_MODEL ?? DEFAULT_MODEL;
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
-      model: env.POSSESSION_MODEL ?? DEFAULT_MODEL,
+      model,
       max_tokens: 1500,
+      // Short spells don't need deep thought; low effort cuts replies from ~15 s to a few. Haiku 4.5 has no effort setting.
+      ...(model.startsWith("claude-haiku") ? {} : { output_config: { effort: "low" } }),
       system: systemPrompt(board),
       messages: [{ role: "user", content: userPrompt(body) }],
     }),
