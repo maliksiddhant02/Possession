@@ -1855,8 +1855,9 @@ Rules the Ward enforces (a spell that breaks one is refused before it runs):
 2. Control words (if, do, begin…) only inside definitions.
 3. Background behaviour = define a word that does one round and ends with a wait, then haunt it:  : habit ( -- ) … 20 ms ;  ' habit haunt
 4. Every begin-loop and every haunted word must call ms. Never loop without waiting.
-5. Use only the parts above. pwm! takes 0–255. servo! takes 0–180. Use the part name for the pin.
-6. Keep it under 30 lines. Prefer clear names. Comments with \\ are welcome.
+5. If the request doesn't name a light and no checks are given, use the onboard light (\`onboard\`), since most people have nothing wired up${board.rgbPin !== void 0 && board.rgbPin === partPins(board).onboard ? "; on this board it is an RGB LED, so drive it with r g b rgb! (0–255 each), not pwm!" : ""}. Use \`led\` only when they ask for the external LED.
+6. Use only the parts above. pwm! takes 0–255. servo! takes 0–180. Use the part name for the pin.
+7. Keep it under 30 lines. Prefer clear names. Comments with \\ are welcome.
 
 Reply with JSON only: {"title": "2-4 words", "spell": "the Forth source", "explanation": "one plain sentence"}
 

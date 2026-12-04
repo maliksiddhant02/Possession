@@ -29,6 +29,8 @@ export interface OfflineContext {
   tweak?: { speed?: number };
   /** Build from blocks instead of words: the visual builder sets these directly. */
   force?: BlockChoice;
+  /** Use the onboard light unless the words ask for the external LED (Studio: most people wire nothing). */
+  preferOnboard?: boolean;
 }
 
 /** What a builder block specifies. Anything left out falls back to the defaults. */
@@ -148,8 +150,11 @@ export function offlineConjure(request: string, ctx: OfflineContext): SpellDraft
 
   const spare = (p: PartId) => !f?.without?.includes(p);
 
-  // Which light? "onboard"/"built-in" picks the onboard one, unless it can't dim and the habit needs to.
-  const wantsOnboard = f ? f.light === "onboard" : /\b(onboard|on-board|built-in|builtin|board led|board light)\b/.test(s);
+  // Which light? "onboard"/"built-in" picks the onboard one (or anything but an explicitly external LED
+  // when preferOnboard is set), unless it can't dim and the habit needs to.
+  const wantsOnboard = f
+    ? f.light === "onboard"
+    : /\b(onboard|on-board|built-in|builtin|board led|board light)\b/.test(s) || (!!ctx.preferOnboard && !/\b(external|breadboard|wired|red led|gpio ?\d+|pin \d+)\b/.test(s));
   let light: "led" | "onboard" = wantsOnboard && hasPart("onboard") ? "onboard" : "led";
   const onboardDims = board.rgbPin !== parts.onboard && board.headers.some((h) => h.pins.some((p) => p.n === parts.onboard && p.caps.includes("pwm")));
   const dimmable = light === "led" || onboardDims || board.id !== "uno";

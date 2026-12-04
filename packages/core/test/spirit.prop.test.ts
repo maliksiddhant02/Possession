@@ -74,3 +74,12 @@ describe("offline spirit", () => {
     }
   });
 });
+
+describe("Studio's default light", () => {
+  it("is the onboard one unless the words ask for the external LED", () => {
+    const board = BOARDS["esp32-s3"];
+    expect(offlineConjure("blink fast", { board, preferOnboard: true }).params.light).toBe("onboard");
+    expect(offlineConjure("blink the external led fast", { board, preferOnboard: true }).params.light).toBe("led");
+    expect(offlineConjure("blink fast", { board }).params.light).toBe("led"); // Summon measures the LED
+  });
+});

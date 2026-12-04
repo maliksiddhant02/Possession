@@ -85,7 +85,7 @@ const GUIDE: GuideStep[] = [
   { target: "upload", title: "Send it to a real chip", body: "Plug in an ESP32 and press Upload. No board? Pick the demo chip to watch the upload anyway." },
 ];
 
-const DEFAULTS = { light: "led", speed: 1, word: "boo", colour: "purple" } as const;
+const DEFAULTS = { light: "onboard", speed: 1, word: "boo", colour: "purple" } as const;
 
 /** The parts a program lights, sounds or moves. */
 const movesOf = (spec: BoardSpec, spell: string): PartId[] => {
@@ -144,7 +144,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const pins = partPins(spec);
   const [runner, snap] = useGhostRunner(spec);
 
-  const [parts, setParts] = useState<PartId[]>(["led"]);
+  const [parts, setParts] = useState<PartId[]>([]);
   /** The behaviours running side by side. */
   const [blocks, setBlocks] = useState<BlockChoice[]>(() => (shared || wish ? [] : [{ intent: "breathe", ...DEFAULTS }]));
   /** A program the behaviours are added to: shared, typed, or edited by hand. */
@@ -270,7 +270,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     if (clash?.from === "code") return say(`Your code already uses the ${inWords(own)}. Press Reset to start again.`);
     const rivals = blocks.filter((x) => x.intent !== next.intent && claims(x).own === own);
     const kept = blocks.filter((x) => !rivals.includes(x));
-    setParts((p) => [...new Set([...p, ...needsFor(b, next.light ?? "led")])]);
+    setParts((p) => [...new Set([...p, ...needsFor(b, next.light ?? "onboard")])]);
     if (clash) setCustom(null);
     setBlocks(kept.some((x) => x.intent === next.intent) ? kept.map((x) => (x.intent === next.intent ? next : x)) : [...kept, next]);
     setRunning(true);
@@ -291,7 +291,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const reset = () => {
     setBlocks([]);
     setCustom(null);
-    setParts(["led"]);
+    setParts([]);
     setSelected(null);
   };
 
@@ -331,9 +331,12 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
       if (online) {
         try {
           const out = await conjure(text, spec, { mode: "online", remote });
-          setBase({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
-          if (out.draft.explanation) say(out.draft.explanation);
-          ai = true;
+          // If the Ward refused every AI try but a built-in behaviour covers it, use that instead.
+          if (out.report.ok || !understood(text)) {
+            setBase({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
+            if (out.report.ok && out.draft.explanation) say(out.draft.explanation);
+            ai = true;
+          }
         } catch (e) {
           if (e instanceof SpiritReply) return say(e.message);
           say(RESTING);
@@ -341,7 +344,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
       }
       if (!ai) {
         if (!understood(text)) return setLost(true);
-        const d = offlineConjure(text, { board: spec });
+        const d = offlineConjure(text, { board: spec, preferOnboard: true });
         if (d.intent === "banish") reset();
         else if (behaviour(d.intent)) {
           add({
