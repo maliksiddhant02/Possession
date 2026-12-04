@@ -27,10 +27,10 @@ const BLOCKED = [
   { title: "Sneak onto another pin", why: "It tried to use a pin it never asked for.", spell: ": sneak ( -- ) 9 3 - on 100 ms ;\n' sneak haunt\n", board: "esp32-s3" as const },
 ];
 
-// Section order. Each <section data-cam> gets the camera keyframe at the same index.
-const HERO = 0, DEMO = 1, PROOF = 2, MAKE = 3, BUILD = 4, GOAL = 5, SHARE = 6, WHY = 7, SPELL = 8, WARD = 9, REAL = 10, BOARDS_AT = 11;
+// Section order: a video, then something on the 3D board, all the way down. Each <section data-cam> gets the camera keyframe at the same index.
+const HERO = 0, DEMO = 1, WHY = 2, PROOF = 3, BOARDS_AT = 4, MAKE = 5, SPELL = 6, BUILD = 7, WARD = 8, SHARE = 9, REAL = 10, GOAL = 11;
 /** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
-const RIGHT = new Set([MAKE, GOAL, WHY, SPELL, REAL]);
+const RIGHT = new Set([WHY, MAKE, SPELL, SHARE, REAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
 const TYPE_MS = 28;
 
@@ -70,7 +70,7 @@ export function Landing() {
     let raf = 0;
     const tick = (now: number) => {
       const c = codeRef.current;
-      if (start === null && scroll.f >= SPELL + 0.35) start = now;
+      if (start === null && scroll.f >= SPELL + 0.25) start = now;
       const n = start === null ? 0 : instant ? c.length : Math.min(c.length, Math.floor((now - start) / TYPE_MS));
       shown.current = n;
       const el = spelled.current;
@@ -83,11 +83,11 @@ export function Landing() {
 
   const planchette = useMemo(
     () => (): PlanchetteState => {
-      if (scroll.f >= WARD && scroll.f < REAL) {
+      if (scroll.f >= WARD && scroll.f < WARD + 1) {
         // Each bad idea you pick lifts the planchette, which comes back down on NO.
         return { char: " ", verdict: within(WARD) > 0.25 && performance.now() - asked.current > 350 ? "no" : null };
       }
-      if (scroll.f >= SPELL && scroll.f < WARD) {
+      if (scroll.f >= SPELL && scroll.f < SPELL + 1) {
         const c = codeRef.current;
         if (shown.current >= c.length) return { char: " ", verdict: "yes" };
         return { char: c[Math.max(0, shown.current - 1)] ?? " ", verdict: null };
@@ -117,9 +117,9 @@ export function Landing() {
             <div className={styles.links}>
               <nav aria-label="Sections">
                 <a href="#why">Why it's different</a>
+                <a href="#boards">Boards</a>
                 <a href="#spell">How it works</a>
                 <a href="#ward">Safety</a>
-                <a href="#boards">Boards</a>
                 <a href={REPO_URL}>GitHub</a>
               </nav>
               <div className={styles.open}>
@@ -166,6 +166,18 @@ export function Landing() {
           <video className={styles.clip} src="demo.mp4" poster="demo.jpg" width={1600} height={900} controls preload="none" playsInline aria-label="The Possession demo film, about a minute and a half, with sound" />
         </Section>
 
+        <Section i={WHY} id="why">
+          <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
+          <p className={styles.body}>A chatbot gives you code. Then, every time you change a word, you:</p>
+          <ul className={styles.list}>
+            <li>copy it into the Arduino tools</li>
+            <li>compile it and flash the chip</li>
+            <li>wait 30 to 90 seconds</li>
+            <li>find out if it freezes</li>
+          </ul>
+          <p className={styles.body}>With Possession you just change the word. The new code is checked, tried on the 3D board and running on the chip in under a second.</p>
+        </Section>
+
         <Section i={PROOF} className={styles.proof}>
           <h2 className={styles.display2}>Yes, it really works</h2>
           <video
@@ -181,86 +193,6 @@ export function Landing() {
             aria-label="Studio next to a real ESP32. Picking Candle, then Blink, changes the light on the real board."
           />
           <p className={styles.body}>Our own ESP32, filmed in one take. Pick a behaviour in Studio on the left, and the real light on the right does it.</p>
-        </Section>
-
-        <Section i={MAKE} clip="make" shows="Studio. Someone types “scream when I touch the pad” and presses Make it. When the cursor reaches the touch pad, the buzzer sounds.">
-          <h2 className={styles.display2}>Say it, and it happens</h2>
-          <p className={styles.said}>“scream when I touch the pad”</p>
-          <p className={styles.body}>This is Studio. Type what you want in your own words, and the board does it. Your cursor is the hand, so you can set it off yourself.</p>
-          <a className="btn btn--primary btn--lg" href={`#/studio?wish=${encodeURIComponent("scream when I touch the pad")}`}>
-            Try this one
-          </a>
-        </Section>
-
-        <Section i={BUILD} clip="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together.">
-          <h2 className={styles.display2}>Build it on a 3D board</h2>
-          <p className={styles.body}>The board on screen runs the same code a real chip would, so you can try anything without one:</p>
-          <ul className={styles.list}>
-            <li>drag on a light, buzzer, motor or touch pad</li>
-            <li>run several behaviours together</li>
-            <li>touch the pad and press the button</li>
-            <li>hear the buzzer</li>
-          </ul>
-        </Section>
-
-        <Section i={GOAL} clip="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works.">
-          <h2 className={styles.display2}>Or give it a goal</h2>
-          <p className={styles.said}>“glow brighter the closer my hand gets”</p>
-          <p className={styles.body}>That's a job for Summon, our second app. It:</p>
-          <ol className={styles.list}>
-            <li>writes a program</li>
-            <li>runs it on your chip, or a demo one</li>
-            <li>reads the touch pad and the light back</li>
-            <li>fixes the code, and tries again until it works</li>
-          </ol>
-          <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
-            Try Summon
-          </a>
-        </Section>
-
-        <Section i={SHARE} clip="share" shows="Studio. Someone presses Share. The link opens on another screen with the same board already running.">
-          <h2 className={styles.display2}>Send it to a friend</h2>
-          <p className={styles.body}>Press Share, and you get a link. It opens on their 3D board, already running, with no account and no chip. They can change it and send it back.</p>
-        </Section>
-
-        <Section i={WHY} id="why">
-          <h2 className={styles.display2}>Why not just ask a chatbot?</h2>
-          <p className={styles.body}>A chatbot gives you code. Then, every time you change a word, you:</p>
-          <ul className={styles.list}>
-            <li>copy it into the Arduino tools</li>
-            <li>compile it and flash the chip</li>
-            <li>wait 30 to 90 seconds</li>
-            <li>find out if it freezes</li>
-          </ul>
-          <p className={styles.body}>With Possession you just change the word. The new code is checked, tried on the 3D board and running on the chip in under a second.</p>
-        </Section>
-
-        <Section i={SPELL} id="spell">
-          <h2 className={styles.display2}>First, it writes the code</h2>
-          <p className={styles.said}>“{cast.wish}”</p>
-          <p className={styles.body}>Your words become a short program in Forth, a language small enough for the chip to run the moment it arrives. The planchette spells it out, like at a séance.</p>
-          <pre className={styles.code}>
-            <code ref={spelled} />
-            <span className={styles.caret} aria-hidden />
-          </pre>
-          <span className="visually-hidden">{code}</span>
-        </Section>
-
-        <Section i={WARD} id="ward">
-          <h2 className={styles.display2}>A safety check stops bad code</h2>
-          <p className={styles.body}>We call it the Ward. It reads every program before your chip does, and refuses anything that could freeze the chip or use the wrong pin. Try to get one of these past it.</p>
-          <WardDemo onAsk={() => (asked.current = performance.now())} />
-        </Section>
-
-        <Section i={REAL}>
-          <h2 className={styles.display2}>Then your real chip does it</h2>
-          <p className={styles.body}>By now your code has passed the safety check and run on the 3D board. To run it for real:</p>
-          <ol className={styles.list}>
-            <li>Plug an ESP32 into USB, in Chrome or Edge.</li>
-            <li>Press Set up board, and pick your chip when the browser asks. You only do this once.</li>
-            <li>Press Upload. It runs in under a second, and updates as you change your words.</li>
-            <li>Press Keep on board, and it runs with no computer at all.</li>
-          </ol>
         </Section>
 
         <Section i={BOARDS_AT} id="boards">
@@ -281,6 +213,74 @@ export function Landing() {
               );
             })}
           </div>
+        </Section>
+
+        <Section i={MAKE} clip="make" shows="Studio. Someone types “scream when I touch the pad” and presses Make it. When the cursor reaches the touch pad, the buzzer sounds.">
+          <h2 className={styles.display2}>Say it, and it happens</h2>
+          <p className={styles.said}>“scream when I touch the pad”</p>
+          <p className={styles.body}>This is Studio. Type what you want in your own words, and the board does it. Your cursor is the hand, so you can set it off yourself.</p>
+          <a className="btn btn--primary btn--lg" href={`#/studio?wish=${encodeURIComponent("scream when I touch the pad")}`}>
+            Try this one
+          </a>
+        </Section>
+
+        <Section i={SPELL} id="spell">
+          <h2 className={styles.display2}>It writes the code for you</h2>
+          <p className={styles.said}>“{cast.wish}”</p>
+          <p className={styles.body}>Your words become a short program in Forth, a language small enough for the chip to run the moment it arrives. The planchette spells it out, like at a séance.</p>
+          <pre className={styles.code}>
+            <code ref={spelled} />
+            <span className={styles.caret} aria-hidden />
+          </pre>
+          <span className="visually-hidden">{code}</span>
+        </Section>
+
+        <Section i={BUILD} clip="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together.">
+          <h2 className={styles.display2}>Build it on a 3D board</h2>
+          <p className={styles.body}>The board on screen runs the same code a real chip would, so you can try anything without one:</p>
+          <ul className={styles.list}>
+            <li>drag on a light, buzzer, motor or touch pad</li>
+            <li>run several behaviours together</li>
+            <li>touch the pad and press the button</li>
+            <li>hear the buzzer</li>
+          </ul>
+        </Section>
+
+        <Section i={WARD} id="ward">
+          <h2 className={styles.display2}>A safety check stops bad code</h2>
+          <p className={styles.body}>We call it the Ward. It reads every program before your chip does, and refuses anything that could freeze the chip or use the wrong pin. Try to get one of these past it.</p>
+          <WardDemo onAsk={() => (asked.current = performance.now())} />
+        </Section>
+
+        <Section i={SHARE} clip="share" shows="Studio. Someone presses Share. The link opens on another screen with the same board already running.">
+          <h2 className={styles.display2}>Send it to a friend</h2>
+          <p className={styles.body}>Press Share, and you get a link. It opens on their 3D board, already running, with no account and no chip. They can change it and send it back.</p>
+        </Section>
+
+        <Section i={REAL}>
+          <h2 className={styles.display2}>Put it on your own chip</h2>
+          <p className={styles.body}>Your code has passed the safety check and run on the 3D board. To run it for real:</p>
+          <ol className={styles.list}>
+            <li>Plug an ESP32 into USB, in Chrome or Edge.</li>
+            <li>Press Set up board, and pick your chip when the browser asks. You only do this once.</li>
+            <li>Press Upload. It runs in under a second, and updates as you change your words.</li>
+            <li>Press Keep on board, and it runs with no computer at all.</li>
+          </ol>
+        </Section>
+
+        <Section i={GOAL} clip="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works.">
+          <h2 className={styles.display2}>Or give it a goal</h2>
+          <p className={styles.said}>“glow brighter the closer my hand gets”</p>
+          <p className={styles.body}>That's a job for Summon, our second app. It:</p>
+          <ol className={styles.list}>
+            <li>writes a program</li>
+            <li>runs it on your chip, or a demo one</li>
+            <li>reads the touch pad and the light back</li>
+            <li>fixes the code, and tries again until it works</li>
+          </ol>
+          <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
+            Try Summon
+          </a>
         </Section>
       </main>
 
@@ -423,16 +423,16 @@ function keys(c: number): Key[] {
   return [
     { at: [c, 0, -10], round: 16, up: 37, far: 410, light: WARM, glow: 0 }, // hero: the whole board
     { at: [c - 58, 0, 0], round: -10, up: 46, far: 640, light: WARM, glow: 0 }, // demo: stands back while the film plays
-    { at: [c - 58, 0, 0], round: 16, up: 40, far: 600, light: WARM, glow: 0 }, // proof: stands back while the real one plays
-    { at: [c - 40, 0, 0], round: -8, up: 50, far: 620, light: WARM, glow: 0 }, // make: stands back for its clip
-    { at: [c - 40, 0, 0], round: 24, up: 46, far: 620, light: WARM, glow: 0 }, // build: stands back for its clip
-    { at: [c + 40, 0, 0], round: -20, up: 46, far: 620, light: WARM, glow: 0 }, // goal: stands back for its clip
-    { at: [c - 40, 0, 0], round: 14, up: 48, far: 620, light: WARM, glow: 0 }, // share: stands back for its clip
     { at: [c - 12, 6, 0], round: -42, up: 30, far: 275, light: WARM, glow: 0 }, // why: the chip, from the left
-    { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
-    { at: [c + 62, 0, -120], round: 18, up: 58, far: 260, light: "#ff6a55", glow: 1.4 }, // ward: down onto NO, red
-    { at: [c - 28, 8, 0], round: -54, up: 28, far: 265, light: "#bcd6ff", glow: 0.6 }, // real: the chip and its USB cable
+    { at: [c - 58, 0, 0], round: 16, up: 40, far: 600, light: WARM, glow: 0 }, // proof: stands back while the real one plays
     { at: [c, 0, 0], round: 8, up: 62, far: 560, light: WARM, glow: 0 }, // boards: high and wide
+    { at: [c - 40, 0, 0], round: -8, up: 50, far: 620, light: WARM, glow: 0 }, // make: stands back for its clip
+    { at: [c - 15, 0, -75], round: -14, up: 48, far: 390, light: WARM, glow: 0 }, // spell: over the alphabet
+    { at: [c - 40, 0, 0], round: 24, up: 46, far: 620, light: WARM, glow: 0 }, // build: stands back for its clip
+    { at: [c + 62, 0, -120], round: 18, up: 58, far: 260, light: "#ff6a55", glow: 1.4 }, // ward: down onto NO, red
+    { at: [c - 40, 0, 0], round: 14, up: 48, far: 620, light: WARM, glow: 0 }, // share: stands back for its clip
+    { at: [c - 28, 8, 0], round: -54, up: 28, far: 265, light: "#bcd6ff", glow: 0.6 }, // real: the chip and its USB cable
+    { at: [c + 40, 0, 0], round: -20, up: 46, far: 620, light: WARM, glow: 0 }, // goal: stands back for its clip
   ];
 }
 
