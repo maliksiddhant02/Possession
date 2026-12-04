@@ -8,6 +8,7 @@ import {
   Possession,
   SerialLink,
   bindFamiliar,
+  RESTING,
   calibrate,
   chipCanTest,
   demoChip,
@@ -220,6 +221,7 @@ export function App() {
     try {
       for await (const ev of bindFamiliar(goal, spec, { check, measure, remote: online ? remoteFamiliar(spec, check) : undefined })) {
         if (abort.signal.aborted) break;
+        if (ev.type === "resting") say(RESTING);
         if (ev.type === "testing") setRun((r) => ({ ...r, testing: ev.attempt, live: [] }));
         if (ev.type === "attempt") setRun((r) => ({ ...r, attempts: [...r.attempts, ev.attempt], testing: undefined, cue: undefined }));
         if (ev.type === "done") {

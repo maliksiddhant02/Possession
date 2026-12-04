@@ -14,6 +14,7 @@ import {
   claims,
   composeSpells,
   conjure,
+  RESTING,
   decodeShare,
   demoChip,
   encodeShare,
@@ -325,10 +326,17 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
     const text = words.trim() || "breathe like it's alive";
     setGenerating(true);
     try {
+      let ai = false;
       if (online) {
-        const out = await conjure(text, spec, { mode: "online", remote });
-        setBase({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
-      } else {
+        try {
+          const out = await conjure(text, spec, { mode: "online", remote });
+          setBase({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
+          ai = true;
+        } catch {
+          say(RESTING);
+        }
+      }
+      if (!ai) {
         if (!understood(text)) return setLost(true);
         const d = offlineConjure(text, { board: spec });
         if (d.intent === "banish") reset();

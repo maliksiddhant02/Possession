@@ -39,6 +39,7 @@ export interface FamiliarOptions {
 
 export type FamiliarEvent =
   | { type: "check"; check: string }
+  | { type: "resting" }
   | { type: "testing"; attempt: Attempt }
   | { type: "attempt"; attempt: Attempt }
   | { type: "done"; bound: boolean; attempts: Attempt[]; summary: string };
@@ -109,6 +110,9 @@ export function calibrate(trace: Trace): Calibration | undefined {
 /** The board with its touch pad reading like the one that was measured, so code tuned to that pad works on the 3D copy. */
 export const withPad = (board: BoardSpec, pad?: Calibration): BoardSpec => (pad && board.touch ? { ...board, touch: { ...board.touch, ...pad } } : board);
 
+/** Shown when the online spirit fails and the offline one takes over. */
+export const RESTING = "The AI is resting, so this used the built-in behaviours instead.";
+
 export async function* bindFamiliar(goal: string, board: BoardSpec, opts: FamiliarOptions = {}): AsyncGenerator<FamiliarEvent> {
   const check = opts.check ?? proposeCheck(goal, board);
   yield { type: "check", check };
@@ -118,7 +122,16 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
   let calibration: Calibration | undefined;
   let speed = 1;
 
-  let draft: SpellDraft = opts.remote ? await opts.remote.first(goal, board) : offlineConjure(goal, { board });
+  // The AI is optional: if it fails (spend limit, rate limit, outage), carry on with the offline spirit.
+  let remote = opts.remote;
+  let draft: SpellDraft;
+  try {
+    draft = remote ? await remote.first(goal, board) : offlineConjure(goal, { board });
+  } catch {
+    remote = undefined;
+    draft = offlineConjure(goal, { board });
+    yield { type: "resting" };
+  }
 
   for (let n = 1; n <= max; n++) {
     const report = ward(draft.spell, board, { rehearsalMs: 2000 });
@@ -141,11 +154,21 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
       yield { type: "attempt", attempt };
       break;
     }
-    if (opts.remote) {
+    if (remote) {
       attempt.lesson = report.ok ? "Sent the failed checks and the trace back to the spirit." : `The Ward refused it: ${report.reasons[0]}`;
-      yield { type: "attempt", attempt };
-      draft = await opts.remote.revise({ goal, board, previous: attempt, check });
-      continue;
+      try {
+        const next = await remote.revise({ goal, board, previous: attempt, check });
+        yield { type: "attempt", attempt };
+        draft = next;
+        continue;
+      } catch {
+        remote = undefined;
+        yield { type: "resting" };
+        attempt.lesson = `${RESTING} ${report.ok ? "" : `The Ward refused it: ${report.reasons[0]}`}`.trim();
+        yield { type: "attempt", attempt };
+        draft = offlineConjure(goal, { board, calibration, tweak: { speed } });
+        continue;
+      }
     }
     const lessons: string[] = [];
     const cal = attempt.trace ? calibrate(attempt.trace) : undefined;

@@ -139,3 +139,17 @@ describe("testing on a chip", () => {
     expect(chipCanTest(parseCheck("expect led changes at least 4").lines, "0 0 255 rgb!")).toBe(false);
   });
 });
+
+describe("when the online spirit fails", () => {
+  it("falls back to the offline spirit and says so", async () => {
+    const down = () => Promise.reject(new Error("402 spend limit reached"));
+    const events: string[] = [];
+    let bound = false;
+    for await (const ev of bindFamiliar("make the led breathe", BOARDS["esp32"], { remote: { first: down, revise: down } })) {
+      events.push(ev.type);
+      if (ev.type === "done") bound = ev.bound;
+    }
+    expect(events).toContain("resting");
+    expect(bound).toBe(true);
+  });
+});
