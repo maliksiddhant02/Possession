@@ -30,5 +30,5 @@ These requirements document `packages/core/src/ward`, which decides whether exac
 
 ## Soundness limits
 
-16. WHEN a board operation is hidden behind dynamic execution such as `execute`, THE SYSTEM SHALL conservatively reject it or otherwise prove its target before acceptance; this is not yet fully implemented.
+16. WHEN a board operation is reached through `execute` or a deferred word, or a deferred word is set from a value worked out at runtime, THE SYSTEM SHALL reject it because the touched hardware cannot be proved statically.
 17. WHEN stack inference is unknown because of recursion, deferred execution, or a data-dependent primitive, THE SYSTEM SHALL distinguish that uncertainty from a proved effect; current reports warn but may still pass.

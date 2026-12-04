@@ -20,7 +20,7 @@ Compiled code from the top level and every colon definition is scanned for board
 
 If a caller supplies a manifest, every use must be present with its capability. Otherwise the Ward derives a manifest from the static requests. Rehearsal installs a second guard that checks pin existence, capability, and manifest membership at every BoardIO call.
 
-This scan currently does not resolve board words hidden behind `execute`, deferred dispatch, or equivalent indirection.
+Board words reached through `execute` or bound to a deferred word are rejected, and so is a deferred word set from a value worked out at runtime. The `ward-redteam` agent found these gaps, and `ward.prop.test.ts` keeps each one as a regression test.
 
 ## Stack interpretation
 
