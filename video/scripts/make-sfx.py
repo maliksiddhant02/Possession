@@ -186,10 +186,10 @@ def main():
     d = 1.5 * B; t = T(d); m = rec('music')[int(4 * B * SR):]
     write('tapestop', np.interp(np.cumsum((1 - t / d) ** 1.3), np.arange(len(m)), m) * np.minimum(1, (d - t) / .25))
 
-    # the track with its bridge played twice. The bridge repeats every 16 beats (within 6 samples), so the join is the same music
+    # the track with 16 beats of its bridge repeated twice. The bridge repeats every 16 beats (within 6 samples), so the join is the same music
     w = wave.open(os.path.join(SFX, 'music.wav')); p = w.getparams(); m = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(float)
     i = int(129.75 * B * SR); j = i - int(round(16 * B * SR)) + 6; n = int(.07 * SR); u = np.linspace(0, 1, n)[:, None]
-    m = np.concatenate([m[:i], m[i:i + n] * (1 - u) + m[j:j + n] * u, m[j + n:]])
+    for _ in range(2): m = np.concatenate([m[:i], m[i:i + n] * (1 - u) + m[j:j + n] * u, m[j + n:]])
     w = wave.open(os.path.join(SFX, 'loop.wav'), 'wb'); w.setparams(p); w.writeframes(m.astype(np.int16).tobytes()); w.close()
     for f in sorted(os.listdir(OUT)): print(f, end=' ')
 

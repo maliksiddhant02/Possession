@@ -1,6 +1,6 @@
 # Possession film: script
 
-Eighth cut, 3 Dec 2026. 85 s, 16:9, 1080p, 60 fps, no voiceover, music "Arcade" (credit in `CREDITS.md`).
+Eighth cut, 3 Dec 2026. 93 s, 16:9, 1080p, 60 fps, no voiceover, music "Arcade" (credit in `CREDITS.md`).
 
 **The idea:** the chip is the star, not the website. It starts in daylight as a dead board, the lights fail, and it gets possessed. Most shots are the product's own 3D board on a set. The real app only shows up as close-ups.
 
@@ -32,16 +32,16 @@ Eighth cut, 3 Dec 2026. 85 s, 16:9, 1080p, 60 fps, no voiceover, music "Arcade" 
 | 107 | 0:52 | **The drums stop** | oh. / It rewrites its own code. |
 | 112 | 0:55 | The hand comes down again and the light and its bar come up with it | Try 2: new code. / Now it works. |
 | 119 | 0:58 | **Real footage, one take:** the website and the real chip side by side, joined by the cable. The click runs down the cable and the real light comes on | Our website / A real chip. Make the light flicker like a candle. / Click “Candle”. / The real light flickers. |
-| 129 | 1:03 | How we used Kiro | Made with Kiro. / Kiro can control the chip. It has ten tools for it. |
-| 135 | 1:06 | A chat. The reply is a wall of code that runs off the screen | Can't I just ask a chatbot? / Sure! Here's the code. |
-| 143 | 1:10 | The chip slides in. Everything that code still needs, dropped on the chip block by block | Install software, Install a driver, Pick your board… / The light? Still off. |
-| 155 | 1:16 | **Ending drop at 159:** the ring of LEDs beats | A chatbot gives you code. / Possession gives you a heartbeat. |
-| 163 | 1:20 | The planchette goes to GOOD BYE and the camera stops above its eye |  |
-| 167 | 1:22 | **Last hit:** the planchette becomes the logo. It keeps beating to the end | Possession. Type what you want. A real chip does it. |
+| 139 | 1:08 | The light beats beside a list | How we used Kiro: Wrote the core code in it. / Gave it rules to follow. / Gave it tools to control the chip. |
+| 151 | 1:14 | A chat. The reply is a wall of code that runs off the screen | Can't I just ask a chatbot? / Sure! Here's the code. |
+| 159 | 1:18 | The chip slides in. Everything that code still needs, dropped on the chip block by block | Install software, Install a driver, Pick your board… / The light? Still off. |
+| 171 | 1:24 | **Ending drop at 175:** the ring of LEDs beats | A chatbot gives you code. / Possession gives you a heartbeat. |
+| 179 | 1:28 | The planchette goes to GOOD BYE and the camera stops above its eye |  |
+| 183 | 1:30 | **Last hit:** the planchette becomes the logo. It keeps beating to the end | Possession. Type what you want. A real chip does it. |
 
 ## Still to do
 
-1. **Kiro.** The film says it was made with Kiro, and that Kiro can run the chip with the MCP server's 10 tools. A screen recording of Kiro running the real chip would be stronger; put it in this shot if we get one.
+1. **Kiro.** The film lists how we used Kiro. The rules and the tools are in `.kiro`; Sid to confirm he wrote the core in it. A screen recording of Kiro running the real chip would be stronger; put it in this shot if we get one.
 
 ## Real-board footage
 
