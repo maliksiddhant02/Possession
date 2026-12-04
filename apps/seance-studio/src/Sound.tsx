@@ -42,9 +42,12 @@ export function laugh() {
 // Once per visit.
 if (!muted() && !sessionStorage.getItem(KEY)) {
   intro();
-  window.addEventListener("click", (e) => {
-    if (clip.paused && clip.currentTime === 0 && !sessionStorage.getItem(KEY) && !(e.target instanceof HTMLVideoElement)) intro();
-  });
+  // Any real gesture counts, not just a click; scrolling and hovering never do.
+  const start = (e: Event) => {
+    if (e.target instanceof HTMLVideoElement || sessionStorage.getItem(KEY) || !clip.paused) return;
+    intro();
+  };
+  for (const type of ["pointerdown", "keydown", "touchend"]) window.addEventListener(type, start, { passive: true });
 }
 // Never talk over a film. Media events don't bubble, so catch them on the way down.
 document.addEventListener("play", (e) => e.target !== clip && !(e.target as HTMLMediaElement).muted && hush(), true);
