@@ -41,7 +41,7 @@ const report = ward(spell, board);                                 // check it a
 await new Possession(demoChip(board), board).cast(spell, report);  // run it
 ```
 
-Swap `demoChip` for a connected `SerialLink` and it runs on a real ESP32. Our MCP server is built on the same template too, and it has no screen at all.
+Swap `demoChip` for a connected `SerialLink` and it runs on a real chip (tested on an ESP32-S3). Our MCP server is built on the same template too, and it has no screen at all.
 
 ## The problem
 
@@ -71,7 +71,7 @@ The Ouija board isn't just for Halloween, by the way. On the landing page, the p
 
 ## Which boards work
 
-The ESP32-S3 and the ESP32 work, both on the 3D board and on a real chip.
+Both the ESP32-S3 and the classic ESP32 work on the 3D board. Only the ESP32-S3 has been tested on a real chip. The classic ESP32 has firmware and pin maps, but we haven't run it on hardware yet.
 
 ## What it can't do yet
 

@@ -15,7 +15,7 @@ Verified on 3 Dec 2026 with an **ESP32-S3-DevKitC-1 N16R8** on its native USB po
 3. Click **Set up board**, then **Install firmware**, and pick your board. The chooser only lists microcontroller USB chips.
 4. It detects the chip and picks the right image, then writes it in about 30 s and restarts the board:
    - An ESP32-S3 gets `possession-esp32s3.bin`. It answers on **both** of the board's USB-C ports, the native "USB" port and the "COM" port (USB-UART chip, e.g. CP2102 or CH343), so it doesn't matter which one the cable is in. Tested on both.
-   - A classic ESP32 gets `possession-esp32.bin`.
+   - A classic ESP32 gets `possession-esp32.bin` (built, not yet tested on a real board).
 
 **First time only:** if the board's current program doesn't support automatic reset (many factory demos don't), the dialog asks you to put the board in flashing mode yourself:
 1. Hold **BOOT**.

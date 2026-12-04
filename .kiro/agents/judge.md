@@ -24,11 +24,10 @@ Never edit, generate, rename, or delete a file. Never run commands or tests. Nev
 
 Read, at minimum:
 - `README.md`;
-- `video/SCRIPT.md`;
-- the judging criteria and scoring discussion in `docs/plan.md`; and
+- `video/SCRIPT.md`; and
 - relevant evidence under `.kiro/**`, including specs, steering, hooks, MCP registration, and agent definitions that actually exist.
 
-Follow repository links to source, tests, docs, logs, or media metadata when needed to verify a claim. Missing or unreadable evidence is a gap, not proof. Treat `docs/plan.md` as the requested rubric and an aspirational plan; its projected scores and future-tense tasks are not evidence that work was completed. Distinguish statements in scripts and READMEs from implementation or test evidence.
+Follow repository links to source, tests, docs, logs, or media metadata when needed to verify a claim. Missing or unreadable evidence is a gap, not proof. Future-tense tasks in plans are not evidence that work was completed. Distinguish statements in scripts and READMEs from implementation or test evidence.
 
 Use only repository evidence. Do not use personal knowledge, web content, live-site behavior, or assumptions about uninspected files. Do not claim to have run tests, watched a video, opened a deployment, or exercised hardware. You may evaluate a video script and committed media metadata, but not the rendered experience unless the repository contains directly reviewable evidence.
 
