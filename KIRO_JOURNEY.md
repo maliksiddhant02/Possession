@@ -38,3 +38,8 @@ Each entry: what we built, which Kiro feature did the work, what went wrong.
 - **Built:** renamed Familiar to Summon (visible name only); a fact pass on the landing; first-run guides in Studio and Summon; the Demo chip for judges with no ESP32; the film script and a first cut in `video/`; brought `.kiro/steering/` up to date with the build; Summon tests on a real or demo chip; the demo film cut around the 3D board; plain-English requests that open Studio with the landing wish.
 - **Kiro:** Summon, the guides, the Demo chip and the steering update were all done in Kiro.
 - **Went wrong:** the landing claimed Studio reads the chip's sensors (only Summon does) and that the Ward prevents damage; both removed.
+
+## 2026-12-04: `.kiro/` rebuilt
+- **Built:** eight specs in `.kiro/specs/` (core-vm, ward, transport-webserial, conjure, studio-ui, familiar-loop, possession-mcp, night-watch), six hooks in `.kiro/hooks/`, and three agents in `.kiro/agents/` (forth-familiar, ward-redteam, judge). They were generated in Kiro by the team from the code and `docs/plan.md` §14.
+- **Kiro:** the specs, hooks and agents were generated in Kiro by the team. Each requirements file says where the code and the plan differ.
+- **Went wrong:** the `.kiro/` folder had only steering and the MCP config, with no specs, hooks or agents. That was the biggest submission risk in `docs/submission.md`.
