@@ -184,11 +184,22 @@ function Scene({ spec, possessed, showHand, editable, selected, onSelect, onHand
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
   };
-  /** Put a part at x, z: kept on the breadboard (the servo sits beside it), in line with the holes. */
+  /** Put a part at x, z: kept on the breadboard (the servo sits on the table around it), in line with the holes. */
   const place = (id: PartId, x: number, z: number) => {
     const base = L.parts[id]!;
-    const cx = id === "servo" ? clamp(x, BB.length / 2 + 22, BB.length / 2 + 80) : clamp(x, -BB.length / 2 + 6, BB.length / 2 - 6);
-    const cz = id === "servo" ? clamp(z, -70, 70) : clamp(z, -BB.width / 2 + 6, BB.width / 2 - 6);
+    let cx = clamp(x, -BB.length / 2 + 6, BB.length / 2 - 6);
+    let cz = clamp(z, -BB.width / 2 + 6, BB.width / 2 - 6);
+    if (id === "servo") {
+      // In front, behind or past the right end; the USB cable has the left. Over the board, it goes to the nearest edge.
+      const end = BB.length / 2 + 22;
+      const side = BB.width / 2 + 14;
+      cx = clamp(x, Math.min(L.mcu.cx - L.mcu.length / 2, -BB.length / 2), end + 58);
+      cz = clamp(z, -70, 70);
+      if (cx < end && Math.abs(cz) < side) {
+        if (end - cx < side - Math.abs(cz)) cx = end;
+        else cz = cz < 0 ? -side : side;
+      }
+    }
     const o: [number, number] = [Math.round((cx - base[0]) / PITCH) * PITCH, Math.round((cz - base[2]) / PITCH) * PITCH];
     setOffsets((prev) => (prev[id]?.[0] === o[0] && prev[id]?.[1] === o[1] ? prev : { ...prev, [id]: o }));
   };
