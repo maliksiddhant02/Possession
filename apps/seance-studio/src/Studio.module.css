@@ -124,6 +124,34 @@
   font-size: 16px;
   color: var(--ink-2);
 }
+/* Every part on the board. The one picked on the 3D board is a plaque here too. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  margin: -6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.parts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.parts :global(.plaque) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-left: -12px;
+}
+.parts :global(.plaque) span {
+  font-family: var(--font);
+  font-size: 14px;
+}
 /* One of a few: the chosen one is a plaque, as in the lists. */
 .choice {
   display: flex;

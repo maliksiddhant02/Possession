@@ -170,6 +170,10 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const [guide, setGuide] = useState(() => !guideSeen("studio") && !install);
 
 
+  // Clicking a part on the 3D board brings its row into sight.
+  const partList = useRef<HTMLUListElement>(null);
+  useEffect(() => void partList.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }), [selected]);
+
   useBuzzerSound(runner.source, pins.buzzer, sound && running && parts.includes("buzzer"));
   const say = useCallback((m: string) => {
     setToast(m);
@@ -491,7 +495,6 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const reads = (id: PartId) => report.requested.some((r) => r.pin === pins[id]);
   const hint = running && report.ok ? (link === "live" && !demo ? undefined : tryHint(reads("pad"), reads("button"))) : undefined;
   const lightOptions = "onboard" in pins;
-  const sel = selected ? spec.parts.find((p) => p.id === selected) : undefined;
 
   return (
     <div className={styles.studio}>
@@ -699,29 +702,30 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
 
           {tab === "settings" && (
             <>
-              {sel && (
+              {(parts.length > 0 || selected) && (
                 <section className={styles.section}>
-                  <div className={styles.sectionHead}>
-                    <h3>{PART_NAME[sel.id]}</h3>
-                    <button type="button" className="btn btn--ghost btn--icon" onClick={() => setSelected(null)} aria-label="Close">
-                      <I.cross size={16} />
-                    </button>
-                  </div>
-                  <p className={styles.text}>
-                    Connected to <strong>{pinName(spec, sel.pin)}</strong>. {sel.onboard ? "Built into the board." : "Drag it on the board to move it."}
-                  </p>
-                  {!sel.onboard && (
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => removePart(sel.id)}
-                    >
-                      <I.trash size={16} /> Remove from board
-                    </button>
-                  )}
+                  <h3>On the board</h3>
+                  <p className={styles.text}>Drag a part on the board to move it.</p>
+                  <ul ref={partList} className={styles.parts}>
+                    {spec.parts
+                      .filter((p) => parts.includes(p.id) || selected === p.id)
+                      .map((p) => (
+                        <li key={p.id}>
+                          <button type="button" className="plaque" aria-pressed={selected === p.id} onClick={() => setSelected(selected === p.id ? null : p.id)} title="Show it on the board">
+                            {PART_NAME[p.id]} <span>{pinName(spec, p.pin)}</span>
+                          </button>
+                          {parts.includes(p.id) ? (
+                            <button type="button" className="btn btn--ghost btn--icon" onClick={() => removePart(p.id)} title={`Take the ${inWords(p.id)} off the board`} aria-label={`Take the ${inWords(p.id)} off the board`}>
+                              <I.cross size={16} />
+                            </button>
+                          ) : (
+                            <span>Built in</span>
+                          )}
+                        </li>
+                      ))}
+                  </ul>
                 </section>
               )}
-
               {[...blocks].reverse().map((b) => {
                 const info = behaviour(b.intent)!;
                 const busy = claims(b).extras.filter((p) => onBench.has(p) && (baseUses.includes(p) || blocks.some((o) => o !== b && claims(o).own === p)));
@@ -784,7 +788,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
                   <p className={styles.text}>{custom.from === "code" ? "You're editing the code." : custom.from === "shared" ? "Someone shared this with you." : "Made from what you typed."}</p>
                 </section>
               )}
-              {idle && !sel && <p className={styles.empty}>Nothing's running. Pick a behaviour, or type what you want.</p>}
+              {idle && <p className={styles.empty}>Nothing's running. Pick a behaviour, or type what you want.</p>}
             </>
           )}
 

@@ -2,7 +2,7 @@
 // (scroll.ts); each [data-cam] section owns a camera keyframe. The camera holds while you read and
 // swings round the board between sections, critically damped, so a wheel step never jerks it.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { easing } from "maath";
@@ -29,8 +29,6 @@ const BLOCKED = [
 
 // Section order: a video, then something on the 3D board, all the way down. Each <section data-cam> gets the camera keyframe at the same index.
 const HERO = 0, DEMO = 1, WHY = 2, PROOF = 3, BOARDS_AT = 4, MAKE = 5, SPELL = 6, BUILD = 7, WARD = 8, SHARE = 9, REAL = 10, GOAL = 11;
-/** Sections with their copy on the right: the board moves to the left and the camera swings round to face it. */
-const RIGHT = new Set([WHY, MAKE, SPELL, SHARE, REAL]);
 /** How fast the code types itself once you reach the spelling section, in ms per letter. */
 const TYPE_MS = 28;
 
@@ -54,7 +52,6 @@ export function Landing() {
   const spelled = useRef<HTMLElement>(null);
   const shown = useRef(0);
   const asked = useRef(0);
-  const scrim = useRef<HTMLDivElement>(null);
 
   // The board always runs the current wish, with a hand drifting over the pad now and then.
   useEffect(() => {
@@ -106,10 +103,10 @@ export function Landing() {
     <div className={styles.page}>
       <div className={styles.stage} aria-hidden>
         <Bench spec={spec} source={runner.source} parts={[...new Set<PartId>([...cast.parts, "pad"])]} showHand controls={false} planchette={planchette}>
-          <ScrollRig spec={spec} scrim={scrim} />
+          <ScrollRig spec={spec} />
         </Bench>
       </div>
-      <div ref={scrim} className={styles.scrim} aria-hidden />
+      <div className={styles.scrim} aria-hidden />
 
       <div className={styles.nav}>
         <TopBar
@@ -215,9 +212,9 @@ export function Landing() {
           </div>
         </Section>
 
-        <Section i={MAKE} clip="make" shows="Studio. Someone types “scream when I touch the pad” and presses Make it. When the cursor reaches the touch pad, the buzzer sounds.">
+        <Section i={MAKE} className={styles.proof}>
           <h2 className={styles.display2}>Say it, and it happens</h2>
-          <p className={styles.said}>“scream when I touch the pad”</p>
+          <Clip name="make" shows="Studio. Someone types “scream when I touch the pad” and presses Make it. When the cursor reaches the touch pad, the buzzer sounds." />
           <p className={styles.body}>This is Studio. Type what you want in your own words, and the board does it. Your cursor is the hand, so you can set it off yourself.</p>
           <a className="btn btn--primary btn--lg" href={`#/studio?wish=${encodeURIComponent("scream when I touch the pad")}`}>
             Try this one
@@ -235,15 +232,10 @@ export function Landing() {
           <span className="visually-hidden">{code}</span>
         </Section>
 
-        <Section i={BUILD} clip="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together.">
+        <Section i={BUILD} className={styles.proof}>
           <h2 className={styles.display2}>Build it on a 3D board</h2>
-          <p className={styles.body}>The board on screen runs the same code a real chip would, so you can try anything without one:</p>
-          <ul className={styles.list}>
-            <li>drag on a light, buzzer, motor or touch pad</li>
-            <li>run several behaviours together</li>
-            <li>touch the pad and press the button</li>
-            <li>hear the buzzer</li>
-          </ul>
+          <Clip name="parts" shows="Studio. A buzzer and a servo motor are dragged onto the 3D board, then Heartbeat, Wave and Siren are picked and all run together." />
+          <p className={styles.body}>Drag on a light, buzzer, motor or touch pad, and run several behaviours together. It runs the same code a real chip would.</p>
         </Section>
 
         <Section i={WARD} id="ward">
@@ -252,9 +244,10 @@ export function Landing() {
           <WardDemo onAsk={() => (asked.current = performance.now())} />
         </Section>
 
-        <Section i={SHARE} clip="share" shows="Studio. Someone presses Share. The link opens on another screen with the same board already running.">
+        <Section i={SHARE} className={styles.proof}>
           <h2 className={styles.display2}>Send it to a friend</h2>
-          <p className={styles.body}>Press Share, and you get a link. It opens on their 3D board, already running, with no account and no chip. They can change it and send it back.</p>
+          <Clip name="share" shows="Studio. Someone presses Share and copies a link. Their friend clicks the link, and the same board opens on their screen, already running." />
+          <p className={styles.body}>Press Share and send the link. Your friend clicks it, and your board opens on their screen, already running. No account, no chip.</p>
         </Section>
 
         <Section i={REAL}>
@@ -268,16 +261,10 @@ export function Landing() {
           </ol>
         </Section>
 
-        <Section i={GOAL} clip="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works.">
+        <Section i={GOAL} className={styles.proof}>
           <h2 className={styles.display2}>Or give it a goal</h2>
-          <p className={styles.said}>“glow brighter the closer my hand gets”</p>
-          <p className={styles.body}>That's a job for Summon, our second app. It:</p>
-          <ol className={styles.list}>
-            <li>writes a program</li>
-            <li>runs it on your chip, or a demo one</li>
-            <li>reads the touch pad and the light back</li>
-            <li>fixes the code, and tries again until it works</li>
-          </ol>
+          <Clip name="summon" shows="Summon. Its first try misses, so it corrects the touch pad's numbers in the code. The second try works." />
+          <p className={styles.body}>That's a job for Summon, our second app. It writes a program, tests it on a chip, and fixes the code until it works.</p>
           <a className="btn btn--primary btn--lg" href={FAMILIAR_URL}>
             Try Summon
           </a>
@@ -306,9 +293,8 @@ function fromPick(spec: BoardSpec, p: Pick) {
   return { wish: p.wish, spell, parts: partsIn(spell) };
 }
 
-/** A section: one screen, its copy centred and printed in when reached. `clip` puts a recording of the
- *  real app beside the copy (recorded by video/scripts/capture.ts), and `shows` says what happens in it. */
-function Section({ i, id, className, clip, shows, children }: { i: number; id?: string; className?: string; clip?: string; shows?: string; children: ReactNode }) {
+/** A section: one screen, its copy centred and printed in when reached. */
+function Section({ i, id, className, children }: { i: number; id?: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -320,15 +306,14 @@ function Section({ i, id, className, clip, shows, children }: { i: number; id?: 
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${RIGHT.has(i) ? styles.right : ""} ${clip ? styles.beside : ""} ${className ?? ""}`}>
+    <section ref={ref} id={id} data-cam={i} className={`${styles.section} ${className ?? ""}`}>
       <div className={styles.copy}>{children}</div>
-      {clip && <Clip name={clip} shows={shows} />}
     </section>
   );
 }
 
-/** Plays like a GIF while it's on screen. Nothing downloads but the picture until then. */
-function Clip({ name, shows }: { name: string; shows?: string }) {
+/** A recording of the real app (made by video/scripts/capture.ts). Plays like a GIF while it's on screen. Nothing downloads but the picture until then. */
+function Clip({ name, shows }: { name: string; shows: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -337,7 +322,7 @@ function Clip({ name, shows }: { name: string; shows?: string }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <video ref={ref} className={styles.clip} src={`clips/${name}.mp4`} poster={`clips/${name}.jpg`} width={1380} height={1104} preload="none" controls muted loop playsInline aria-label={shows} />;
+  return <video ref={ref} className={styles.clip} src={`clips/${name}.mp4`} poster={`clips/${name}.jpg`} width={1920} height={1080} preload="none" controls muted loop playsInline aria-label={shows} />;
 }
 
 function Wish({ onWish }: { onWish: (text: string) => void }) {
@@ -441,7 +426,7 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 const hold = (t: number) => smooth(Math.min(1, Math.max(0, (t - 0.2) / 0.6)));
 const RAD = Math.PI / 180;
 
-function ScrollRig({ spec, scrim }: { spec: BoardSpec; scrim: RefObject<HTMLDivElement | null> }) {
+function ScrollRig({ spec }: { spec: BoardSpec }) {
   const L = useMemo(() => benchLayout(spec), [spec]);
   const centre = (L.bounds.minX + L.bounds.maxX) / 2;
   const K = useMemo(() => keys(centre), [centre]);
@@ -449,7 +434,7 @@ function ScrollRig({ spec, scrim }: { spec: BoardSpec; scrim: RefObject<HTMLDivE
   const reduce = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches || location.search.includes("snap"), []);
   const tint = useMemo(() => ({ a: new THREE.Color(), b: new THREE.Color() }), []);
   // The camera's own numbers, eased one by one, so moving between sections swings it round the board.
-  const now = useRef<Record<"x" | "y" | "z" | "round" | "up" | "far" | "side", number> | null>(null);
+  const now = useRef<Record<"x" | "y" | "z" | "round" | "up" | "far", number> | null>(null);
   const light = useRef<THREE.PointLight>(null);
 
   useEffect(() => trackScroll(), []);
@@ -469,7 +454,6 @@ function ScrollRig({ spec, scrim }: { spec: BoardSpec; scrim: RefObject<HTMLDivE
       round: mix(k0.round, k1.round),
       up: mix(k0.up, k1.up),
       far: mix(k0.far, k1.far),
-      side: mix(RIGHT.has(i) ? -1 : 1, RIGHT.has(i + 1) ? -1 : 1),
     };
     const n = (now.current ??= { ...goal });
     for (const key of Object.keys(goal) as (keyof typeof goal)[]) easing.damp(n, key, goal[key], reduce ? 0.001 : 0.45, dt);
@@ -482,8 +466,7 @@ function ScrollRig({ spec, scrim }: { spec: BoardSpec; scrim: RefObject<HTMLDivE
     camera.lookAt(n.x, n.y, n.z);
     // Slide the picture, not the camera, to clear the copy: the board stays what we're looking at.
     const { width: w, height: h } = size;
-    (camera as THREE.PerspectiveCamera).setViewOffset(w, h, narrow ? 0 : -n.side * w * 0.21, narrow ? h * 0.24 : 0, w, h);
-    scrim.current?.style.setProperty("--side", n.side.toFixed(3));
+    (camera as THREE.PerspectiveCamera).setViewOffset(w, h, narrow ? 0 : -w * 0.21, narrow ? h * 0.24 : 0, w, h);
 
     const l = light.current;
     if (l) {

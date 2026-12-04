@@ -15,7 +15,7 @@ const W = 1440, H = 810, DPR = 2;
 const typeSlowly = (p: Page, label: string, text: string) => p.getByLabel(label).pressSequentially(text, { delay: 70 });
 
 // ---- the landing page's clips
-const SITE = { w: 1280, h: 796, dpr: 1.5, cw: 920, ch: 736 };
+const SITE = { w: 1280, h: 796, dpr: 1.5, cw: 1280, ch: 720 };
 const PAD = [717, 392]; // the touch pad on the 3D board, at that size
 let at = [640, 700];
 /** Move like a hand: quick in the middle, slow at the ends. */
@@ -64,7 +64,7 @@ const drawCursor = () => {
   });
 };
 
-const CLIPS: Record<string, { url: string; run: (p: Page) => Promise<void>; /** Landing page clips: the crop's left, top and width (920 if left out), and what to do before recording. */ crop?: [number, number, number?]; before?: (p: Page) => Promise<void> }> = {
+const CLIPS: Record<string, { url: string; run: (p: Page) => Promise<void>; /** Landing page clips: the crop's left and top, and what to do before recording. */ crop?: [number, number]; before?: (p: Page) => Promise<void> }> = {
   "site-make": {
     url: STUDIO + "#/studio",
     crop: [0, 60],
@@ -110,27 +110,32 @@ const CLIPS: Record<string, { url: string; run: (p: Page) => Promise<void>; /** 
   },
   "site-share": {
     url: STUDIO + "#/studio",
-    crop: [306, 0, 974],
+    crop: [0, 0],
     before: async (p) => {
       await p.getByRole("button", { name: "Reset", exact: true }).click();
       for (const b of ["Glow when near", "Rainbow"]) await p.getByRole("button", { name: b, exact: true }).click();
-      // The crop would cut the Studio and Summon tabs in half.
-      const hide = () => {
-        const add = () => document.head.append(Object.assign(document.createElement("style"), { textContent: 'nav[aria-label="Apps"]{visibility:hidden}' }));
-        document.head ? add() : addEventListener("DOMContentLoaded", add);
-      };
-      await p.addInitScript(hide);
-      await p.evaluate(hide);
     },
     run: async (p) => {
       await p.waitForTimeout(700);
       await press(p, "Share");
       await p.waitForTimeout(1500);
       const url = await p.evaluate(() => navigator.clipboard.readText());
-      await p.goto("about:blank");
-      await p.evaluate(() => (document.documentElement.style.background = "#12040a"));
-      await p.goto(url);
-      await p.waitForTimeout(1600);
+      // The friend's side: a message with the link in it, which they click. The address shown is the live site's.
+      await p.evaluate((u) => {
+        const d = document.createElement("div");
+        d.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:28px;background:#f4e3e3;color:#12040a;font:400 52px/1.1 var(--display)";
+        d.innerHTML = '<span>Your friend gets the link</span><a id="link" style="font:500 24px/1.3 var(--font);color:#c72c41;text-decoration:underline;text-underline-offset:5px"></a>';
+        d.querySelector("a")!.textContent = `possession-studio.vercel.app/${u.slice(u.indexOf("#"), u.indexOf("#") + 22)}…`;
+        document.body.append(d);
+      }, url);
+      await p.waitForTimeout(1300);
+      const b = (await p.locator("#link").boundingBox())!;
+      await glide(p, b.x + 190, b.y + b.height / 2, 800);
+      await p.waitForTimeout(450);
+      // Same page but for the part after the #, so it has to be reloaded to open like a fresh visit.
+      await p.evaluate((u) => ((location.href = u), location.reload()), url);
+      await p.getByText("Someone shared this with you.").waitFor();
+      await p.waitForTimeout(1900);
       await glide(p, PAD[0], PAD[1], 900);
       await p.waitForTimeout(1600);
       await glide(p, 640, 600, 600);
@@ -139,7 +144,7 @@ const CLIPS: Record<string, { url: string; run: (p: Page) => Promise<void>; /** 
   },
   "site-summon": {
     url: SUMMON,
-    crop: [346, 60],
+    crop: [0, 60],
     run: async (p) => {
       await p.waitForTimeout(500);
       await p.keyboard.press("Escape");
@@ -222,10 +227,10 @@ for (const name of names) {
   // Each frame is held until the next one arrived, so the clip plays in real time.
   const list = frames.map((f, i) => `file '${f.file}'\nduration ${((frames[i + 1]?.t ?? f.t + 1 / 30) - f.t).toFixed(4)}`).join("\n");
   writeFileSync(`${dir}/list.txt`, list + `\nfile '${frames.at(-1)!.file}'\n`);
-  const site = clip.crop && [clip.crop[0], clip.crop[1], clip.crop[2] ?? SITE.cw].map((v) => v * SITE.dpr);
+  const site = clip.crop && [clip.crop[0], clip.crop[1]].map((v) => v * SITE.dpr);
   const dest = site ? `../apps/seance-studio/public/clips/${name.slice(5)}` : `public/ui/${name}`;
   mkdirSync("../apps/seance-studio/public/clips", { recursive: true });
-  const fit = site ? ["-vf", `"crop=${site[2]}:${Math.round(site[2] * 0.4) * 2}:${site[0]}:${site[1]},scale=${SITE.cw * SITE.dpr}:${SITE.ch * SITE.dpr}"`, "-movflags", "+faststart", "-preset", "slow"] : [];
+  const fit = site ? ["-vf", `"scale=${SITE.w * SITE.dpr}:-2,crop=${SITE.cw * SITE.dpr}:${SITE.ch * SITE.dpr}:${site[0]}:${site[1]}"`, "-movflags", "+faststart", "-preset", "slow"] : [];
   execFileSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", `${dir}/list.txt`, "-r", "30", ...fit, "-c:v", "libx264", "-crf", site ? "27" : "20", "-pix_fmt", "yuv420p", `${dest}.mp4`], { stdio: "inherit", shell: true });
   if (site) execFileSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", `${dest}.mp4`, "-frames:v", "1", "-q:v", "4", `${dest}.jpg`], { stdio: "inherit", shell: true });
   console.log(`${name}: ${dest}.mp4 (${frames.length} frames, ${(frames.at(-1)!.t - frames[0].t).toFixed(1)} s)`);

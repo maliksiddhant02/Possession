@@ -17,27 +17,13 @@
   position: absolute;
   inset: 0;
 }
-/* Ink behind the copy so text stays readable over the board. --side runs from 1 (copy on the left)
-   to -1 (right); halfway, both edges are inked while one block leaves and the next arrives. */
+/* Ink behind the copy so text stays readable over the board. */
 .scrim {
-  --side: 1;
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-}
-.scrim::before,
-.scrim::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(18, 4, 10, 0.94) 0%, rgba(18, 4, 10, 0.8) 30%, rgba(18, 4, 10, 0) 56%);
-  opacity: calc(1 + var(--side));
-}
-/* Copy on the right starts well in from the edge, so its ink holds further in. */
-.scrim::after {
-  background: linear-gradient(270deg, rgba(18, 4, 10, 0.94) 0%, rgba(18, 4, 10, 0.86) 38%, rgba(18, 4, 10, 0) 58%);
-  opacity: calc(1 - var(--side));
+  background: linear-gradient(90deg, rgba(18, 4, 10, 0.95) 0%, rgba(18, 4, 10, 0.9) 31%, rgba(18, 4, 10, 0) 54%);
 }
 
 /* The same header as Studio and Summon, kept in sight, with the page's own links on the right. */
@@ -109,10 +95,6 @@ main,
   align-items: flex-start;
   gap: 20px;
   max-width: 500px;
-}
-.right .copy {
-  width: 500px;
-  margin-left: auto;
 }
 .hero {
   min-height: calc(100svh - 60px);
@@ -223,8 +205,7 @@ ol.list li::before {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .printed .copy > *,
-  .beside.printed .clip {
+  .printed .copy > * {
     animation: settle 300ms linear both;
   }
 }
@@ -368,53 +349,35 @@ ol.list li::before {
   animation: settle 400ms linear 950ms both;
 }
 
-.proof .copy {
-  max-width: min(860px, 100%);
+/* Every video section is the same: heading, video, caption, all centred, and the video always as
+   wide as will leave them all on one screen. Its own board goes dark, so there's one thing to watch. */
+.proof {
+  justify-content: center;
+  padding-top: 80px;
+  padding-bottom: 40px;
+  background: linear-gradient(to bottom, transparent 0, var(--stage) 14%, var(--stage) 86%, transparent 100%);
 }
-@media (max-width: 760px) {
-  .proof .copy {
-    max-width: none;
-  }
+.proof .copy {
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  text-align: center;
+}
+.proof .body {
+  max-width: 62ch;
+  text-wrap: balance;
 }
 .clip {
-  width: 100%;
+  width: min(100%, 1120px, max(560px, (100svh - 350px) * 1.78));
   height: auto;
   border: 1px solid var(--line-2);
   border-radius: var(--r-lg);
 }
-
-/* Copy with the real app next to it. The two stay together in the middle, however wide the screen is. */
-.beside {
-  gap: clamp(32px, 4vw, 64px);
-  justify-content: center;
-  /* The clip has its own board, so the big one behind it goes dark. */
-  background: linear-gradient(to bottom, transparent 0, var(--stage) 18%, var(--stage) 82%, transparent 100%);
-}
-.beside.right {
-  flex-direction: row-reverse;
-}
-.beside .copy {
-  flex: 0 1 420px;
-  margin: 0;
-}
-.beside .clip {
-  flex: 1 1 0;
-  min-width: 0;
-  /* Never taller than the screen. */
-  max-width: min(1080px, 100vh);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-}
-.section.beside:not(.printed) .clip {
-  opacity: 0;
-}
-.beside.printed .clip {
-  animation: surface 900ms var(--ease) 160ms both;
-}
 .boardRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 24px 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  align-items: end;
+  gap: 28px clamp(20px, 4vw, 48px);
   margin-top: 8px;
 }
 .boardRow figure {
@@ -477,12 +440,8 @@ ol.list li::before {
 
 /* Narrow screens: the board on top, the copy below it. */
 @media (max-width: 760px) {
-  .scrim::before {
-    opacity: 1;
+  .scrim {
     background: linear-gradient(0deg, rgba(18, 4, 10, 0.97) 0%, rgba(18, 4, 10, 0.92) 55%, rgba(18, 4, 10, 0) 82%);
-  }
-  .scrim::after {
-    display: none;
   }
   /* The board sits on top here and the copy scrolls up under it. */
   .section {
@@ -491,8 +450,7 @@ ol.list li::before {
     padding-top: 0;
     padding-bottom: 55svh;
   }
-  .copy,
-  .right .copy {
+  .copy {
     width: auto;
     position: relative;
     top: auto;
@@ -506,16 +464,16 @@ ol.list li::before {
     background: linear-gradient(to bottom, transparent 0, transparent calc(44svh - 90px), rgba(18, 4, 10, 0.95) calc(44svh - 10px));
   }
   /* The clip is the picture here, so the copy doesn't leave room for the board. */
-  .section.beside {
+  .section.proof {
     padding-bottom: 14svh;
   }
-  .section.beside .copy {
+  .section.proof .copy {
+    width: auto;
     padding-top: 110px;
     background: linear-gradient(to bottom, transparent 0, rgba(18, 4, 10, 0.95) 100px);
   }
-  .section.beside .clip {
-    display: block;
-    max-width: none;
+  .clip {
+    width: 100%;
   }
   .hero .copy {
     justify-content: flex-end;
