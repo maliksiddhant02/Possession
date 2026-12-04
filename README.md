@@ -85,9 +85,12 @@ Everything in Possession was built with [Kiro](https://kiro.dev) for Kiroween 20
 
 [KIRO_JOURNEY.md](KIRO_JOURNEY.md) is our daily log. Each entry says what we built, which Kiro feature did the work, and what went wrong.
 
-Three parts of the repo come straight from Kiro:
+Parts of the repo that live in `.kiro/`:
 
-- Steering, in `.kiro/steering/`. Four files tell Kiro what we're building and how the repo is laid out. They also hold the one rule it can't break: nothing reaches a real chip until it's been checked and rehearsed.
+- **Steering**, in [`.kiro/steering/`](.kiro/steering/). Four files tell Kiro what we're building and how the repo is laid out. They also hold the one rule it can't break: nothing reaches a real chip until it's been checked and rehearsed.
+- **Specs**, in [`.kiro/specs/`](.kiro/specs/), each with requirements, design and tasks: [core-vm](.kiro/specs/core-vm/), [ward](.kiro/specs/ward/), [transport-webserial](.kiro/specs/transport-webserial/), [conjure](.kiro/specs/conjure/), [studio-ui](.kiro/specs/studio-ui/), [familiar-loop](.kiro/specs/familiar-loop/), [possession-mcp](.kiro/specs/possession-mcp/), [hot-swap-deferred-behaviour](.kiro/specs/hot-swap-deferred-behaviour/) and [windows-script-portability](.kiro/specs/windows-script-portability/).
+- **Hooks**, in [`.kiro/hooks/`](.kiro/hooks/). Saving a file in `packages/core` runs the tests. Changing the VM updates the Forth reference in `docs/forth-subset.md`. Three run on demand: the README claim check, the real-board hardware suite and the journal entry.
+- **Agents**, in [`.kiro/agents/`](.kiro/agents/). `forth-familiar` drafts Forth and can only read files and rehearse on the ghost board. `ward-redteam` tries to get programs past the Ward, also simulation only. `judge` scores the project from the repo, read-only.
 - The MCP server, in `packages/mcp/` and registered in `.kiro/settings/mcp.json`. It has <!--claim:tools-->10<!--/claim--> tools, so Kiro can write to a real chip and read it back. It goes through the same safety check as everything else.
 - Property-based tests, in `packages/core/test/`. <!--claim:properties-->17<!--/claim--> tests throw hundreds of random cases at the code. One caught us writing a program that an Arduino Uno couldn't run.
 
