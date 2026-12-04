@@ -65,21 +65,13 @@
     display: none;
   }
 }
-/* Phones: just "Summon" and "Studio", so both fit beside the wordmark. The sound button loses its
-   outline and sits in the gaps either side of it. */
+/* Phones: just "Summon" and "Studio", so both fit beside the wordmark. */
 @media (max-width: 520px) {
-  .open {
-    gap: 4px;
-  }
   .open span {
     display: none;
   }
   .open a {
-    padding: 0 5px;
-  }
-  .open button {
-    margin: 0 -4px 0 -10px;
-    border-color: transparent;
+    padding: 0 10px;
   }
 }
 

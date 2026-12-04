@@ -10,7 +10,6 @@ import { BOARD_ORDER, BOARDS, composeSpell, standardScript, ward, type BlockChoi
 import { Bench, benchLayout, TopBar, useGhostRunner, type PlanchetteState } from "@possession/ui";
 import { FAMILIAR_URL } from "./links.ts";
 import { scroll, trackScroll, within } from "./scroll.ts";
-import { SoundButton } from "./Sound.tsx";
 import styles from "./Landing.module.css";
 
 type Pick = { name: string; wish: string; block: BlockChoice };
@@ -120,7 +119,6 @@ export function Landing() {
                 <a href="#ward">Safety</a>
               </nav>
               <div className={styles.open}>
-                <SoundButton />
                 <a className="btn" href={FAMILIAR_URL}>
                   <span>Open </span>Summon
                 </a>

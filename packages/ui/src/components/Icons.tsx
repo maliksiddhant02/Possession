@@ -200,20 +200,6 @@ export const I = {
       <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
     </S>
   ),
-  music: (p: P) => (
-    <S {...p}>
-      <path d="M9 18V6l11-2v12" />
-      <circle cx="6.5" cy="18" r="2.5" />
-      <circle cx="17.5" cy="16" r="2.5" />
-    </S>
-  ),
-  musicOff: (p: P) => (
-    <S {...p}>
-      <path d="M9 18V6l11-2v12M3 3l18 18" />
-      <circle cx="6.5" cy="18" r="2.5" />
-      <circle cx="17.5" cy="16" r="2.5" />
-    </S>
-  ),
   trash: (p: P) => (
     <S {...p}>
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
