@@ -129,12 +129,12 @@ const Rehearsed = () => {
 /** The spell runs down the cable. The room goes black as it reaches the chip. */
 const Sent = () => {
   const b = useBeat();
-  const c = lerp(0.56, 1, k(b, 0, 2.6, inOut)), on = b < 2.5 ? 0 : 0.75 + kick(b, 2.5, 0.5);
+  const c = lerp(0.56, 1, k(b, 0, 2.6, inOut)), gone = k(b, 2.6, 3, out);
   return (
     <>
-      <Stage light={0.5} cable={Math.min(c, 0.999)} led={on} bg={C.deep}
+      <Stage light={0.5 - gone * 0.25} cable={c < 1 ? c : 0} bg={C.deep}
         cam={path(b, [[0, { pos: [-250, 34, 120], look: [-190, 2, 40], fov: 38, roll: -0.12 }], [2.6, { pos: [-128, 26, 52], look: [-84, 12, 0], fov: 36 }]], inOut)} />
-      <Slam size={170} y={0.13}>Sends it to the chip.</Slam>
+      <Slam size={170} off={2.6} y={0.13}>Sends it to the chip.</Slam>
     </>
   );
 };
@@ -157,7 +157,7 @@ const Ritual = () => {
     : path(b, [[4, { pos: [cx, 236, 60], look: [cx, 0, 4], fov: 36, roll: -0.5 }], [8, { pos: [cx, 92, 12], look: [cx, 18, 1], fov: 40, roll: 1 }]], inOut, 0.3, shake);
   return (
     <>
-    <Stage bg={C.deep} breadboard={false} parts={[]} light={0.6 - k(b, 0, 4) * 0.42 + up * 0.1} lift={up * 30 - 8} cam={cam}
+    <Stage bg={C.deep} breadboard={false} parts={[]} light={0.12 + up * 0.15} lift={up * 30 - 8} cam={cam}
       turn={[Math.sin(b * 47) * 0.03 * shake, k(b, 4, 8, (t) => t * t * t) * Math.PI * 4, Math.sin(b * 39) * 0.04 * shake]}>
       <Ring v={(i) => { const at = i * 0.5; return b < at ? 0 : 0.65 + 0.5 * kick(b, at, 0.5) + Math.sin(b * 17 + i * 2) * 0.08; }} />
     </Stage>
@@ -331,18 +331,18 @@ const Try1 = () => {
 
 /** The real Summon, working out why. */
 const Missed = () => {
-  const b = useBeat(), v = k(b, 0, 0.9), z = k(b, 1.2, 2.4, inOut); // the whole app, then in on its attempts
+  const b = useBeat(), v = k(b, 0, 0.9);
   return (
     <AbsoluteFill style={{ background: C.paper, perspective: 1700 }}>
-      <Panel src="summon-run" from={8.6} crop={[lerp(0.576, 0.875, z), lerp(0.5, 0.224, z), lerp(0.72, 2.42, z)]} w={1170} h={775} style={{ left: 660, top: 150, transform: `translateX(${(1 - v) * 1300}px) rotateY(${-16 + b * 2.4}deg) rotateZ(${1.5 - b * 0.4}deg)` }} />
+      <Panel src="summon-run" from={8.6} crop={[0.875, 0.224, 2.42]} w={1170} h={775} style={{ left: 660, top: 150, transform: `translateX(${(1 - v) * 1300}px) rotateY(${-16 + b * 2.4}deg) rotateZ(${1.5 - b * 0.4}deg)` }} />
       <Slam at={0.5} size={122} x={0.04} y={0.5} align="left" color={C.ink}>{"So it\nworks out\nwhy."}</Slam>
     </AbsoluteFill>
   );
 };
 
-/** The word flips round as it lands, then stays readable. */
+/** The word is backwards too, until it gets it. */
 const Backwards = () => {
-  const b = useBeat(), turn = k(b, 0.5, 1.1);
+  const b = useBeat(), turn = k(b, 1.9, 2.7, inOut);
   return (
     <AbsoluteFill style={{ background: C.crimson, perspective: 1600 }}>
       <Slam size={150} y={0.3}>The sensor was</Slam>
@@ -397,16 +397,15 @@ const Cut = ({ x, y, w, left, style }: { x: number; y: number; w: number; left: 
     </div>
   );
 };
-const FLOW = [360, 440, 520, 600, 680].map((y, n) => `M 820 ${y} C 960 ${y}, 960 ${470 + n * 14}, 1110 ${470 + n * 14}`); // they meet at the chip's plug
-/** The website on the left and the chip on the right, cut from the same take, with lines flowing from one to the other. One thing at a time: click Candle at 11.24 and the real light comes on at 12. */
+/** The website on the left and the chip on the right, cut from the same take, with an arrow from one to the other. One thing at a time: click Candle at 11.24 and the real light comes on at 12. */
 const RealBoard = () => {
-  const b = useBeat(), site = k(b, 0, 0.9), chip = k(b, 1.8, 2.7), on = kick(b, 12, 0.8), go = k(b, 11.24, 12, (t) => t);
+  const b = useBeat(), site = k(b, 0, 0.9), chip = k(b, 1.8, 2.7), on = kick(b, 12, 0.8);
   const near = k(b, 6.6, 9, inOut), far = k(b, 12.8, 15, inOut); // in on the list for the click, then out to the whole board
   const crop = (a: number, c: number, d: number) => lerp(lerp(a, c, near), d, far);
   return (
     <AbsoluteFill style={{ background: C.velvet }}>
-      <svg width={1920} height={1080} style={{ position: "absolute", opacity: k(b, 3, 4) * (0.6 + 0.4 * kick(b, 11.24, 2.5)) }} fill="none" strokeLinecap="round">
-        {FLOW.map((d, n) => <g key={d} stroke={C.rose} strokeWidth={3}><path d={d} opacity={0.3} /><path d={d} pathLength={1} strokeDasharray="0.3 0.7" strokeDashoffset={-(b * 0.3 + go * 0.8 + n * 0.37)} /></g>)}
+      <svg width={1920} height={1080} style={{ position: "absolute", opacity: k(b, 3, 3.3), translate: `${(1 - k(b, 3, 3.7)) * -60 + kick(b, 11.24, 1) * 24}px 0` }} fill="none" stroke={b < 11.24 ? C.bone : C.crimson} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M 885 520 H 1030 M 985 470 L 1035 520 L 985 570" />
       </svg>
       <Cut x={crop(0, 22, 0)} y={crop(180, 340, 60)} w={crop(690, 400, 800)} left={130} style={{ translate: `${(1 - site) * -900}px 0` }} />
       <Cut x={415} y={1500} w={380} left={1090} style={{ translate: `${(1 - chip) * 900}px 0`, scale: String(1 + on * 0.03) }} />
@@ -421,7 +420,7 @@ const RealBoard = () => {
 
 // ---------------------------------------------------------------- 139 to 151: Kiro
 
-const USED = ["Wrote the core code in it.", "Gave it rules to follow.", "Gave it tools to control the chip."]; // the last two are in .kiro
+const USED = ["Wrote code with it.", "Gave it rules to follow.", "Gave it tools to control the chip."]; // the last two are in .kiro
 const Kiro = () => {
   const b = useBeat(), on = b >= 6, v = on ? 0.25 + lub(b) * 0.75 : 0;
   return (
@@ -621,7 +620,7 @@ export const AD: Shot[] = [
   { name: "code", beats: 5, el: <Code />, sfx: [[0, "slam", 0.9], ...CODE.flatMap((_, n): Sfx[] => [[0.6 + n * 0.5, "whip", 0.45], [0.7 + n * 0.5, "type2"]]), [3.6, "count", 0.7]] }, // 27
   { name: "checked", beats: 2, el: <Checked />, sfx: [[0, "scan", 0.8], [0, "thump", 0.8]] }, // 32
   { name: "rehearsed", beats: 2, el: <Rehearsed />, sfx: [[0, "xray", 0.9], [0, "thump", 0.8]] }, // 34
-  { name: "sent", beats: 3, el: <Sent />, sfx: [[0, "zap"], [0, "thump", 0.8], [2.5, "touch"]] }, // 36
+  { name: "sent", beats: 3, el: <Sent />, sfx: [[0, "zap"], [0, "thump", 0.8], [2.6, "switch"]] }, // 36
   { name: "ritual", beats: 8, el: <Ritual />, sfx: [[0, "ring"], [4, "whoosh", 0.6]] }, // 39
   { name: "alive", beats: 4, el: <Alive />, sfx: [[0, "boom", 0.9], ...every(4, "lub", 0.9)] }, // 47, the drop
   { name: "real chip", beats: 4, el: <RealChip />, sfx: [[0, "slam", 0.8], [0, "lub"], [2.03, "lub"]] }, // 51
@@ -631,11 +630,11 @@ export const AD: Shot[] = [
   { name: "studio", beats: 8, el: <StudioPanel />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.8], ...keys(0.5, 23, 0.115, 1), [3.2, "whip", 0.8], [CLICK, "clack"], [CLICK, "switch", 0.9], [CLICK + 0.4, "whoosh"], [CLICK + 1, "slam", 0.8], ...every(2, "lub", 1, 6)] }, // 67
   { name: "bad idea", beats: 4, el: <BadIdea />, sfx: [...keys(0.3, 30, 0.06), [2.2, "thump", 0.6], [2, "suck", 0.8]] }, // 75, the drums stop
   { name: "no", beats: 5, el: <No />, sfx: [[0, "boom", 0.65], [0, "no", 0.65], [2, "no", 0.8], [3, "slide", 0.8], [3.5, "slide", 0.7], [4, "drone", 0.5], [4.2, "whoosh", 0.8]] }, // 79, second drop
-  { name: "saved", beats: 2, el: <Saved />, sfx: [[0, "yes"], [0.7, "letters"]] }, // 84
-  { name: "goal", beats: 5, el: <Goal />, sfx: [[0, "thump", 0.8], ...keys(0.3, 38, 0.075), [3.4, "clack"], [4.2, "whoosh", 0.8]] }, // 86
-  { name: "try 1", beats: 6, el: <Try1 />, sfx: [[0, "theremin1"], [2.6, "touch", 0.9], [3, "fail"]] }, // 91
+  { name: "saved", beats: 3, el: <Saved />, sfx: [[0, "yes"], [0.7, "letters"]] }, // 84
+  { name: "goal", beats: 5, el: <Goal />, sfx: [[0, "thump", 0.8], ...keys(0.3, 38, 0.075), [3.4, "clack"], [4.2, "whoosh", 0.8]] }, // 87
+  { name: "try 1", beats: 5, el: <Try1 />, sfx: [[0, "theremin1"], [2.6, "touch", 0.9], [3, "fail"]] }, // 92
   { name: "missed", beats: 6, el: <Missed />, sfx: [[0, "whoosh", 0.8], [0.5, "thump", 0.8], [1.5, "untouch"], [2.25, "untouch"], [3, "touch", 0.8], [5.4, "whoosh", 0.8]] }, // 97
-  { name: "backwards", beats: 4, el: <Backwards />, sfx: [[0, "slam", 0.8], [0.5, "whoosh"], [1, "thump"], [2, "suck", 0.9]] }, // 103
+  { name: "backwards", beats: 4, el: <Backwards />, sfx: [[0, "slam", 0.8], [0.5, "thump"], [1.7, "whoosh"], [2.5, "touch"], [2, "suck", 0.9]] }, // 103
   { name: "oh", beats: 5, el: <Oh />, sfx: [[0, "pop"], [0, "thump", 0.8], ...keys(1.05, 23, 0.052, 1), [2.65, "type2", 1.2], [2.85, "clack"], [3, "suck", 0.7]] }, // 107, the drums stop again
   { name: "try 2", beats: 7, el: <Try2 />, sfx: [[0, "theremin2", 0.7], [4.5, "touch", 0.8], [4.6, "yes"], ...every(2, "lub", 0.7, 5)] }, // 112, the bridge
   { name: "real board", beats: 20, creep: 0.002, el: <RealBoard />, sfx: [[0, "whoosh", 0.8], [0.4, "thump", 0.7], [1.8, "whoosh", 0.8], [2.2, "thump", 0.7], [4.2, "thump", 0.9], [8, "thump", 0.9], [8, "pop", 0.6], [11.24, "clack"], [11.3, "whip", 0.8], [12, "switch"], [12, "yes", 0.8], [19, "whoosh", 0.7]] }, // 119
