@@ -282,6 +282,9 @@ export function Landing() {
           <span>
             Film music: <a href="https://soundcloud.com/flanzen">“Arcade” by Flanzen</a>, shortened, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>
           </span>
+          <span>
+            Witch laugh: <a href="https://www.youtube.com/shorts/VRx7SxoZNao">“Creepy wicked Witch Laugh” by wonder-nook</a> on YouTube
+          </span>
         </div>
       </footer>
     </div>
