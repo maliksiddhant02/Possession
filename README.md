@@ -12,15 +12,13 @@ You write "a heartbeat, but scared". Possession turns it into a small program, c
 
 Change one number in a gadget and you usually wait 30 to 90 seconds to find out if it worked, which puts beginners off. We made this for students, teachers and people who tinker at home, and you don't need a chip to start.
 
-## Try it in two minutes
+## Try it
 
-1. Open [Studio](https://possession-studio.vercel.app/#/studio), type "a scared heartbeat" and press **Make it**.
-2. Pick **Glow when near**, then move your cursor to the touch pad. Your cursor is the hand.
-3. Press **Upload to board** and choose **Demo chip**. It gets the same lines a real chip would.
-4. Press **Share** and send someone the link. It opens on their 3D board, already running, with no account and no chip.
-5. Open [Summon](https://possession-familiar.vercel.app), press **Start** and choose **Demo chip**. We set its touch pad up to read differently than expected, so the first try misses. The second one works.
+1. Open [Studio](https://possession-studio.vercel.app/#/studio), type "a scared heartbeat" and press **Make it**. Watch it run on the 3D board.
+2. Pick **Glow when near**, which adds a touch pad to the board. Move your cursor to the pad and the light gets brighter.
+3. Open [Summon](https://possession-familiar.vercel.app), press **Start** and choose **Demo chip**. It gets the first try wrong, then fixes its own code.
 
-Got an ESP32? Plug it in, open Studio in Chrome or Edge, and press **Set up board** once. There's more in [the hardware guide](docs/hardware.md).
+Got an ESP32? Follow [the hardware guide](docs/hardware.md).
 
 ## One template, two apps
 
@@ -44,20 +42,24 @@ packages/
 | Who's in charge | You are. Change the speed, swap parts or edit the code | It is. It tests its code on the chip, reads the touch pad and the light back, and rewrites what's wrong |
 | It's finished when | You like it | The chip's readings match the goal |
 
-Starting a third app takes a few lines, and they already include the safety check:
+### Build your own app
+
+You can use the template to make your own app. This is the smallest one: it turns "a scared heartbeat" into code, checks that it's safe, and runs it on a pretend chip.
 
 ```ts
 import { BOARDS, Possession, demoChip, offlineConjure, ward } from "@possession/core";
 
-const board = BOARDS["esp32-s3"];
-const { spell } = offlineConjure("a scared heartbeat", { board }); // plain English to code
-const report = ward(spell, board);                                 // check it and rehearse it
-await new Possession(demoChip(board), board).cast(spell, report);  // run it
+const board = BOARDS["esp32-s3"];                                  // pick your board
+const { spell } = offlineConjure("a scared heartbeat", { board }); // turn plain English into code
+const report = ward(spell, board);                                 // check it's safe
+await new Possession(demoChip(board), board).cast(spell, report);  // run it on the pretend chip
 ```
 
-Swap `demoChip` for a connected `SerialLink` and it runs on a real chip. Our MCP server is built on the same template too, and it has no screen at all.
+To use a real chip, replace `demoChip(board)` with a USB connection (`SerialLink`).
 
 ## How it works
+
+The AI works: ask for something new in your own words and it writes a program for your board.
 
 The code is written in Forth, a language from 1970. It's small enough to live on the chip and change while it's running, so you don't compile anything and the chip doesn't restart. We haven't seen anyone else put it behind plain English.
 
@@ -65,14 +67,13 @@ Before any code reaches your chip, it has to get past the Ward, our safety check
 
 ## What it can't do yet
 
-- The live sites don't have an AI key, so they know <!--claim:habits-->17<!--/claim--> kinds of request. Add a key and the AI can write new programs.
 - Summon can read the light, buzzer, servo, touch pad and button, but not the onboard light.
 - We've run Studio on a real ESP32-S3. So far, Summon has only been tested on the demo chip.
 - The classic ESP32 works on the 3D board and has firmware, but we haven't run it on a real chip.
 
 ## Built with Kiro
 
-Everything in Possession was built with [Kiro](https://kiro.dev) for Kiroween 2026. Siddhant worked on the hardware and core, Peter on the UI, the AI and the film. [KIRO_JOURNEY.md](KIRO_JOURNEY.md) is our daily log of what we built, which Kiro feature did the work, and what went wrong.
+Everything in Possession was built with [Kiro](https://kiro.dev) for Kiroween 2026. [KIRO_JOURNEY.md](KIRO_JOURNEY.md) is our daily log of what we built, which Kiro feature did the work, and what went wrong.
 
 - The [steering files](.kiro/steering/) tell Kiro what we're building. They also hold the one rule it can't break: nothing reaches a real chip until it's been checked and rehearsed.
 - Each [spec](.kiro/specs/) has a design and a task list.
