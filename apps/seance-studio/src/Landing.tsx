@@ -8,7 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { easing } from "maath";
 import { BOARD_ORDER, BOARDS, composeSpell, standardScript, ward, type BlockChoice, type BoardSpec, type PartId } from "@possession/core";
 import { Bench, benchLayout, TopBar, useGhostRunner, type PlanchetteState } from "@possession/ui";
-import { FAMILIAR_URL, REPO_URL } from "./links.ts";
+import { FAMILIAR_URL } from "./links.ts";
 import { scroll, trackScroll, within } from "./scroll.ts";
 import styles from "./Landing.module.css";
 
@@ -117,7 +117,6 @@ export function Landing() {
                 <a href="#boards">Boards</a>
                 <a href="#spell">How it works</a>
                 <a href="#ward">Safety</a>
-                <a href={REPO_URL}>GitHub</a>
               </nav>
               <div className={styles.open}>
                 <a className="btn" href={FAMILIAR_URL}>
@@ -281,7 +280,6 @@ export function Landing() {
           <span>
             Film music: <a href="https://soundcloud.com/flanzen">“Arcade” by Flanzen</a>, shortened, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>
           </span>
-          <a href={REPO_URL}>GitHub</a>
         </div>
       </footer>
     </div>
