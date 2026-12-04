@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Run the real-board hardware suite",
+  "description": "Run the manual hardware harness on an attached board and report each printed result.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "node scripts/hw-test.ts"
+  }
+}

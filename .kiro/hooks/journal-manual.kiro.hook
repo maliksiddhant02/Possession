@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Update today's Kiro journey",
+  "description": "Record today's work, agent findings, tools, and failures on demand.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Add or update today's entry in KIRO_JOURNEY.md. Record what was made, what Kiro specs/hooks/agents or subagents did, what every other tool did, and what went wrong. Name the Kiro features and tools used. Use only facts from the current session and do not rewrite earlier dates."
+  }
+}

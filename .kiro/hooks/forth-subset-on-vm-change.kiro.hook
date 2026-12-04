@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Update the Forth subset",
+  "description": "Regenerate the supported-language reference whenever the VM vocabulary changes.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["packages/core/src/forth/vm.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Read packages/core/src/forth/vm.ts and update docs/forth-subset.md from the compiler words, primitives, aliases, limits, and board integration that are actually implemented. Preserve evidence-based caveats and the generated date. Do not change vm.ts or claim ESP32forth equivalence that is not tested."
+  }
+}

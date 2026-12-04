@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Check README claims",
+  "description": "Run the claim checker on demand and report every mismatch.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm run check-claims"
+  }
+}
