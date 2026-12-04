@@ -1,7 +1,7 @@
 // Property-based tests for the Ward. The two that matter most:
 //   soundness  — if the Ward accepts a spell, running it never touches a pin outside the manifest
 //   inference  — the stack effect the Ward infers is what the VM actually does
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { ward } from "../src/ward/ward.ts";
 import { VM } from "../src/forth/vm.ts";
@@ -51,6 +51,22 @@ describe("ward soundness", () => {
       }),
       { numRuns: 60 },
     );
+  });
+
+  it("rejects a pin computed while the program runs", () => {
+    const spell = ": w ( -- ) ticks 6000 > if 19 ticks 0 * + on then 10 ms ; ' w haunt";
+    const report = ward(spell, BOARDS["esp32-s3"]);
+    expect(report.ok).toBe(false);
+    expect(report.checks.find((c) => c.id === "caps")?.detail).toMatch(/pin for `on` is computed while the program runs/);
+  });
+
+  it("requires every loop and haunted path to rest", () => {
+    const spell = ": w ( -- ) begin ticks 6000 < if 10 ms then again ; ' w haunt";
+    const report = ward(spell, BOARDS["esp32-s3"]);
+    expect(report.ok).toBe(false);
+    const problems = report.checks.find((c) => c.id === "loops")?.items?.join("\n") ?? "";
+    expect(problems).toMatch(/every path around a loop/);
+    expect(problems).toMatch(/every path through haunted word `w`/);
   });
 });
 

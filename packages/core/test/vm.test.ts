@@ -84,6 +84,31 @@ describe("vm", () => {
     expect(g.board.events.length).toBe(before);
   });
 
+  it("updates a deferred word while its haunted behaviour is running", () => {
+    let out = "";
+    const vm = new VM({ out: (s) => (out += s) });
+    const started = vm.run(`
+      defer greeting
+      : first ( -- ) ." first " ;
+      : second ( -- ) ." second " ;
+      ' first is greeting
+      : speak ( -- ) greeting 1 ms ;
+      ' speak haunt`);
+
+    expect(started.ok).toBe(true);
+    expect(vm.advance(0)).toEqual([]);
+    expect(out).toBe("first ");
+    const spiritTaskId = vm.spiritTaskState?.id;
+    expect(spiritTaskId).toBeDefined();
+    const outputBeforeChange = out.length;
+
+    const changed = vm.run("' second is greeting");
+    expect(changed.ok).toBe(true);
+    expect(vm.advance(20)).toEqual([]);
+    expect(out.slice(outputBeforeChange)).toMatch(/^(second )+$/);
+    expect(vm.spiritTaskState?.id).toBe(spiritTaskId);
+  });
+
   it("explains its errors", () => {
     expect(run("+").errors[0]).toMatch(/underflow in `\+`/);
     expect(run("1 0 /").errors[0]).toMatch(/division by zero/);

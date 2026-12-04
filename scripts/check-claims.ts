@@ -1,19 +1,24 @@
 // Every number the README states is checked against the code and the test run.
 // In the README a claim looks like <!--claim:tests-->49<!--/claim-->. Run: npm run check-claims
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { BOARDS, BOARD_ORDER } from "../packages/core/src/boards/boards.ts";
 import { INTENTS } from "../packages/core/src/spirits/offline.ts";
 import { vocabulary } from "../packages/core/src/spirits/prompt.ts";
 import { ward } from "../packages/core/src/ward/ward.ts";
 
-const root = new URL("..", import.meta.url).pathname;
-const testDir = `${root}packages/core/test/`;
+const root = fileURLToPath(new URL("..", import.meta.url));
+const testDir = join(root, "packages", "core", "test");
+const reportPath = join(tmpdir(), "possession-claims.json");
+const vitestCli = join(root, "node_modules", "vitest", "vitest.mjs");
 
-execSync(`npx vitest run --reporter=json --outputFile=/tmp/possession-claims.json`, { cwd: root, stdio: "ignore" });
-const run = JSON.parse(readFileSync("/tmp/possession-claims.json", "utf8")) as { numTotalTests: number; numPassedTests: number };
-const testSources = readdirSync(testDir).map((f) => readFileSync(testDir + f, "utf8")).join("\n");
-const server = readFileSync(`${root}packages/mcp/src/server.ts`, "utf8");
+execFileSync(process.execPath, [vitestCli, "run", "--reporter=json", `--outputFile=${reportPath}`], { cwd: root, stdio: "ignore" });
+const run = JSON.parse(readFileSync(reportPath, "utf8")) as { numTotalTests: number; numPassedTests: number };
+const testSources = readdirSync(testDir).map((f) => readFileSync(join(testDir, f), "utf8")).join("\n");
+const server = readFileSync(join(root, "packages", "mcp", "src", "server.ts"), "utf8");
 
 const actual: Record<string, number> = {
   tests: run.numPassedTests,
@@ -30,7 +35,7 @@ if (run.numPassedTests !== run.numTotalTests) {
   process.exit(1);
 }
 
-const readme = readFileSync(`${root}README.md`, "utf8");
+const readme = readFileSync(join(root, "README.md"), "utf8");
 const claims = [...readme.matchAll(/<!--claim:(\w+)-->(\d+)<!--\/claim-->/g)];
 let bad = 0;
 for (const [, key, stated] of claims) {

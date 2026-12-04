@@ -33,8 +33,11 @@ export function tokenize(src: string): Token[] {
 
   const advanceTo = (to: number) => {
     for (; i < to; i++) {
-      if (src[i] === "\n") {
+      if (src[i] === "\r") {
         line++;
+        lineStart = i + 1;
+      } else if (src[i] === "\n") {
+        if (i === 0 || src[i - 1] !== "\r") line++;
         lineStart = i + 1;
       }
     }
@@ -53,8 +56,8 @@ export function tokenize(src: string): Token[] {
     const text = src.slice(start, end);
 
     if (text === "\\") {
-      let e = src.indexOf("\n", end);
-      if (e === -1) e = src.length;
+      const newline = src.slice(end).search(/[\r\n]/);
+      const e = newline === -1 ? src.length : end + newline;
       out.push({ kind: "linecomment", text: src.slice(start, e), start, end: e, line: tokLine, col });
       advanceTo(e);
       continue;

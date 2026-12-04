@@ -26,9 +26,19 @@ function fakeChip(): LineSender & { sent: string[] } {
   };
 }
 
+const unsafeWireCases: [string, string, RegExp][] = [
+  ["a line break inside a string", '." hello\n\n19 OUTPUT pinMode 19 HIGH digitalWrite "', /string cannot contain a line break/],
+  ["a backspace control character", "1\b2 .", /Control character U\+0008/],
+  ["a delete control character", "1\u007f2 .", /Control character U\+007F/],
+  ["a wire line over 200 bytes", `." ${"é".repeat(100)}"`, /drops everything after 200 bytes/],
+];
+
 describe("wire format", () => {
   it("puts each definition on one line and drops comments", () => {
     expect(toWire(": a ( -- ) \\ note\n  1 . ;\n' a haunt\n2 3 + .")).toEqual([": a 1 . ;", "' a haunt", "2 3 + ."]);
+  });
+  it("treats carriage return and line feed as chip line endings", () => {
+    expect(toWire("1\t.\r2 .\r\n3 .")).toEqual(["1 .", "2 .", "3 ."]);
   });
   it("keeps strings intact", () => {
     expect(toWire(': hi ( -- ) ." hello there" cr ;')).toEqual([': hi ." hello there" cr ;']);
@@ -49,6 +59,33 @@ describe("wire format", () => {
 describe("possession (ghost first, enforced)", () => {
   const board = BOARDS["esp32-s3"];
   const spell = ": blink ( -- ) led toggle 300 ms ;\n' blink haunt\n";
+
+  it.each(unsafeWireCases)("refuses %s before cast", async (_name, unsafe, reason) => {
+    const chip = fakeChip();
+    const report = ward(unsafe, board);
+    expect(report.reasons[0]).toMatch(reason);
+    expect(report.reasons[0]).toMatch(/[.!?]$/);
+    await expect(new Possession(chip, board).cast(unsafe, report)).rejects.toBeInstanceOf(WardRefusal);
+    expect(chip.sent).toEqual([]);
+  });
+
+  it.each(unsafeWireCases)("refuses %s before read", async (_name, unsafe, reason) => {
+    const chip = fakeChip();
+    await expect(new Possession(chip, board).read(unsafe)).rejects.toThrow(reason);
+    expect(chip.sent).toEqual([]);
+  });
+
+  it("normalizes a read through the wire format", async () => {
+    const chip = fakeChip();
+    await new Possession(chip, board).read("1 2 + ( checked )");
+    expect(chip.sent).toEqual(["1 2 + ."]);
+  });
+
+  it("refuses a read that becomes more than one wire line", async () => {
+    const chip = fakeChip();
+    await expect(new Possession(chip, board).read("1\r2")).rejects.toThrow(/one chip line/);
+    expect(chip.sent).toEqual([]);
+  });
 
   it("refuses a spell the Ward refused", async () => {
     const bad = ": spin ( -- ) led toggle ;\n' spin haunt\n";

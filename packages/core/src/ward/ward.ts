@@ -1,5 +1,6 @@
-// The Ward: nothing reaches real hardware unless it passes here. Six checks, each with a reason a
+// The Ward: nothing reaches real hardware unless it passes here. Seven checks, each with a reason a
 // person can read:
+//   wire       the chip receives the same complete lines the Ward checked
 //   words      every word exists (and a missing part gets a suggestion)
 //   caps       every pin it names can do what it asks (no dimming D13 on an Uno)
 //   pins       it only touches pins it declared (its manifest), like app permissions
@@ -13,8 +14,9 @@ import type { BoardSpec, Cap, PartId } from "../boards/types.ts";
 import { capVerb, capWords, partPins, pinName, pinTable } from "../boards/boards.ts";
 import { Ghost } from "../ghost/runtime.ts";
 import { standardScript, type InputScript } from "../ghost/board.ts";
+import { wireSafetyReasons } from "../transport/wire.ts";
 
-export type CheckId = "words" | "caps" | "pins" | "stack" | "loops" | "rehearsal";
+export type CheckId = "wire" | "words" | "caps" | "pins" | "stack" | "loops" | "rehearsal";
 
 export interface WardCheck {
   id: CheckId;
@@ -93,6 +95,7 @@ export interface WardOptions {
 }
 
 const LABELS: Record<CheckId, string> = {
+  wire: "Chip receives what was checked",
   words: "Every word is known",
   caps: "Pins can do what's asked",
   pins: "Only granted pins",
@@ -122,9 +125,18 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
   const hauntedWords: string[] = [];
   let dynamicPins = false;
 
-  // 1 · words ──────────────────────────────────────────────────────────────
   const vm = new VM({ parts, rgbPin: board.rgbPin });
   const compile = vm.compile(spell);
+
+  // 1 · wire format ────────────────────────────────────────────────────────
+  const wireProblems = wireSafetyReasons(spell);
+  if (wireProblems.length) {
+    add({ id: "wire", ok: false, detail: wireProblems[0], items: wireProblems });
+    return finish();
+  }
+  add({ id: "wire", ok: true, detail: "the chip receives complete lines with no terminal control characters" });
+
+  // 2 · words ──────────────────────────────────────────────────────────────
   if (!compile.ok) {
     const items = compile.errors.map((e) => {
       const m = /^unknown word `(.+)`$/.exec(e.message);
@@ -145,8 +157,9 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
     ...compile.defined.filter((w) => w.kind === "colon").map((w) => ({ owner: w.name, code: w.code! })),
   ];
 
-  // 2 · caps (static pin uses) ─────────────────────────────────────────────
+  // 3 · caps (static pin uses) ─────────────────────────────────────────────
   const uses: PinUse[] = [];
+  const dynamicPinProblems: { msg: string; at?: Span }[] = [];
   for (const { code } of codes) {
     code.forEach((op, i) => {
       if (op.k !== "call") return;
@@ -160,12 +173,16 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
       const pin = prev?.k === "lit" ? prev.v : prev?.k === "call" && prev.w.kind === "const" && prev.w.group === "part" ? prev.w.value : undefined;
       if (pin === undefined) {
         dynamicPins = true;
+        dynamicPinProblems.push({
+          msg: `The pin for \`${w.name}\` is computed while the program runs, so the Ward cannot prove which hardware it will touch.`,
+          at: op.at,
+        });
         return;
       }
       uses.push({ pin, cap: w.pin.cap, word: w.name, part: partByPin.get(pin), at: op.at });
     });
   }
-  const capProblems: { msg: string; at?: Span }[] = [];
+  const capProblems: { msg: string; at?: Span }[] = [...dynamicPinProblems];
   for (const u of uses) {
     const p = pins.get(u.pin);
     if (!p) capProblems.push({ msg: `${board.short} has no pin ${u.pin} (in \`${u.word}\`)`, at: u.at });
@@ -180,16 +197,13 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
     add({
       id: "caps",
       ok: true,
-      warn: dynamicPins,
-      detail: dynamicPins
-        ? "some pins are computed while running; the rehearsal checks those"
-        : uses.length
-          ? `${new Set(uses.map((u) => u.pin)).size} pin${new Set(uses.map((u) => u.pin)).size === 1 ? "" : "s"}, all capable`
-          : "no pins used",
+      detail: uses.length
+        ? `${new Set(uses.map((u) => u.pin)).size} pin${new Set(uses.map((u) => u.pin)).size === 1 ? "" : "s"}, all capable`
+        : "no pins used",
     });
   }
 
-  // 3 · pins (manifest) ────────────────────────────────────────────────────
+  // 4 · pins (manifest) ────────────────────────────────────────────────────
   const requestedMap = new Map<number, PinRequest>();
   for (const u of uses) {
     const r = requestedMap.get(u.pin) ?? { pin: u.pin, name: pinName(board, u.pin), caps: [], part: u.part, words: [] };
@@ -211,7 +225,7 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
     });
   }
 
-  // 4 · stack effects ──────────────────────────────────────────────────────
+  // 5 · stack effects ──────────────────────────────────────────────────────
   const effects = new Map<Word, Effect | null>();
   const stackProblems: { msg: string; at?: Span }[] = [];
   for (const w of compile.defined) {
@@ -254,20 +268,29 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
       detail: undeclared ? `balanced; ${undeclared} definition${undeclared > 1 ? "s" : ""} without a ( -- ) comment` : "every definition matches its comment",
     });
 
-  // 5 · loops rest ─────────────────────────────────────────────────────────
+  // 6 · loops rest ─────────────────────────────────────────────────────────
   const rests = new Map<Word, boolean>();
   const loopProblems: { msg: string; at?: Span }[] = [];
   for (const { owner, code } of codes) {
     code.forEach((op, i) => {
-      if ((op.k === "jmp" || op.k === "jz") && op.to <= i) {
-        const body = code.slice(op.to, i + 1);
-        if (!bodyRests(body, rests)) loopProblems.push({ msg: `a \`begin\` loop in \`${owner}\` never waits (\`ms\`): the chip would freeze`, at: op.at });
+      if ((op.k === "jmp" || op.k === "jz" || op.k === "loop" || op.k === "plusloop") && op.to <= i) {
+        if (!loopAlwaysRests(code, op.to, i, rests)) {
+          loopProblems.push({
+            msg: `Not every path around a loop in \`${owner}\` reaches \`ms\` or \`pause\`, so the chip could freeze.`,
+            at: op.at,
+          });
+        }
       }
       if (op.k === "call" && (op.w.name === "haunt" || op.w.name === "haunt-too")) {
         const prev = code[i - 1];
         if (prev?.k === "xt") {
           hauntedWords.push(prev.w.name);
-          if (!wordRests(prev.w, rests)) loopProblems.push({ msg: `\`${prev.w.name}\` is haunted (runs forever) but never waits (\`ms\`)`, at: prev.at });
+          if (!wordAlwaysRests(prev.w, rests)) {
+            loopProblems.push({
+              msg: `Not every path through haunted word \`${prev.w.name}\` reaches \`ms\` or \`pause\`, so the chip could freeze.`,
+              at: prev.at,
+            });
+          }
         }
       }
     });
@@ -277,7 +300,7 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
 
   if (checks.some((c) => !c.ok)) return finish();
 
-  // 6 · rehearsal ──────────────────────────────────────────────────────────
+  // 7 · rehearsal ──────────────────────────────────────────────────────────
   const ms = opts.rehearsalMs ?? 4000;
   const touched = new Set<number>();
   const ghost = new Ghost(board, {
@@ -317,7 +340,7 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
   function finish(rehearsalResult?: Rehearsal): WardReport {
     const failures = checks.filter((c) => !c.ok);
     return {
-      ok: failures.length === 0 && checks.length === 6,
+      ok: failures.length === 0 && checks.length === Object.keys(LABELS).length,
       spell,
       board: board.id,
       checks,
@@ -454,18 +477,61 @@ export function infer(code: Op[], memo: Map<Word, Effect | null>, self?: Word): 
 
 const RESTING = new Set(["ms", "pause"]);
 
-function bodyRests(body: Op[], memo: Map<Word, boolean>): boolean {
-  return body.some((op) => op.k === "call" && wordRests(op.w, memo));
+function nextOps(code: Op[], ip: number): number[] {
+  const op = code[ip];
+  switch (op.k) {
+    case "jmp":
+      return [op.to];
+    case "jz":
+    case "loop":
+    case "plusloop":
+      return [ip + 1, op.to];
+    case "exit":
+      return [];
+    default:
+      return [ip + 1];
+  }
 }
 
-function wordRests(w: Word, memo: Map<Word, boolean>): boolean {
+/** True when some execution can reach a failure point without resting first. */
+function hasPathWithoutRest(
+  code: Op[],
+  start: number,
+  failure: (ip: number) => boolean,
+  within: (ip: number) => boolean,
+  memo: Map<Word, boolean>,
+): boolean {
+  const visiting = new Set<number>();
+  const safe = new Set<number>();
+  const visit = (ip: number): boolean => {
+    if (failure(ip)) return true;
+    if (!within(ip)) return false;
+    const op = code[ip];
+    if (op.k === "call" && wordAlwaysRests(op.w, memo)) return false;
+    if (visiting.has(ip)) return true;
+    if (safe.has(ip)) return false;
+    visiting.add(ip);
+    const unsafe = nextOps(code, ip).some(visit);
+    visiting.delete(ip);
+    if (!unsafe) safe.add(ip);
+    return unsafe;
+  };
+  return visit(start);
+}
+
+function loopAlwaysRests(code: Op[], start: number, back: number, memo: Map<Word, boolean>): boolean {
+  return !hasPathWithoutRest(code, start, (ip) => ip === back, (ip) => ip >= start && ip <= back, memo);
+}
+
+function wordAlwaysRests(w: Word, memo: Map<Word, boolean>): boolean {
   if (RESTING.has(w.name)) return true;
   if (w.kind !== "colon") return false;
   if (memo.has(w)) return memo.get(w)!;
   memo.set(w, false);
-  const r = bodyRests(w.code ?? [], memo);
-  memo.set(w, r);
-  return r;
+  const code = w.code ?? [];
+  const rests = !hasPathWithoutRest(code, 0, (ip) => ip >= code.length || code[ip]?.k === "exit", (ip) => ip >= 0 && ip < code.length, memo);
+  memo.set(w, rests);
+  return rests;
 }
 
 export { parseStackComment };

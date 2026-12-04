@@ -604,8 +604,11 @@ function tokenize(src) {
 	let lineStart = 0;
 	const isSpace = (c) => c === " " || c === "	" || c === "\n" || c === "\r";
 	const advanceTo = (to) => {
-		for (; i < to; i++) if (src[i] === "\n") {
+		for (; i < to; i++) if (src[i] === "\r") {
 			line++;
+			lineStart = i + 1;
+		} else if (src[i] === "\n") {
+			if (i === 0 || src[i - 1] !== "\r") line++;
 			lineStart = i + 1;
 		}
 	};
@@ -621,8 +624,8 @@ function tokenize(src) {
 		while (end < src.length && !isSpace(src[end])) end++;
 		const text = src.slice(start, end);
 		if (text === "\\") {
-			let e = src.indexOf("\n", end);
-			if (e === -1) e = src.length;
+			const newline = src.slice(end).search(/[\r\n]/);
+			const e = newline === -1 ? src.length : end + newline;
 			out.push({
 				kind: "linecomment",
 				text: src.slice(start, e),
@@ -732,7 +735,9 @@ var VM = class {
 	/** Total ops run since the last reset (the Ward's rehearsal budget counts these). */
 	ops = 0;
 	opBudget = 1e400;
-	spirit;
+	/** The habits running side by side. The chip has the same number of places for them. */
+	spirits = [];
+	souls = 0;
 	io;
 	parts;
 	rgbPin;
@@ -742,7 +747,7 @@ var VM = class {
 	sliceLimit;
 	seed;
 	nextTaskId = 1;
-	spiritTask;
+	spiritTasks = [];
 	constructor(opts = {}) {
 		this.io = opts.io;
 		this.parts = opts.parts ?? {};
@@ -1175,26 +1180,33 @@ var VM = class {
 		this.tasks.push(task);
 		return task;
 	}
-	spiritCode;
+	/** Run this word over and over, instead of any others. */
 	haunt(word) {
-		this.spirit = word;
-		this.spiritCode = [{
-			k: "call",
-			w: word
+		this.banish();
+		this.hauntToo(word);
+	}
+	/** Run this word over and over, alongside the others. */
+	hauntToo(word) {
+		const n = this.souls++ % 4;
+		this.spirits[n] = word;
+		const t = this.spiritTasks[n];
+		if (!t || t.state === "done" || t.state === "error") this.spiritTasks[n] = this.spawn("spirit", [{
+			k: "spirit",
+			n
 		}, {
-			k: "call",
-			w: this.find("pause")
-		}];
-		if (!this.spiritTask || this.spiritTask.state === "done" || this.spiritTask.state === "error") this.spiritTask = this.spawn("spirit", [{ k: "spirit" }, {
 			k: "jmp",
 			to: 0
 		}]);
 	}
 	banish() {
-		this.spirit = void 0;
+		this.spirits = [];
+		this.souls = 0;
+	}
+	get spirit() {
+		return this.spirits[0];
 	}
 	get spiritTaskState() {
-		return this.spiritTask;
+		return this.spiritTasks[0];
 	}
 	/** Run every task whose time has come, up to simulated time `target` (ms). */
 	advance(target) {
@@ -1217,7 +1229,7 @@ var VM = class {
 			}
 		}
 		this.now = Math.max(this.now, target);
-		this.tasks = this.tasks.filter((t) => t.state === "ready" || t.state === "sleeping" || t === this.spiritTask);
+		this.tasks = this.tasks.filter((t) => t.state === "ready" || t.state === "sleeping" || this.spiritTasks.includes(t));
 		return errors;
 	}
 	/** True while any task still has work (sleeping counts). */
@@ -1329,14 +1341,22 @@ var VM = class {
 				case "setconst":
 					op.w.value = this.pop(t, "constant");
 					break;
-				case "spirit":
-					if (this.spirit) t.rs.push({
-						code: this.spiritCode,
+				case "spirit": {
+					const w = this.spirits[op.n];
+					if (w) t.rs.push({
+						code: [{
+							k: "call",
+							w
+						}, {
+							k: "call",
+							w: this.find("pause")
+						}],
 						ip: 0,
 						loopBase: t.ls.length
 					});
 					else this.sleep(t, 10);
 					break;
+				}
 				case "exit":
 					t.rs.pop();
 					t.ls.length = frame.loopBase;
@@ -1750,7 +1770,7 @@ function installPrimitives(vm) {
 	pinned("off", "out", [1, 0], "( pin -- ) switch a pin off", [], (v, _t, p) => v.io.digitalWrite(p, 0));
 	pinned("toggle", "out", [1, 0], "( pin -- ) flip a pin", [], (v, _t, p) => v.io.toggle(p));
 	pinned("pwm!", "pwm", [2, 0], "( duty pin -- ) dim a pin: 0 is off, 255 is full", ["glow"], (v, t, p) => v.io.pwmWrite(p, Math.max(0, Math.min(255, t.ds.pop()))));
-	pinned("pwm@", "pwm", [1, 1], "( pin -- duty ) the last brightness written to a pin", [], (v, t, p) => v.push(t, v.io.pwmRead(p)));
+	pinned("pwm@", "pwm", [1, 1], "( pin -- duty ) the last value written to a pin: brightness, tone or angle", [], (v, t, p) => v.push(t, v.io.pwmRead(p)));
 	pinned("touch@", "touch", [1, 1], "( pin -- n ) read a capacitive touch pad", ["feel"], (v, t, p) => v.push(t, v.io.touchRead(p)));
 	pinned("pressed?", "in", [1, 1], "( pin -- flag ) is the button held down?", [], (v, t, p) => v.push(t, v.io.pressed(p) ? -1 : 0));
 	pinned("tone", "out", [2, 0], "( freq pin -- ) play a square-wave tone", ["wail"], (v, t, p) => v.io.tone(p, Math.max(0, t.ds.pop())));
@@ -1772,23 +1792,25 @@ function installPrimitives(vm) {
 			v.io.rgb(c(r), c(g), c(b));
 		}
 	});
-	P({
-		name: "haunt",
+	const habit = (name, doc, start) => P({
+		name,
 		group: "spirit",
 		arity: [1, 0],
-		doc: "( xt -- ) run a word over and over in the background: the spirit's habit",
+		doc,
 		run: (v, t) => {
-			const xt = pop(t, "haunt");
+			const xt = pop(t, name);
 			const w = v.xts[xt];
-			if (!w) throw new ForthError("address", `\`haunt\`: ${xt} is not an execution token (use \`' word haunt\`)`, t.at);
-			v.haunt(w);
+			if (!w) throw new ForthError("address", `\`${name}\`: ${xt} is not an execution token (use \`' word ${name}\`)`, t.at);
+			start(v, w);
 		}
 	});
+	habit("haunt", "( xt -- ) run a word over and over in the background: the spirit's habit", (v, w) => v.haunt(w));
+	habit("haunt-too", "( xt -- ) run another word in the background, alongside the ones already there", (v, w) => v.hauntToo(w));
 	P({
 		name: "banish",
 		group: "spirit",
 		arity: [0, 0],
-		doc: "( -- ) stop the background habit",
+		doc: "( -- ) stop every background habit",
 		run: (v) => v.banish()
 	});
 }

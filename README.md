@@ -65,7 +65,7 @@ Got an ESP32? Plug it in, open Studio in Chrome or Edge, and press **Set up boar
 
 The trick is **Forth**, a language from 1970. It's small enough to live on the chip and change while it's running, so there's nothing to compile and the chip never restarts. We haven't seen anyone else put it behind plain English.
 
-Before any code reaches your chip, it has to get past the **Ward**, our safety check. It runs <!--claim:checks-->6<!--/claim--> checks, and it'll refuse code that never pauses (which freezes the chip), or that uses a pin you didn't allow. Then the 3D board runs the program first, as a rehearsal.
+Before any code reaches your chip, it has to get past the **Ward**, our safety check. It runs <!--claim:checks-->7<!--/claim--> checks, and it'll refuse code that never pauses (which freezes the chip), or that uses a pin you didn't allow. Then the 3D board runs the program first, as a rehearsal.
 
 The Ouija board isn't just for Halloween, by the way. On the landing page, the planchette spells out the code letter by letter, then slides to YES or NO when the Ward decides.
 
@@ -102,7 +102,7 @@ npm run dev:familiar   # Summon, http://localhost:5174
 npm test
 ```
 
-There are <!--claim:tests-->73<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. If you want to read the code, start with [the architecture notes](docs/architecture.md).
+There are <!--claim:tests-->91<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. If you want to read the code, start with [the architecture notes](docs/architecture.md).
 
 ## Credits
 

@@ -20,7 +20,7 @@ export function writeLineCommands(text: string): string[] {
   return out;
 }
 import type { WardReport } from "../ward/ward.ts";
-import { toWire } from "./wire.ts";
+import { toWire, wireSafetyReasons } from "./wire.ts";
 import type { SendResult } from "./serial.ts";
 
 export interface LineSender {
@@ -151,15 +151,23 @@ export class Possession {
 
   /** Read a number from the chip, e.g. `pad touch@ .` → 31402. */
   async read(expr: string): Promise<number | undefined> {
-    const r = await this.link.send(`${expr} .`, 1000);
+    const r = await this.link.send(this.checkedReadLine(`${expr} .`), 1000);
     const m = /(-?\d+)\s*$/.exec(r.out.trim());
     return r.ok && m ? Number(m[1]) : undefined;
   }
 
   /** Read several numbers in one go, e.g. `["led pwm@", "pad touch@"]` → [128, 31402]. */
   async readAll(exprs: string[]): Promise<number[] | undefined> {
-    const r = await this.link.send(exprs.map((e) => `${e} .`).join(" "), 1000);
+    const r = await this.link.send(this.checkedReadLine(exprs.map((e) => `${e} .`).join(" ")), 1000);
     const got = (r.out.match(/-?\d+/g) ?? []).slice(-exprs.length).map(Number);
     return r.ok && got.length === exprs.length ? got : undefined;
+  }
+
+  private checkedReadLine(source: string): string {
+    const reasons = wireSafetyReasons(source);
+    if (reasons.length) throw new WardRefusal(`the Ward refused this read: ${reasons[0]}`);
+    const wire = toWire(source);
+    if (wire.length > 1) throw new WardRefusal("a read must become one chip line because later lines would run as unchecked commands");
+    return wire[0];
   }
 }
