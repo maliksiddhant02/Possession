@@ -72,7 +72,8 @@ export async function handleConjure(raw: unknown, env: ConjureEnv, ip = "local")
   const text = data.content?.find((c) => c.type === "text")?.text ?? "";
   const json = /\{[\s\S]*\}/.exec(text)?.[0];
   try {
-    const parsed = JSON.parse(json ?? "") as { title?: string; spell?: string; explanation?: string };
+    const parsed = JSON.parse(json ?? "") as { title?: string; spell?: string; explanation?: string; reply?: string };
+    if (!parsed.spell && parsed.reply) return { status: 200, body: { reply: parsed.reply } };
     if (!parsed.spell) throw new Error("no spell");
     return { status: 200, body: { title: parsed.title ?? "Conjured", spell: parsed.spell, explanation: parsed.explanation ?? "" } };
   } catch {

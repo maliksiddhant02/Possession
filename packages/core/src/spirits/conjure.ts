@@ -24,6 +24,9 @@ export interface RemoteSpirit {
   ask(body: ConjureBody): Promise<{ title: string; spell: string; explanation: string }>;
 }
 
+/** The spirit answered in words instead of a spell (e.g. "help me"): show it, don't fall back. */
+export class SpiritReply extends Error {}
+
 /** The browser's client for /api/conjure. */
 export function httpSpirit(base = ""): RemoteSpirit {
   return {
@@ -38,8 +41,9 @@ export function httpSpirit(base = ""): RemoteSpirit {
     },
     async ask(body) {
       const r = await fetch(`${base}/api/conjure`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const data = (await r.json()) as { error?: string; title: string; spell: string; explanation: string };
+      const data = (await r.json()) as { error?: string; reply?: string; title: string; spell: string; explanation: string };
       if (!r.ok) throw new Error(data.error ?? `spirit error ${r.status}`);
+      if (data.reply) throw new SpiritReply(data.reply);
       return data;
     },
   };

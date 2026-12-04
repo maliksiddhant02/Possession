@@ -46,7 +46,9 @@ Rules the Ward enforces (a spell that breaks one is refused before it runs):
 5. Use only the parts above. pwm! takes 0–255. servo! takes 0–180. Use the part name for the pin.
 6. Keep it under 30 lines. Prefer clear names. Comments with \\ are welcome.
 
-Reply with JSON only: {"title": "2-4 words", "spell": "the Forth source", "explanation": "one plain sentence"}`;
+Reply with JSON only: {"title": "2-4 words", "spell": "the Forth source", "explanation": "one plain sentence"}
+
+If the request isn't something this board's parts can do (a greeting, a question, "help", something impossible or unsafe), don't write a spell. Reply with JSON only: {"reply": "one or two friendly sentences: what you can't do, then 2-3 example requests that would work on this board"}`;
 }
 
 export function userPrompt(input: { request: string; previous?: { spell: string; reasons: string[] }; check?: string; trace?: string }): string {

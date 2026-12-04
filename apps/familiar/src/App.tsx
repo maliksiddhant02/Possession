@@ -9,6 +9,7 @@ import {
   SerialLink,
   bindFamiliar,
   RESTING,
+  SpiritReply,
   calibrate,
   chipCanTest,
   demoChip,
@@ -164,7 +165,7 @@ export function App() {
   const parsed = useMemo(() => parseCheck(check), [check]);
   const say = (m: string) => {
     setToast(m);
-    window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 4200);
+    window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), Math.max(4200, m.length * 60));
   };
 
   /** Check the goal makes sense before asking for a chip. */
@@ -234,6 +235,7 @@ export function App() {
     } catch (e) {
       setRun((r) => ({ ...r, testing: undefined, cue: undefined }));
       if (abort.signal.aborted) await t.chip.banish().catch(() => undefined);
+      else if (e instanceof SpiritReply) say(e.message);
       else {
         say((e as Error).message);
         setTarget(null);

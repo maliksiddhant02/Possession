@@ -15,6 +15,7 @@ import {
   composeSpells,
   conjure,
   RESTING,
+  SpiritReply,
   decodeShare,
   demoChip,
   encodeShare,
@@ -179,7 +180,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   useBuzzerSound(runner.source, pins.buzzer, sound && running && parts.includes("buzzer"));
   const say = useCallback((m: string) => {
     setToast(m);
-    window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 4000);
+    window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), Math.max(4000, m.length * 60));
   }, []);
 
   useEffect(() => localStorage.setItem("possession.board", boardId), [boardId]);
@@ -331,8 +332,10 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
         try {
           const out = await conjure(text, spec, { mode: "online", remote });
           setBase({ spell: out.draft.spell, title: out.draft.title, from: "ai" });
+          if (out.draft.explanation) say(out.draft.explanation);
           ai = true;
-        } catch {
+        } catch (e) {
+          if (e instanceof SpiritReply) return say(e.message);
           say(RESTING);
         }
       }

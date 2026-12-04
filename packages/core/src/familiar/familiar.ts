@@ -8,6 +8,7 @@ import { partPins, pinName } from "../boards/boards.ts";
 import { Ghost } from "../ghost/runtime.ts";
 import { standardScript, type InputScript } from "../ghost/board.ts";
 import { ward, type WardReport } from "../ward/ward.ts";
+import { SpiritReply } from "../spirits/conjure.ts";
 import { detectIntent, offlineConjure, type Calibration, type IntentId, type SpellDraft } from "../spirits/offline.ts";
 import { evaluate, parseCheck, SIGNALS, type CheckResult, type Signal, type Trace } from "./check.ts";
 
@@ -127,7 +128,8 @@ export async function* bindFamiliar(goal: string, board: BoardSpec, opts: Famili
   let draft: SpellDraft;
   try {
     draft = remote ? await remote.first(goal, board) : offlineConjure(goal, { board });
-  } catch {
+  } catch (e) {
+    if (e instanceof SpiritReply) throw e;
     remote = undefined;
     draft = offlineConjure(goal, { board });
     yield { type: "resting" };
