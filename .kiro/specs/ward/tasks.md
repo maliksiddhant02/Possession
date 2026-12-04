@@ -12,4 +12,4 @@
 - [x] Reject board operations hidden behind `execute` or deferred dispatch.
 - [ ] Decide whether unknown stack effects may pass when `requireEffects` is enabled, then test that policy.
 - [ ] Add focused tests for explicit manifest denial, incapable fixed pins, configured budget exhaustion, missing required effects, and first-failure ordering.
-- [ ] Update architecture documentation that still describes six checks or absolute dynamic-pin soundness.
+- [x] Update architecture documentation that still describes six checks or absolute dynamic-pin soundness.

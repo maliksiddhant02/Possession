@@ -1,4 +1,4 @@
-// The safety check's answer, "Safe to run" or "Blocked", and what that means. The six checks are
+// The safety check's answer, "Safe to run" or "Blocked", and what that means. The seven checks are
 // there for anyone who wants to see them.
 
 import type { WardReport } from "@possession/core";

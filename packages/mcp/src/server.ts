@@ -4,7 +4,7 @@
 // tool that writes unchecked text to the serial port.
 //
 //   board_select   pick the board spec (esp32-s3, esp32, pico, uno)
-//   ward_check     run the six checks on a spell
+//   ward_check     run the seven checks on a spell
 //   ghost_run      rehearse a spell on the ghost board and report pins, output, faults
 //   serial_list    list serial ports
 //   serial_open    open one (115200 baud by default)
@@ -59,7 +59,7 @@ server.registerTool(
   "ward_check",
   {
     title: "Ward check",
-    description: "Run the Ward's six checks (words, pin capabilities, permissions, stack effects, loops rest, ghost rehearsal) on a Forth spell.",
+    description: "Run the Ward's seven checks (wire format, words, pin capabilities, permissions, stack effects, loops rest, ghost rehearsal) on a Forth spell.",
     inputSchema: { spell: z.string().describe("Forth source"), requireEffects: z.boolean().optional() },
   },
   async ({ spell, requireEffects }) => text(summary(ward(spell, BOARDS[boardId], { requireEffects }))),
