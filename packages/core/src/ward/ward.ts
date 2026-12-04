@@ -157,6 +157,20 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
     ...compile.defined.filter((w) => w.kind === "colon").map((w) => ({ owner: w.name, code: w.code! })),
   ];
 
+  // Board primitives read their pin from the stack, so reaching one through dispatch the Ward can't
+  // follow (`execute`, or a deferred word) hides which pin is touched. Find every `' word is defer`.
+  const isBoardPrim = (w: Word) => w.kind === "prim" && (!!w.pin || w.name === "rgb!");
+  const deferBindings = new Map<Word, Word[]>();
+  const deferComputed = new Set<Word>();
+  for (const { code } of codes) {
+    code.forEach((op, i) => {
+      if (op.k !== "is") return;
+      const prev = code[i - 1];
+      if (prev?.k === "xt") deferBindings.set(op.w, [...(deferBindings.get(op.w) ?? []), prev.w]);
+      else deferComputed.add(op.w);
+    });
+  }
+
   // 3 · caps (static pin uses) ─────────────────────────────────────────────
   const uses: PinUse[] = [];
   const dynamicPinProblems: { msg: string; at?: Span }[] = [];
@@ -182,7 +196,28 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
       uses.push({ pin, cap: w.pin.cap, word: w.name, part: partByPin.get(pin), at: op.at });
     });
   }
-  const capProblems: { msg: string; at?: Span }[] = [...dynamicPinProblems];
+  // Indirect board dispatch the Ward can't trace to a pin.
+  const indirect: { msg: string; at?: Span }[] = [];
+  let executeAt: Span | undefined;
+  let boardXt: { w: Word; at?: Span } | undefined;
+  for (const { code } of codes) {
+    for (const op of code) {
+      if (op.k === "call" && op.w.name === "execute") executeAt ??= op.at;
+      if (op.k === "xt" && isBoardPrim(op.w)) boardXt ??= { w: op.w, at: op.at };
+    }
+  }
+  if (executeAt && boardXt) {
+    indirect.push({ msg: `This spell runs the board word \`${boardXt.w.name}\` through \`execute\`, so the Ward can't prove which pin it touches.`, at: boardXt.at ?? executeAt });
+  }
+  for (const [d, targets] of deferBindings) {
+    const bp = targets.find(isBoardPrim);
+    if (bp) indirect.push({ msg: `This spell points the deferred word \`${d.name}\` at the board word \`${bp.name}\`, so the Ward can't prove which pin it touches.`, at: d.at });
+  }
+  for (const d of deferComputed) {
+    indirect.push({ msg: `This spell sets the deferred word \`${d.name}\` from a value worked out while it runs, so the Ward can't prove what it becomes.`, at: d.at });
+  }
+
+  const capProblems: { msg: string; at?: Span }[] = [...dynamicPinProblems, ...indirect];
   for (const u of uses) {
     const p = pins.get(u.pin);
     if (!p) capProblems.push({ msg: `${board.short} has no pin ${u.pin} (in \`${u.word}\`)`, at: u.at });
@@ -227,6 +262,11 @@ export function ward(spell: string, board: BoardSpec, opts: WardOptions = {}): W
 
   // 5 · stack effects ──────────────────────────────────────────────────────
   const effects = new Map<Word, Effect | null>();
+  // A deferred word bound exactly once to a concrete word takes that word's stack effect, so an
+  // imbalance hidden behind `defer`/`is` is still caught. Several bindings stay unknown.
+  for (const [d, targets] of deferBindings) {
+    if (targets.length === 1) effects.set(d, effectOf(targets[0], effects));
+  }
   const stackProblems: { msg: string; at?: Span }[] = [];
   for (const w of compile.defined) {
     if (w.kind !== "colon") continue;
@@ -371,7 +411,7 @@ function effectOf(w: Word, memo: Map<Word, Effect | null>): Effect | null {
     case "var":
       return { in: 0, out: 1 };
     case "defer":
-      return null;
+      return memo.has(w) ? memo.get(w)! : null;
     case "prim":
       return w.arity === "dynamic" || !w.arity ? null : { in: w.arity[0], out: w.arity[1] };
     case "colon": {

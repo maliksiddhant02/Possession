@@ -105,7 +105,7 @@ npm run dev:familiar   # Summon, http://localhost:5174
 npm test
 ```
 
-There are <!--claim:tests-->91<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. If you want to read the code, start with [the architecture notes](docs/architecture.md).
+There are <!--claim:tests-->96<!--/claim--> tests. To switch the AI on, put `ANTHROPIC_API_KEY=your-key` in a `.env` file in this folder. If you want to read the code, start with [the architecture notes](docs/architecture.md).
 
 ## Credits
 

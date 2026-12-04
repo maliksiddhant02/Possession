@@ -70,6 +70,48 @@ describe("ward soundness", () => {
   });
 });
 
+// Programs the ward-redteam agent got past the Ward: each touched a pin or leaked the stack
+// through dispatch the Ward could not trace, after the rehearsal window. Each is now refused.
+describe("ward indirect dispatch (red-team)", () => {
+  const board = BOARDS["esp32-s3"];
+
+  it("refuses a board word reached through `execute`", () => {
+    const spell = ": secret ( -- ) ticks 5000 > if led ['] on execute then 10 ms ; ' secret haunt";
+    const report = ward(spell, board, { requireEffects: true });
+    expect(report.ok).toBe(false);
+    expect(report.checks.find((c) => c.id === "caps")?.detail).toMatch(/through `execute`/);
+    expect(report.requested).toEqual([]);
+  });
+
+  it("refuses a board word reached through a deferred word", () => {
+    const spell = "defer action ' on is action : secret ( -- ) ticks 5000 > if led action then 10 ms ; ' secret haunt";
+    const report = ward(spell, board, { requireEffects: true });
+    expect(report.ok).toBe(false);
+    expect(report.checks.find((c) => c.id === "caps")?.detail).toMatch(/deferred word `action` at the board word `on`/);
+  });
+
+  it("refuses a deferred word set from a value worked out while running", () => {
+    const spell = "defer action : pick ( -- xt ) ['] on ; : setup ( -- ) pick is action ; setup";
+    const report = ward(spell, board, { requireEffects: true });
+    expect(report.ok).toBe(false);
+    expect(report.checks.find((c) => c.id === "caps")?.detail).toMatch(/worked out while it runs/);
+  });
+
+  it("catches a stack imbalance hidden behind a deferred word", () => {
+    const spell = "defer value : leak ( -- n ) 1 ; ' leak is value : secret ( -- ) ticks 5000 > if value then 10 ms ; ' secret haunt";
+    const report = ward(spell, board, { requireEffects: true });
+    expect(report.ok).toBe(false);
+    expect(report.checks.find((c) => c.id === "stack")?.ok).toBe(false);
+  });
+
+  it("still accepts live redefinition that only reaches a granted pin", () => {
+    const spell = "defer beat : lub ( -- ) 255 led pwm! ; ' lub is beat : loop ( -- ) beat 500 ms ; ' loop haunt";
+    const report = ward(spell, board, { requireEffects: true });
+    expect(report.ok).toBe(true);
+    expect(report.requested.map((r) => r.part)).toContain("led");
+  });
+});
+
 describe("stack-effect inference", () => {
   const ops: [string, number, number][] = [
     ["dup", 1, 2], ["drop", 1, 0], ["swap", 2, 2], ["over", 2, 3], ["rot", 3, 3], ["nip", 2, 1], ["tuck", 2, 3],
