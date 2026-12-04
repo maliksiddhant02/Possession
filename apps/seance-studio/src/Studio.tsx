@@ -60,6 +60,7 @@ import {
 import { BEHAVIOURS, COLOURS, PARTS, behaviour, builtIn, unavailable, type Behaviour } from "./blocks.ts";
 import { SetupBoard } from "./SetupBoard.tsx";
 import { FAMILIAR_URL } from "./links.ts";
+import { laugh, SoundButton } from "./Sound.tsx";
 import styles from "./Studio.module.css";
 
 const remote = httpSpirit();
@@ -354,6 +355,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
   const onUpload = async () => {
     if (!report.ok) return say("Fix what's blocked first.");
     if (spec.firmware.status !== "possessable") return say(`You can't send to the ${spec.short} yet. It works on the practice board.`);
+    laugh();
     if (demo) return uploadDemo();
     if (linkRef.current?.open) return uploadReal();
     setChoosing(true);
@@ -527,6 +529,7 @@ export function Studio({ shared, wish, install }: { shared?: string; wish?: stri
             <button type="button" className="btn" onClick={() => void onShare()} disabled={idle} title="Copy a link that opens this, running, on anyone's computer">
               <I.share size={16} /> Share
             </button>
+            <SoundButton />
             <button type="button" className="btn btn--icon" onClick={() => setGuide(true)} title="Show the guide" aria-label="Show the guide">
               ?
             </button>
